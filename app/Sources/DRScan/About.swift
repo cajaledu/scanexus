@@ -30,7 +30,7 @@ struct AboutView: View {
                 Link("Report a scanner or contribute on GitHub", destination: Brand.repoURL)
                     .scaledFont(.callout, weight: .semibold)
                 if let url = Donation.url {
-                    Link("Support \(Brand.name) with a donation", destination: url).scaledFont(.callout)
+                    Link("Sponsor \(Brand.name) on GitHub", destination: url).scaledFont(.callout)
                 }
             }
         }

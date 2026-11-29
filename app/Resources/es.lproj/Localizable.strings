@@ -111,7 +111,6 @@
 "Document details" = "Datos del documento";
 "Document number" = "Número del documento";
 "Document type" = "Tipo de documento";
-"Donate…" = "Donar…";
 "Done" = "Listo";
 "Dot ( . )" = "Punto ( . )";
 "Double-click to use this preset and scan" = "Doble clic para usar este preajuste y escanear";
@@ -158,7 +157,7 @@
 "HEIC – one per page" = "HEIC – uno por página";
 "Hyphen ( - )" = "Guion ( - )";
 "Icon" = "Icono";
-"If %@ is useful to you, you can support its development with a donation. This message is shown only once. You can always find Donate in the Help menu and at the bottom of the settings." = "Si %@ te resulta útil, puedes apoyar su desarrollo con una donación. Este mensaje se muestra una sola vez. Siempre encontrarás Donar en el menú Ayuda y al final de los ajustes.";
+"If %@ is useful to you, you can support its development through GitHub Sponsors. This message is shown only once. You can always find it in the Help menu and at the bottom of the settings." = "Si %@ te resulta útil, puedes apoyar su desarrollo a través de GitHub Sponsors. Este mensaje se muestra una sola vez. Siempre lo encontrarás en el menú Ayuda y al final de los ajustes.";
 "ImmiFlow photos" = "Fotos ImmiFlow";
 "Import Images…" = "Importar imágenes…";
 "Import PDFs and Images…" = "Importar PDF e imágenes…";
@@ -233,7 +232,7 @@
 "On: new pages are added to the end of the PDF that already has this name. Off: a new copy is saved with a number, e.g. “name (2).pdf”. Saved with the preset." = "Activado: las páginas nuevas se añaden al final del PDF que ya tiene este nombre. Desactivado: se guarda una copia nueva con un número, p. ej. «nombre (2).pdf». Se guarda con el preajuste.";
 "One running number for this preset forever (photo archives)." = "Una sola numeración continua para este preajuste, para siempre (archivos de fotos).";
 "Open after saving" = "Abrir después de guardar";
-"Opens the donation page in your browser. %@ never handles payments." = "Abre la página de donación en tu navegador. %@ nunca maneja pagos.";
+"Opens the maintainer's GitHub Sponsors page in your browser. %@ never handles payments." = "Abre la página de GitHub Sponsors del mantenedor en tu navegador. %@ nunca maneja pagos.";
 "Out of memory while scanning." = "Sin memoria durante el escaneo.";
 "Outline every detected document" = "Marcar el contorno de cada documento detectado";
 "Outline one more document on the glass" = "Marcar un documento más sobre el cristal";
@@ -347,6 +346,9 @@
 "Source" = "Origen";
 "Source label, e.g. DR-C225 or Álbum abuela." = "Etiqueta de origen, p. ej. DR-C225 o Álbum abuela.";
 "Space" = "Espacio";
+"Sponsor %@ on GitHub" = "Patrocina %@ en GitHub";
+"Sponsor %@ on GitHub…" = "Patrocina %@ en GitHub…";
+"Sponsor on GitHub…" = "Patrocinar en GitHub…";
 "Start from" = "Empezar desde";
 "Start with the scanner's button" = "Empezar con el botón del escáner";
 "Stop" = "Detener";
@@ -355,8 +357,6 @@
 "Straighten" = "Enderezar";
 "Subfolder" = "Subcarpeta";
 "Supplier" = "Proveedor";
-"Support %@ with a donation" = "Apoya a %@ con una donación";
-"Support %@ with a donation…" = "Apoya a %@ con una donación…";
 "System" = "Sistema";
 "TIFF – one per page" = "TIFF – uno por página";
 "Tested with the Canon imageFORMULA DR-C225 II. Other scanners may work too — please try yours and tell us what happens, so %@ can support more devices." = "Probado con el Canon imageFORMULA DR-C225 II. Otros escáneres también podrían funcionar: prueba el tuyo y cuéntanos qué pasa, para que %@ sea compatible con más equipos.";

@@ -1,21 +1,20 @@
 import AppKit
+import ScanCore
 import SwiftUI
 
-/// Donations. Folio never handles payments or credentials: every donate control only opens the maintainer's
-/// donation page in the default browser.
+/// Donations go to the maintainer's GitHub Sponsors page. The app never handles payments or credentials: every
+/// donate control only opens that page in the default browser.
 ///
-/// The link is configurable in one place. `build-app.sh` writes `FOLIO_DONATION_URL` (if set) into Info.plist as
-/// `FolioDonationURL`; otherwise `fallbackURL` is used. While both are empty, every donate control stays hidden.
+/// The link is configured in one place: `build-app.sh` writes `FOLIO_DONATION_URL` (if set) into Info.plist as
+/// `FolioDonationURL`; otherwise `fallbackURL` is used. Only `https://github.com/sponsors/<username>` is accepted
+/// (see `DonationLink`). While there is no valid link, every donate control stays hidden.
 enum Donation {
-    /// The maintainer's donation page (https only). Empty until the maintainer publishes one.
+    /// The maintainer's GitHub Sponsors page. Empty until GitHub approves the Sponsors profile.
     static let fallbackURL = ""
 
     static var url: URL? {
-        let configured = (Bundle.main.object(forInfoDictionaryKey: "FolioDonationURL") as? String)?
-            .trimmingCharacters(in: .whitespaces)
-        let raw = (configured?.isEmpty == false ? configured : nil) ?? fallbackURL
-        guard let u = URL(string: raw), u.scheme == "https", u.host != nil else { return nil }
-        return u
+        let configured = Bundle.main.object(forInfoDictionaryKey: "FolioDonationURL") as? String
+        return DonationLink.validate(configured) ?? DonationLink.validate(fallbackURL)
     }
 
     static var isAvailable: Bool { url != nil }
@@ -52,10 +51,10 @@ struct DonationNotice: ViewModifier {
                 show = true
             }
             .alert("\(Brand.name) is free and open source", isPresented: $show) {
-                Button("Donate…") { Donation.open() }
+                Button("Sponsor on GitHub…") { Donation.open() }
                 Button("Later", role: .cancel) {}
             } message: {
-                Text("If \(Brand.name) is useful to you, you can support its development with a donation. This message is shown only once. You can always find Donate in the Help menu and at the bottom of the settings.")
+                Text("If \(Brand.name) is useful to you, you can support its development through GitHub Sponsors. This message is shown only once. You can always find it in the Help menu and at the bottom of the settings.")
             }
     }
 }
@@ -67,11 +66,11 @@ struct DonationRow: View {
             Button {
                 Donation.open()
             } label: {
-                Label("Support \(Brand.name) with a donation…", systemImage: "heart")
+                Label("Sponsor \(Brand.name) on GitHub…", systemImage: "heart")
                     .scaledFont(.callout)
             }
             .buttonStyle(.link)
-            .help("Opens the donation page in your browser. \(Brand.name) never handles payments.")
+            .help("Opens the maintainer's GitHub Sponsors page in your browser. \(Brand.name) never handles payments.")
         }
     }
 }

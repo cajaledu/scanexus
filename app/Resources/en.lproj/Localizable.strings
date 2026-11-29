@@ -111,7 +111,6 @@
 "Document details" = "Document details";
 "Document number" = "Document number";
 "Document type" = "Document type";
-"Donate…" = "Donate…";
 "Done" = "Done";
 "Dot ( . )" = "Dot ( . )";
 "Double-click to use this preset and scan" = "Double-click to use this preset and scan";
@@ -158,7 +157,7 @@
 "HEIC – one per page" = "HEIC – one per page";
 "Hyphen ( - )" = "Hyphen ( - )";
 "Icon" = "Icon";
-"If %@ is useful to you, you can support its development with a donation. This message is shown only once. You can always find Donate in the Help menu and at the bottom of the settings." = "If %@ is useful to you, you can support its development with a donation. This message is shown only once. You can always find Donate in the Help menu and at the bottom of the settings.";
+"If %@ is useful to you, you can support its development through GitHub Sponsors. This message is shown only once. You can always find it in the Help menu and at the bottom of the settings." = "If %@ is useful to you, you can support its development through GitHub Sponsors. This message is shown only once. You can always find it in the Help menu and at the bottom of the settings.";
 "ImmiFlow photos" = "ImmiFlow photos";
 "Import Images…" = "Import Images…";
 "Import PDFs and Images…" = "Import PDFs and Images…";
@@ -233,7 +232,7 @@
 "On: new pages are added to the end of the PDF that already has this name. Off: a new copy is saved with a number, e.g. “name (2).pdf”. Saved with the preset." = "On: new pages are added to the end of the PDF that already has this name. Off: a new copy is saved with a number, e.g. “name (2).pdf”. Saved with the preset.";
 "One running number for this preset forever (photo archives)." = "One running number for this preset forever (photo archives).";
 "Open after saving" = "Open after saving";
-"Opens the donation page in your browser. %@ never handles payments." = "Opens the donation page in your browser. %@ never handles payments.";
+"Opens the maintainer's GitHub Sponsors page in your browser. %@ never handles payments." = "Opens the maintainer's GitHub Sponsors page in your browser. %@ never handles payments.";
 "Out of memory while scanning." = "Out of memory while scanning.";
 "Outline every detected document" = "Outline every detected document";
 "Outline one more document on the glass" = "Outline one more document on the glass";
@@ -347,6 +346,9 @@
 "Source" = "Source";
 "Source label, e.g. DR-C225 or Álbum abuela." = "Source label, e.g. DR-C225 or Álbum abuela.";
 "Space" = "Space";
+"Sponsor %@ on GitHub" = "Sponsor %@ on GitHub";
+"Sponsor %@ on GitHub…" = "Sponsor %@ on GitHub…";
+"Sponsor on GitHub…" = "Sponsor on GitHub…";
 "Start from" = "Start from";
 "Start with the scanner's button" = "Start with the scanner's button";
 "Stop" = "Stop";
@@ -355,8 +357,6 @@
 "Straighten" = "Straighten";
 "Subfolder" = "Subfolder";
 "Supplier" = "Supplier";
-"Support %@ with a donation" = "Support %@ with a donation";
-"Support %@ with a donation…" = "Support %@ with a donation…";
 "System" = "System";
 "TIFF – one per page" = "TIFF – one per page";
 "Tested with the Canon imageFORMULA DR-C225 II. Other scanners may work too — please try yours and tell us what happens, so %@ can support more devices." = "Tested with the Canon imageFORMULA DR-C225 II. Other scanners may work too — please try yours and tell us what happens, so %@ can support more devices.";

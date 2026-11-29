@@ -55,7 +55,7 @@ struct DRScanApp: App {
                 Button("Report a Scanner…") { NSWorkspace.shared.open(Brand.scannerReportURL) }
                 if Donation.isAvailable {
                     Divider()
-                    Button("Donate…") { Donation.open() }
+                    Button("Sponsor on GitHub…") { Donation.open() }
                 }
             }
             CommandGroup(after: .toolbar) {

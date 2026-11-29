@@ -54,7 +54,7 @@ Scanexus needs an Apple silicon Mac with macOS 27 or later. There are no signed 
 
 ## Support the project
 
-Scanexus is free. A donation link will be added here and in the app's Help menu once it's ready. Code, scanner reports and translations help just as much.
+Scanexus is free. Once the maintainer's GitHub Sponsors profile is ready, a Sponsor link will appear here and in the app's Help menu. Code, scanner reports and translations help just as much.
 
 ## Licence and trademarks
 

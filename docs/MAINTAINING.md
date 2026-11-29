@@ -17,20 +17,18 @@ Also: Settings → General → Pull Requests: allow squash merging only; Setting
 
 Only the maintainer tags and publishes releases. For each binary release:
 
-1. `tools/build-sane.sh`, then `cd app && swift test && ./build-app.sh` (with `FOLIO_DONATION_URL` if the link exists).
+1. `tools/build-sane.sh`, then `cd app && swift test && ./build-app.sh` (with `FOLIO_DONATION_URL` once the GitHub Sponsors profile exists).
 2. Sign with Developer ID and notarize.
 3. `tools/sane-source-bundle.sh` and attach the archive next to the app (GPL obligation), plus a link to the exact libusb source.
 4. Update `docs/COMPATIBILITY.md` and profiles with what was tested.
 
-## Donations
+## Donations (GitHub Sponsors)
 
-The link lives in one place: `FOLIO_DONATION_URL` at build time (or `Donation.fallbackURL` in `app/Sources/DRScan/Donation.swift`). When it exists, also add `.github/FUNDING.yml`:
+Donations go through GitHub Sponsors. The app accepts only `https://github.com/sponsors/<username>` (`DonationLink` in ScanCore). Every Sponsor control (Help menu, settings, About, one-time notice) stays hidden until that link is set. When the Sponsors profile is approved:
 
-```yaml
-custom: ["https://the-donation-link"]
-```
-
-and replace the "Support the project" paragraph in README.md with the link.
+1. Build with `FOLIO_DONATION_URL=https://github.com/sponsors/<username> ./build-app.sh` (or set `Donation.fallbackURL` in `app/Sources/DRScan/Donation.swift`).
+2. In `.github/FUNDING.yml`, uncomment the `github:` line with the username.
+3. Replace the "Support the project" paragraph in README.md with the link.
 
 ## App name
 

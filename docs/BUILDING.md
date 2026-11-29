@@ -25,7 +25,7 @@ Never commit scans of real documents. Record frames of blank or printed test pag
 ## Options
 
 - `brew install tesseract` (plus the language data you need) enables the OCR fallback used when Apple Vision is unavailable.
-- `FOLIO_DONATION_URL=https://… ./build-app.sh` sets the donation link shown in the app. Without it, all donate controls are hidden.
+- `FOLIO_DONATION_URL=https://github.com/sponsors/<username> ./build-app.sh` sets the maintainer's GitHub Sponsors page shown by the app's Sponsor controls. Only GitHub Sponsors links are accepted; without one, all Sponsor controls are hidden.
 
 ## Releasing binaries
 

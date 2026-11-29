@@ -7,6 +7,7 @@ import UniformTypeIdentifiers
 // drscan-cli — headless front end for the same ScanCore used by the app (testing, automation, NAS-less LAN use).
 //   drscan-cli list
 //   drscan-cli status
+//   drscan-cli probe [--scan] [-o report.json]   (capability report for a scanner report issue; read-only unless --scan)
 //   drscan-cli scan [--simplex] [--mode color|gray|lineart] [--dpi 300] [--paper letter|legal|a4|a5|auto]
 //                   [--no-ocr] [--no-rotate] [--keep-blank] [--no-dfd] [--png DIR] -o out.pdf
 //   drscan-cli process [--dpi 300] [--no-ocr] [--no-rotate] -o out.pdf in1.png in2.png ...   (offline pipeline test)
@@ -74,6 +75,43 @@ case "status":
         print("sources=\(ses.device.stringList("source")) modes=\(ses.device.stringList("mode")) dpi=\(ses.device.wordList("resolution"))")
         ses.close()
     } catch { fail("status: \(error.localizedDescription)", 2) }
+
+case "probe":
+    // Read-only: identifies the scanner, lists what it can do and every option the driver exposes, and matches a
+    // model profile. With --scan it also feeds one sheet (or scans the flatbed once) and records frame sizes only.
+    // The report never contains images or document text.
+    struct ProbeFrame: Codable { var side: Int; var width: Int; var height: Int; var dpi: Int }
+    struct ProbeReport: Codable {
+        var folioVersion: String; var macOS: String; var arch: String
+        var identity: ScannerIdentity; var capabilities: ScannerCapabilities
+        var profile: String?; var saneOptions: [SaneDevice.OptionInfo]?; var testFrames: [ProbeFrame]?; var error: String?
+    }
+    let doScan = flag("--scan")
+    do {
+        let adapter = try ScannerAdapters.openDefault()
+        let caps = adapter.capabilities()
+        let id = adapter.identity
+        var report = ProbeReport(
+            folioVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev",
+            macOS: ProcessInfo.processInfo.operatingSystemVersionString,
+            arch: { var u = utsname(); uname(&u); return withUnsafeBytes(of: &u.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) } }(),
+            identity: id, capabilities: caps,
+            profile: ModelProfiles.match(vendor: id.vendor, model: id.model, usbID: id.usbID)?.id,
+            saneOptions: (adapter as? ScanSession).map { ses in ses.queue.sync { ses.device.describeOptions() } })
+        if doScan {
+            var probeSettings = s; probeSettings.ocr = false
+            var frames: [ProbeFrame] = []
+            do {
+                try adapter.scanBatch(probeSettings) { f in frames.append(ProbeFrame(side: f.side, width: f.image.width, height: f.image.height, dpi: f.dpi)) }
+            } catch { report.error = error.localizedDescription }
+            report.testFrames = frames
+        }
+        adapter.close()
+        let enc = JSONEncoder(); enc.outputFormatting = [.prettyPrinted, .sortedKeys]
+        let data = try enc.encode(report)
+        if let out { try data.write(to: URL(fileURLWithPath: out)); log("wrote \(out)") }
+        else { print(String(decoding: data, as: UTF8.self)) }
+    } catch { fail("probe: \(error.localizedDescription)", 2) }
 
 case "wait-button":
     do {

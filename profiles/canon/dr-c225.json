@@ -1,0 +1,42 @@
+{
+  "id": "canon/dr-c225",
+  "displayName": "Canon imageFORMULA DR-C225 II (and DR-C225)",
+  "kind": [
+    "feeder",
+    "feederDuplex"
+  ],
+  "connection": [
+    "usb"
+  ],
+  "adapter": "sane:canon_dr",
+  "match": {
+    "usbIDs": [
+      "1083:1658"
+    ],
+    "vendor": "Canon",
+    "model": "DR-C225"
+  },
+  "status": "tested",
+  "feedDirection": "bottomFirst",
+  "maxLengthMM": 355.6,
+  "tested": [
+    {
+      "by": "cajaledu",
+      "folioVersion": "0.4 (pre-release build)",
+      "macOS": "27",
+      "verified": [
+        "detect",
+        "start button",
+        "feeder",
+        "duplex",
+        "color",
+        "gray",
+        "lineart",
+        "150-600 dpi",
+        "automatic length detection",
+        "pages up to 14 in"
+      ]
+    }
+  ],
+  "notes": "Tested on the DR-C225 II. The original DR-C225 shares the USB id and SANE entry and is expected to work; please send a scanner report. Colour needs a one-time white-sheet calibration (More > Calibrate). Pages longer than about 14 in are not supported in this version."
+}

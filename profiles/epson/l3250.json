@@ -1,0 +1,18 @@
+{
+  "id": "epson/l3250",
+  "displayName": "Epson L3250 Series",
+  "kind": ["flatbed"],
+  "connection": ["network"],
+  "adapter": "imagecapture",
+  "match": { "vendor": "EPSON", "model": "L3250" },
+  "status": "partial",
+  "tested": [
+    {
+      "by": "cajaledu",
+      "folioVersion": "0.4 (pre-release build)",
+      "macOS": "27",
+      "verified": ["detect over AirScan", "flatbed scan", "color", "gray", "lineart", "75-1200 dpi"]
+    }
+  ],
+  "notes": "Flatbed via macOS ImageCaptureCore (AirScan). Automatic edge detection tested on synthetic scenes; the corner editor covers the rest."
+}

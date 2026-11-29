@@ -159,6 +159,42 @@ public final class SaneDevice: @unchecked Sendable {
 
     public func has(_ name: String) -> Bool { optionIndex[name] != nil }
 
+    /// Read-only description of every option the backend exposes (for `folio-cli probe` reports). Never sets anything.
+    public struct OptionInfo: Codable, Sendable {
+        public var name: String
+        public var title: String
+        public var type: String
+        public var unit: String
+        public var active: Bool
+        public var settable: Bool
+        public var constraint: String
+    }
+
+    public func describeOptions() -> [OptionInfo] {
+        guard let h = handle else { return [] }
+        let types = [SANE_TYPE_BOOL: "bool", SANE_TYPE_INT: "int", SANE_TYPE_FIXED: "fixed", SANE_TYPE_STRING: "string",
+                     SANE_TYPE_BUTTON: "button", SANE_TYPE_GROUP: "group"]
+        let units = [SANE_UNIT_NONE: "", SANE_UNIT_PIXEL: "px", SANE_UNIT_BIT: "bit", SANE_UNIT_MM: "mm", SANE_UNIT_DPI: "dpi",
+                     SANE_UNIT_PERCENT: "%", SANE_UNIT_MICROSECOND: "us"]
+        return optionIndex.sorted { $0.value < $1.value }.compactMap { name, i in
+            guard let d = sane_get_option_descriptor(h, i)?.pointee else { return nil }
+            var c = ""
+            switch d.constraint_type {
+            case SANE_CONSTRAINT_STRING_LIST: c = stringList(name).joined(separator: " | ")
+            case SANE_CONSTRAINT_WORD_LIST: c = wordList(name).map(String.init).joined(separator: " ")
+            case SANE_CONSTRAINT_RANGE:
+                if let r = d.constraint.range?.pointee {
+                    let f = { (w: SANE_Word) in d.type == SANE_TYPE_FIXED ? String(format: "%.2f", Double(w) / 65536.0) : String(w) }
+                    c = "\(f(r.min))...\(f(r.max))"
+                }
+            default: break
+            }
+            return OptionInfo(name: name, title: d.title.map { String(cString: $0) } ?? "", type: types[d.type] ?? "?",
+                              unit: units[d.unit] ?? "", active: d.cap & SANE_CAP_INACTIVE == 0,
+                              settable: d.cap & SANE_CAP_SOFT_SELECT != 0, constraint: c)
+        }
+    }
+
     private func descriptor(_ name: String) throws -> (Int32, SANE_Option_Descriptor) {
         guard let h = handle else { throw SaneError(SANE_STATUS_INVAL, "closed") }
         guard let i = optionIndex[name], let d = sane_get_option_descriptor(h, i) else {

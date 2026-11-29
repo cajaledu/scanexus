@@ -1,0 +1,14 @@
+{
+  "id": "vendor/model",
+  "displayName": "Vendor Model",
+  "kind": ["feeder", "feederDuplex", "flatbed"],
+  "connection": ["usb", "network"],
+  "adapter": "sane:<backend> | imagecapture",
+  "match": { "usbIDs": ["vvvv:pppp"], "vendor": "Vendor", "model": "Model" },
+  "status": "tested | partial | expected | broken",
+  "feedDirection": "bottomFirst | topFirst",
+  "tested": [
+    { "by": "your-github-handle", "folioVersion": "x.y.z", "macOS": "27.x", "verified": ["detect", "feeder", "duplex", "color", "gray", "lineart", "flatbed"] }
+  ],
+  "notes": "Anything a user should know. Facts you observed with your own scanner only."
+}

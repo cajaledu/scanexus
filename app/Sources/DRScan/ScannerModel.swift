@@ -61,7 +61,7 @@ final class ScannerModel: ObservableObject {
     var netScanner: NetworkScanner?
     var flatbedOriginals: [PageItem.ID: FlatbedOriginal] = [:]
 
-    private var session: ScanSession?
+    private var session: (any ScannerAdapter)?
     private var pollTimer: Timer?
     let processQueue = DispatchQueue(label: "drscan.process", qos: .userInitiated)
 
@@ -188,7 +188,7 @@ final class ScannerModel: ObservableObject {
         message = String(localized: "Looking for the scanner…")
         Task.detached(priority: .userInitiated) {
             do {
-                let s = try ScanSession.open()
+                let s = try ScannerAdapters.openDefault()
                 let st = s.status()
                 await MainActor.run {
                     self.session = s; self.status = st; self.state = .ready

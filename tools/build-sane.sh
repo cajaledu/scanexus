@@ -15,6 +15,8 @@ SANE_REV=7bf6abe2bd1b1cb916aa87b6a377a7ee70313eb3
 SRC=$ROOT/vendor/sane-backends
 OUT=$ROOT/sane-local
 PATCHES=("$ROOT"/third_party/sane-patches/*.patch)
+# Local builds may add their own patches after the shipped ones (applied in name order, same failure rules).
+if [[ -n ${SANE_EXTRA_PATCHES:-} ]]; then PATCHES+=("$SANE_EXTRA_PATCHES"/*.patch(N)); fi
 BREW=${HOMEBREW_PREFIX:-/opt/homebrew}
 export PATH="$BREW/opt/gettext/bin:$BREW/opt/libtool/libexec/gnubin:$PATH"
 export ZERO_AR_DATE=1 LC_ALL=C

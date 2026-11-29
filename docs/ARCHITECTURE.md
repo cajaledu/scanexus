@@ -67,3 +67,7 @@ Most new scanners need only a profile: if SANE or ImageCaptureCore already drive
 
 - No vendor code, drivers, firmware or reverse-engineered vendor protocols. See the provenance policy in CONTRIBUTING.md.
 - No network services by default. `scanexus-cli serve` is an opt-in LAN tool.
+
+## Extension points for local builds
+
+A few hooks let a maintainer's local build add behaviour without changing shared files: `DriverHooks` (ScanCore: run before a USB scanner is opened, feeder page limit), `AppExtensions` (extra feeder rows in the settings, over-length message) and `LocalExtensions.register` (called once at startup). `tools/build-sane.sh` also applies extra SANE patches from `SANE_EXTRA_PATCHES`, and `app/build-app.sh` takes `FOLIO_DISPLAY_NAME`. In this repository all of them are empty, and `tools/check-tree.sh` fails if anything is registered or local-only paths are committed.

@@ -6,6 +6,7 @@ cd "$(dirname "$0")"
 swift build -c release
 # Public app name (menu bar, About, Dock, bundle and executable names). Change it here or with FOLIO_APP_NAME.
 APP_NAME=${FOLIO_APP_NAME:-Scanexus}
+DISPLAY_NAME=${FOLIO_DISPLAY_NAME:-$APP_NAME}   # shown in the menu bar and About; may contain spaces
 CLI_NAME="$(echo "$APP_NAME" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9')-cli"
 # Keep the minimum macOS in one place: Package.swift's platforms entry.
 MIN_MACOS=$(sed -nE 's/.*\.macOS\("([0-9.]+)"\).*/\1/p' Package.swift | head -1)
@@ -40,7 +41,7 @@ cat > "$APP/Contents/Info.plist" <<PL
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>CFBundleName</key><string>${APP_NAME}</string>
-<key>CFBundleDisplayName</key><string>${APP_NAME}</string>
+<key>CFBundleDisplayName</key><string>${DISPLAY_NAME}</string>
 <key>CFBundleIdentifier</key><string>io.github.cajaledu.folio</string>
 <key>CFBundleExecutable</key><string>${APP_NAME}</string>
 <key>CFBundleIconFile</key><string>Folio</string>

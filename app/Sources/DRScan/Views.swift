@@ -239,6 +239,7 @@ struct SettingsSidebar: View {
                     ForEach(FeedOrientation.allCases) { Text($0.label).tag($0) }
                 }
                 .help("The DR-C225 pulls pages in from the bottom. Load them top edge up (normal) and every page comes out upright without guessing.")
+                ForEach(AppExtensions.feederOptions.indices, id: \.self) { AppExtensions.feederOptions[$0](model) }
                 Picker("Sides", selection: $model.scan.duplex) {
                     Text("Single-sided").tag(false); Text("Double-sided").tag(true)
                 }

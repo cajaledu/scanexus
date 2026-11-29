@@ -83,6 +83,7 @@ final class ScannerModel: ObservableObject {
         if !FileManager.default.fileExists(atPath: PresetStore.url.path) { PresetStore.save(loaded) }
         // Warm Vision up on the processing queue itself, so the first page never races the model load.
         processQueue.async { PageProcessor.warmUp() }
+        LocalExtensions.register(self)
         connect()
         refreshNetworkScanners()
     }
@@ -206,6 +207,21 @@ final class ScannerModel: ObservableObject {
         }
     }
 
+    /// Closes the USB scanner and opens it again (SANE restarts), e.g. after a driver setting changed.
+    func reconnectScanner(message: String) {
+        guard !isNetworkSource, state != .scanning else { return }
+        pollTimer?.invalidate()
+        let old = session; session = nil; status = nil
+        state = .searching
+        self.message = message
+        // Closing the device and restarting SANE can block on USB; never do it on the main thread.
+        Task.detached(priority: .userInitiated) {
+            old?.close()
+            SaneLibrary.exit()
+            await MainActor.run { self.connect() }
+        }
+    }
+
     private func dropConnection(_ reason: String) {
         pollTimer?.invalidate(); session?.close(); session = nil; status = nil
         errorMessage = reason
@@ -274,10 +290,11 @@ final class ScannerModel: ObservableObject {
             } catch let e as SaneError {
                 let err = e
                 // A jam right after a page that filled the scanner's whole window = a page longer than the scanner can read.
-                let longPage = err.isJam && frames > 0 && lastFrameInches >= 13.9
+                let limit = DriverHooks.feederPageLimitInches()
+                let longPage = err.isJam && frames > 0 && lastFrameInches >= limit - 0.2
                 await MainActor.run {
                     if longPage {
-                        self.errorMessage = String(localized: "This page is longer than 14.1 in (36 cm), the most the DR-C225 can read in one pass. The part that fit was kept. Open the scanner's front unit and pull the rest out.")
+                        self.errorMessage = AppExtensions.overlengthMessage?(limit) ?? String(localized: "This page is longer than 14.1 in (36 cm), the most the DR-C225 can read in one pass. The part that fit was kept. Open the scanner's front unit and pull the rest out.")
                     } else if err.status.rawValue != 2 { self.errorMessage = err.localizedDescription }
                     if err.needsReconnect { self.dropConnection(err.localizedDescription) }
                 }

@@ -146,6 +146,7 @@ public final class ScanSession: @unchecked Sendable {
 
     /// Finds and opens the first Canon DR device (or a specific SANE name).
     public static func open(preferred name: String? = nil) throws -> ScanSession {
+        DriverHooks.willOpenUSBScanner.forEach { $0() }
         SaneLibrary.initialize()
         let devs = SaneLibrary.devices()
         guard let info = devs.first(where: { $0.name == name }) ?? devs.first(where: { $0.vendor.uppercased().contains("CANON") }) ?? devs.first

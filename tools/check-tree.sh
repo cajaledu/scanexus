@@ -23,5 +23,13 @@ for p in $(git ls-files 'third_party/sane-patches/*.patch'); do
   grep -q '^Base: sane-project/backends [0-9a-f]\{40\}' "$p" && grep -q '^License: GPL-2.0-or-later' "$p" \
     || { echo "Patch without Base:/License: header: $p"; fail=1; }
 done
+# Local-build extension points must stay empty in this repository.
+grep -q 'LOCAL-EXTENSIONS-STUB' app/Sources/DRScan/LocalExtensions.swift && grep -q 'static func register(_ model: ScannerModel) {}' app/Sources/DRScan/LocalExtensions.swift \
+  || { echo "app/Sources/DRScan/LocalExtensions.swift must stay the empty stub"; fail=1; }
+if git grep -nE 'DriverHooks\.(willOpenUSBScanner|feederPageLimitInches) *(\+=|=|\.append)' -- app/Sources | grep -v 'app/Sources/ScanCore/DriverHooks.swift'; then
+  echo "DriverHooks must not be registered in this repository"; fail=1
+fi
+private=$(printf '%s\n' "$files" | grep -E '^(private/|app/Sources/DRScan/Private/)' || true)
+[ -z "$private" ] || { echo "Local-only paths must not be committed here:"; echo "$private"; fail=1; }
 [ $fail -eq 0 ] && echo "tree OK"
 exit $fail

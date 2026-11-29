@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hygiene:
+    name: Tree, profiles and DCO
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Repository hygiene
+        run: sh tools/check-tree.sh
+      - name: DCO sign-off on every pull request commit
+        if: github.event_name == 'pull_request'
+        run: |
+          missing=0
+          for c in $(git rev-list ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}); do
+            if ! git log -1 --format=%B "$c" | grep -q '^Signed-off-by: '; then
+              echo "::error::Commit $c is not signed off (git commit -s). See CONTRIBUTING.md#developer-certificate-of-origin-dco"
+              missing=1
+            fi
+          done
+          exit $missing
+
+  build:
+    name: Build and test (macOS, Apple silicon)
+    # macOS runners are expensive on private repositories: run automatically only once the repository is public.
+    if: github.event.repository.private == false || github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: sw_vers && swift --version
+      - name: Dependencies
+        run: brew install libusb jpeg-turbo autoconf automake libtool gettext autoconf-archive pkgconf
+      - name: Build SANE (pinned, patches must apply)
+        run: tools/build-sane.sh
+      - name: Build
+        working-directory: app
+        run: swift build -c release
+      - name: Test (no hardware; simulator)
+        working-directory: app
+        run: swift test
+      - name: App bundle
+        working-directory: app
+        run: ./build-app.sh

@@ -1,32 +1,51 @@
 name: Scanner report
-description: Tell us whether Folio works with your scanner
+description: Tell us whether Folio works with your scanner (works or not, both help)
 labels: [compatibility]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! Run `"/Applications/Folio.app/Contents/MacOS/folio-cli" probe -o report.json` and attach `report.json` below.
+        The probe is read-only and records no images or document text. Please don't attach scans of sensitive documents.
   - type: input
     id: model
-    attributes: { label: Scanner make and model, placeholder: "Canon DR-C225 II" }
+    attributes: { label: Scanner make and model, placeholder: "Vendor Model" }
     validations: { required: true }
+  - type: dropdown
+    id: kind
+    attributes: { label: Type, options: [Sheet feeder (ADF), Flatbed, Flatbed with feeder, Other] }
   - type: dropdown
     id: connection
     attributes: { label: Connection, options: [USB, Network (Wi-Fi/Ethernet), Both] }
   - type: input
     id: mac
-    attributes: { label: Mac model and macOS version, placeholder: "MacBook Air M2, macOS 27.0" }
+    attributes: { label: Mac model and macOS version, placeholder: "MacBook Air M2, macOS 27.1" }
+  - type: input
+    id: version
+    attributes: { label: Folio version (About Folio) }
   - type: textarea
-    id: cli
-    attributes: { label: Output of `folio-cli list` and `folio-cli status`, render: text }
+    id: probe
+    attributes: { label: Probe report, description: Attach report.json or paste its contents, render: json }
   - type: checkboxes
     id: works
     attributes:
       label: What worked?
       options:
         - label: Detected
-        - label: Color scan
-        - label: Grayscale scan
-        - label: Black & white scan
+        - label: Colour scan
+        - label: Grey scan
+        - label: Black-and-white scan
         - label: Double-sided (duplex)
-        - label: Feeder (ADF) multi-page
+        - label: Feeder, several pages
         - label: Flatbed
+        - label: Start button
   - type: textarea
     id: notes
-    attributes: { label: Problems, notes, screenshots (no sensitive documents please) }
+    attributes: { label: Problems and notes }
+  - type: checkboxes
+    id: provenance
+    attributes:
+      label: Provenance
+      options:
+        - label: Everything here comes from my own scanner, public documentation or Folio's tools (no disassembled or decompiled vendor software).
+          required: true

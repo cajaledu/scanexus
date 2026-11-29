@@ -1,0 +1,69 @@
+# Architecture
+
+Folio is a SwiftUI app for macOS on Apple silicon. Scanner input, image processing and the interface are kept apart so that adding a scanner doesn't touch the rest.
+
+```
+app/Sources/
+  DRScan/            SwiftUI app: windows, settings sidebar, review grid, page editor, menus
+  ScanCore/          everything that is not UI
+    Adapters/        ScannerAdapter protocol, capabilities, model profiles, simulator, SANE conformance
+    Sane.swift       thin Swift wrapper around the SANE C API (statically linked)
+    ScanSession.swift  one open SANE device: settings → frames
+    NetworkScanner.swift  ImageCaptureCore (AirScan/eSCL, flatbeds, ICA drivers)
+    PageProcessor.swift  crop, straighten, rotate, blank detection, OCR
+    Enhance.swift, Calibration.swift, PDFWriter.swift, OutputWriter.swift, Naming.swift, DocDetails.swift
+  drscan-cli/        folio-cli: list, status, probe, scan, process, flatbed tools, LAN server
+  CSane/             module map for the SANE headers
+profiles/            one JSON file per scanner model (bundled into the app)
+third_party/sane-patches/  patches applied to the pinned SANE revision (GPL-2.0-or-later)
+tools/build-sane.sh  builds the static SANE library Folio links
+```
+
+## Data flow
+
+```
+ScannerAdapter ──frames──▶ PageProcessor ──pages──▶ review grid ──▶ OutputWriter (PDF / JPEG / HEIC / PNG)
+  (SANE, ImageCaptureCore,      (crop, rotate,          (include, reorder,      (file names, folders,
+   simulator)                    blank, OCR)             edit)                   searchable PDF)
+```
+
+An adapter only has to produce `ScanFrame`s (an image, which side, the resolution). It never crops, rotates or saves.
+
+## Adapters and capabilities
+
+`ScannerAdapter` (in `ScanCore/Adapters/ScannerAdapter.swift`) is what the app needs from any scanner:
+
+| Member | Purpose |
+|---|---|
+| `identity` | Vendor, model, address, USB id if known |
+| `capabilities()` | Sources (feeder, duplex feeder, flatbed), colour modes, resolutions, maximum width and length, Start button, connection, backend |
+| `status()` | Counters and model for the status row |
+| `pollStartButton()` | Hardware Start button; throws when the scanner disappears |
+| `scanBatch(_:applyCalibration:onFrame:)` | Scans until the feeder is empty (or once on a flatbed) |
+| `cancel()`, `close()` | Stop and release the device |
+
+Today:
+
+- **SANE** (`ScanSession`): USB scanners through SANE backends. Folio builds only `canon_dr` for now.
+- **ImageCaptureCore** (`NetworkScanner`): network and flatbed scanners that macOS supports (AirScan/eSCL, ICA drivers). It is driven by the flatbed path of the app and will move behind `ScannerAdapter` next.
+- **Simulator** (`SimulatedScanner`): replays frames from a folder or draws synthetic pages. `FOLIO_SIMULATOR=synthetic` or `FOLIO_SIMULATOR=/path`.
+
+The UI should read capabilities instead of checking model names. For example, show "Sides" only when `hasDuplex` is true.
+
+## Model profiles
+
+A profile (`profiles/<vendor>/<model>.json`) holds facts about one model that the driver can't report, or reports wrongly: how pages travel through the feeder, a corrected maximum length or resolution list, what was tested and by whom. The template is in `profiles/_template/`. Matching prefers a USB id, then the longest matching model name.
+
+Most new scanners need only a profile: if SANE or ImageCaptureCore already drives the scanner, a profile plus a scanner report is enough.
+
+## Adding a SANE backend
+
+1. Add the backend to `BACKENDS=` and its object files to the `ar` line in `tools/build-sane.sh`, check each source file's licence header for the SANE linking exception, and update THIRD-PARTY-NOTICES.md.
+2. Add it to the embedded `dll.conf` (and its `.conf`) in `ScanCore/Sane.swift` and `app/Resources/sane.d/`.
+3. Add a model profile and test with `folio-cli probe --scan` and the app.
+4. If the backend needs a fix, put it in `third_party/sane-patches/` as a separate, explained patch, and offer it upstream to SANE.
+
+## What is deliberately not here
+
+- No vendor code, drivers, firmware or reverse-engineered vendor protocols. See the provenance policy in CONTRIBUTING.md.
+- No network services by default. `folio-cli serve` is an opt-in LAN tool.

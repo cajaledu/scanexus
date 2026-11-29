@@ -1,11 +1,16 @@
 # Scanner compatibility
 
+Status comes from model profiles in [`profiles/`](../profiles/) and from scanner reports. Only list what someone tested on their own scanner.
+
 | Scanner | Connection | Status | Notes |
 |---|---|---|---|
-| Canon imageFORMULA DR-C225 II (0x1083:0x1658) | USB | ✅ Tested daily | ADF, duplex, colour/grey/B&W, 150–600 dpi, start button. Needs Folio's SANE patch for duplex grayscale (included). Colour needs a one-time white-sheet calibration (More → Calibrate…) |
-| Canon imageFORMULA DR-C225 (original) | USB | 🟡 Expected to work | Same USB ID and SANE entry as the II |
-| Epson L3250 Series | Network (AirScan via ImageCaptureCore) | 🟡 Scanning works; edge detection tested on synthetic scenes only | Flatbed, 75–1200 dpi colour/grey/B&W, ~25 s at 300 dpi colour. Corner editor with snapping (hold ⌘ to place freely); several photos are split automatically in Photo mode |
-| Other SANE-supported USB scanners | USB | ❓ Untested | Folio currently links only the `canon_dr` backend; adding more backends is a good first contribution |
-| Other AirScan/eSCL network scanners | Network | ❓ Untested | Should work through ImageCaptureCore once the flatbed path ships |
+| Canon imageFORMULA DR-C225 II (USB 1083:1658) | USB (SANE `canon_dr`) | ✅ Tested | Feeder, duplex, colour / grey / black-and-white, 150–600 dpi, Start button, automatic length detection, pages up to about 14 in (356 mm). Colour needs a one-time white-sheet calibration (More → Calibrate…). Grey duplex needs Folio's SANE fix (included). |
+| Canon imageFORMULA DR-C225 (original) | USB (SANE `canon_dr`) | 🟡 Expected | Same USB id and SANE entry as the II. Not tested. |
+| Epson L3250 Series | Network (AirScan via ImageCaptureCore) | 🟡 Partial | Flatbed, 75–1200 dpi colour / grey / black-and-white. Edge detection tested on synthetic scenes; the corner editor covers the rest. Several photos on the glass are split automatically in Photo mode. |
+| Other scanners handled by SANE's `canon_dr` backend | USB | ❓ Untested | They may work, because the same backend is built in. Please send a report. |
+| Other SANE-supported USB scanners | USB | ❓ Not built yet | Folio builds only `canon_dr` today. Adding a backend is a good first code contribution (see CONTRIBUTING.md). |
+| Other AirScan/eSCL network scanners | Network | ❓ Untested | Should appear in the scanner picker through ImageCaptureCore. |
 
-Please add your scanner with a [scanner report](../.github/ISSUE_TEMPLATE/scanner_report.yml).
+**Not in this version:** the DR-C225 II long-document mode (pages longer than about 14 in). Canon documents that mode for its own software; Folio may add it later as an optional feature.
+
+To add your scanner, run `folio-cli probe -o report.json` and open a scanner report issue.

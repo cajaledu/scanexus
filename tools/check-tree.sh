@@ -1,0 +1,27 @@
+#!/bin/sh
+# Repository hygiene, run by CI on every pull request: no binaries, bytecode, documents or local paths,
+# every model profile is valid JSON, and the SANE patches carry their base revision and licence.
+set -eu
+cd "$(dirname "$0")/.."
+fail=0
+files=$(git ls-files)
+bad=$(printf '%s\n' "$files" | grep -Ei '\.(pyc|o|a|dylib|so|pdf|dis|app|zip|dmg|raw|heic|tiff?)$' || true)
+[ -z "$bad" ] || { echo "Not allowed in the repository:"; echo "$bad"; fail=1; }
+for f in $files; do
+  [ -f "$f" ] || continue
+  case "$(file -b "$f")" in *Mach-O*|*ELF*) echo "Compiled binary: $f"; fail=1;; esac
+  size=$(wc -c < "$f")
+  [ "$size" -le 2000000 ] || { echo "File over 2 MB: $f"; fail=1; }
+done
+paths=$(git grep -nIE '/Users/[A-Za-z]|/home/[a-z]+/' -- ':!tools/check-tree.sh' || true)
+[ -z "$paths" ] || { echo "Local paths:"; echo "$paths"; fail=1; }
+for p in $(git ls-files 'profiles/*.json'); do
+  python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert all(k in d for k in ("id","displayName","kind","connection","adapter","match","status")), "missing keys"' "$p" \
+    || { echo "Invalid profile: $p"; fail=1; }
+done
+for p in $(git ls-files 'third_party/sane-patches/*.patch'); do
+  grep -q '^Base: sane-project/backends [0-9a-f]\{40\}' "$p" && grep -q '^License: GPL-2.0-or-later' "$p" \
+    || { echo "Patch without Base:/License: header: $p"; fail=1; }
+done
+[ $fail -eq 0 ] && echo "tree OK"
+exit $fail

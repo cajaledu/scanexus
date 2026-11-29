@@ -30,8 +30,8 @@ enum AppLanguage: String, CaseIterable, Identifiable {
         if lang == .system { UserDefaults.standard.removeObject(forKey: "AppleLanguages") }
         else { UserDefaults.standard.set([lang.rawValue], forKey: "AppleLanguages") }
         let alert = NSAlert()
-        alert.messageText = String(localized: "Relaunch Folio to change the language")
-        alert.informativeText = String(localized: "The new language is used the next time Folio opens. Scanned pages that are not saved yet will be lost.")
+        alert.messageText = String(localized: "Relaunch \(Brand.name) to change the language")
+        alert.informativeText = String(localized: "The new language is used the next time \(Brand.name) opens. Scanned pages that are not saved yet will be lost.")
         alert.addButton(withTitle: String(localized: "Relaunch Now"))
         alert.addButton(withTitle: String(localized: "Later"))
         if alert.runModal() == .alertFirstButtonReturn { relaunch() }

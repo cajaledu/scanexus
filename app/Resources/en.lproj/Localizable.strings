@@ -2,8 +2,10 @@
 
 "%@ calibrated from the white sheet (front and back sensors)." = "%@ calibrated from the white sheet (front and back sensors).";
 "%@ calibrated from the white sheet (front sensor)." = "%@ calibrated from the white sheet (front sensor).";
+"%@ can import PDFs and images (JPEG, PNG, HEIC, TIFF, WEBP…)." = "%@ can import PDFs and images (JPEG, PNG, HEIC, TIFF, WEBP…).";
 "%@ copy" = "%@ copy";
 "%@ in %lld s" = "%@ in %lld s";
+"%@ is free and open source" = "%@ is free and open source";
 "%@ on GitHub" = "%@ on GitHub";
 "%@ pages scanned in total" = "%@ pages scanned in total";
 "%@ → %@" = "%@ → %@";
@@ -142,8 +144,6 @@
 "Flatbed: %@. Place the page or photos on the glass, then click Scan." = "Flatbed: %@. Place the page or photos on the glass, then click Scan.";
 "Flatbed: after each scan you check the page corners (they snap to the edges; hold ⌘ to place freely). In Photo mode, several photos on the glass are split automatically." = "Flatbed: after each scan you check the page corners (they snap to the edges; hold ⌘ to place freely). In Photo mode, several photos on the glass are split automatically.";
 "Folder" = "Folder";
-"Folio can import PDFs and images (JPEG, PNG, HEIC, TIFF, WEBP…)." = "Folio can import PDFs and images (JPEG, PNG, HEIC, TIFF, WEBP…).";
-"Folio is free and open source" = "Folio is free and open source";
 "Format" = "Format";
 "Found %lld documents — each becomes its own page. Check the outlines, then click Add Pages." = "Found %lld documents — each becomes its own page. Check the outlines, then click Add Pages.";
 "Found %lld photos — each becomes its own page. Right-click one → Adjust Corners… to fine-tune." = "Found %lld photos — each becomes its own page. Right-click one → Adjust Corners… to fine-tune.";
@@ -155,7 +155,7 @@
 "HEIC – one per page" = "HEIC – one per page";
 "Hyphen ( - )" = "Hyphen ( - )";
 "Icon" = "Icon";
-"If Folio is useful to you, you can support its development with a donation. This message is shown only once. You can always find Donate in the Help menu and at the bottom of the settings." = "If Folio is useful to you, you can support its development with a donation. This message is shown only once. You can always find Donate in the Help menu and at the bottom of the settings.";
+"If %@ is useful to you, you can support its development with a donation. This message is shown only once. You can always find Donate in the Help menu and at the bottom of the settings." = "If %@ is useful to you, you can support its development with a donation. This message is shown only once. You can always find Donate in the Help menu and at the bottom of the settings.";
 "ImmiFlow photos" = "ImmiFlow photos";
 "Import Images…" = "Import Images…";
 "Import PDFs and Images…" = "Import PDFs and Images…";
@@ -229,7 +229,7 @@
 "Object %lld of %lld" = "Object %lld of %lld";
 "One running number for this preset forever (photo archives)." = "One running number for this preset forever (photo archives).";
 "Open after saving" = "Open after saving";
-"Opens the donation page in your browser. Folio never handles payments." = "Opens the donation page in your browser. Folio never handles payments.";
+"Opens the donation page in your browser. %@ never handles payments." = "Opens the donation page in your browser. %@ never handles payments.";
 "Out of memory while scanning." = "Out of memory while scanning.";
 "Outline every detected document" = "Outline every detected document";
 "Outline one more document on the glass" = "Outline one more document on the glass";
@@ -275,7 +275,7 @@
 "Recover faded text" = "Recover faded text";
 "Red-eye fix" = "Red-eye fix";
 "Reduce noise and grain" = "Reduce noise and grain";
-"Relaunch Folio to change the language" = "Relaunch Folio to change the language";
+"Relaunch %@ to change the language" = "Relaunch %@ to change the language";
 "Relaunch Now" = "Relaunch Now";
 "Remove" = "Remove";
 "Remove from Batch" = "Remove from Batch";
@@ -297,7 +297,7 @@
 "Rotate by faces" = "Rotate by faces";
 "Rotate to match the text" = "Rotate to match the text";
 "Running number, 001. {seq:4} gives 0001." = "Running number, 001. {seq:4} gives 0001.";
-"SANE canon_dr backend (GPL-2.0-or-later with the SANE linking exception), with Folio's fixes" = "SANE canon_dr backend (GPL-2.0-or-later with the SANE linking exception), with Folio's fixes";
+"SANE canon_dr backend (GPL-2.0-or-later with the SANE linking exception), with %@'s fixes" = "SANE canon_dr backend (GPL-2.0-or-later with the SANE linking exception), with %@'s fixes";
 "Same as Title (ImmiFlow's name for it)." = "Same as Title (ImmiFlow's name for it).";
 "Save" = "Save";
 "Save as New…" = "Save as New…";
@@ -351,11 +351,11 @@
 "Straighten" = "Straighten";
 "Subfolder" = "Subfolder";
 "Supplier" = "Supplier";
-"Support Folio with a donation" = "Support Folio with a donation";
-"Support Folio with a donation…" = "Support Folio with a donation…";
+"Support %@ with a donation" = "Support %@ with a donation";
+"Support %@ with a donation…" = "Support %@ with a donation…";
 "System" = "System";
 "TIFF – one per page" = "TIFF – one per page";
-"Tested with the Canon imageFORMULA DR-C225 II. Other scanners may work too — please try yours and tell us what happens, so Folio can support more devices." = "Tested with the Canon imageFORMULA DR-C225 II. Other scanners may work too — please try yours and tell us what happens, so Folio can support more devices.";
+"Tested with the Canon imageFORMULA DR-C225 II. Other scanners may work too — please try yours and tell us what happens, so %@ can support more devices." = "Tested with the Canon imageFORMULA DR-C225 II. Other scanners may work too — please try yours and tell us what happens, so %@ can support more devices.";
 "Text" = "Text";
 "Text recognized (searchable)" = "Text recognized (searchable)";
 "That setting is not supported by the scanner (%@)." = "That setting is not supported by the scanner (%@).";
@@ -365,7 +365,7 @@
 "The Title you type for this batch (remembered per preset)." = "The Title you type for this batch (remembered per preset).";
 "The date printed on the document. Format: {docdate:yyyy-MM-dd}; {docdate:yyyy} for a yearly folder." = "The date printed on the document. Format: {docdate:yyyy-MM-dd}; {docdate:yyyy} for a yearly folder.";
 "The document feeder is empty. Load the pages top edge up and scan again." = "The document feeder is empty. Load the pages top edge up and scan again.";
-"The new language is used the next time Folio opens. Scanned pages that are not saved yet will be lost." = "The new language is used the next time Folio opens. Scanned pages that are not saved yet will be lost.";
+"The new language is used the next time %@ opens. Scanned pages that are not saved yet will be lost." = "The new language is used the next time %@ opens. Scanned pages that are not saved yet will be lost.";
 "The preset's name." = "The preset's name.";
 "The scan failed: %@" = "The scan failed: %@";
 "The scanner cover is open." = "The scanner cover is open.";

@@ -387,7 +387,7 @@ final class ScannerModel: ObservableObject {
     func importImages(_ urls: [URL]) {
         let files = urls.filter(Importer.canImport)
         guard !files.isEmpty else {
-            if !urls.isEmpty { errorMessage = String(localized: "Folio can import PDFs and images (JPEG, PNG, HEIC, TIFF, WEBP…).") }
+            if !urls.isEmpty { errorMessage = String(localized: "\(Brand.name) can import PDFs and images (JPEG, PNG, HEIC, TIFF, WEBP…).") }
             return
         }
         let settings = scan

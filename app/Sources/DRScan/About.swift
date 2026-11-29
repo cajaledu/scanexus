@@ -17,7 +17,7 @@ struct AboutView: View {
             VStack(alignment: .leading, spacing: 8) {
                 credit("Product, design and layout", "Carlos (@cajaledu)")
                 credit("Code", "Vibe coded: written with AI (Claude by Anthropic, in Claude Code), directed, reviewed and tested on real scanners by Carlos")
-                credit("Scanner driver", "SANE canon_dr backend (GPL-2.0-or-later with the SANE linking exception), with Folio's fixes")
+                credit("Scanner driver", "SANE canon_dr backend (GPL-2.0-or-later with the SANE linking exception), with \(Brand.name)'s fixes")
                 credit("Licence", "MIT — free to use, change and share")
             }
             .frame(maxWidth: 440, alignment: .leading)
@@ -25,12 +25,12 @@ struct AboutView: View {
             LanguagePicker().frame(maxWidth: 440)
             Divider()
             VStack(spacing: 6) {
-                Text("Tested with the Canon imageFORMULA DR-C225 II. Other scanners may work too — please try yours and tell us what happens, so Folio can support more devices.")
+                Text("Tested with the Canon imageFORMULA DR-C225 II. Other scanners may work too — please try yours and tell us what happens, so \(Brand.name) can support more devices.")
                     .scaledFont(.callout).multilineTextAlignment(.center).frame(maxWidth: 440)
                 Link("Report a scanner or contribute on GitHub", destination: Brand.repoURL)
                     .scaledFont(.callout, weight: .semibold)
                 if let url = Donation.url {
-                    Link("Support Folio with a donation", destination: url).scaledFont(.callout)
+                    Link("Support \(Brand.name) with a donation", destination: url).scaledFont(.callout)
                 }
             }
         }

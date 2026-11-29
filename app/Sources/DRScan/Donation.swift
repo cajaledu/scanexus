@@ -51,11 +51,11 @@ struct DonationNotice: ViewModifier {
                 Donation.markNoticeShown()
                 show = true
             }
-            .alert("Folio is free and open source", isPresented: $show) {
+            .alert("\(Brand.name) is free and open source", isPresented: $show) {
                 Button("Donate…") { Donation.open() }
                 Button("Later", role: .cancel) {}
             } message: {
-                Text("If Folio is useful to you, you can support its development with a donation. This message is shown only once. You can always find Donate in the Help menu and at the bottom of the settings.")
+                Text("If \(Brand.name) is useful to you, you can support its development with a donation. This message is shown only once. You can always find Donate in the Help menu and at the bottom of the settings.")
             }
     }
 }
@@ -67,11 +67,11 @@ struct DonationRow: View {
             Button {
                 Donation.open()
             } label: {
-                Label("Support Folio with a donation…", systemImage: "heart")
+                Label("Support \(Brand.name) with a donation…", systemImage: "heart")
                     .scaledFont(.callout)
             }
             .buttonStyle(.link)
-            .help("Opens the donation page in your browser. Folio never handles payments.")
+            .help("Opens the donation page in your browser. \(Brand.name) never handles payments.")
         }
     }
 }

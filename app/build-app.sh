@@ -4,6 +4,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 swift build -c release
+# Public app name: placeholder until the final name is chosen (shown in the menu bar, About, Dock).
+APP_NAME=${FOLIO_APP_NAME:-Folio}
 # Keep the minimum macOS in one place: Package.swift's platforms entry.
 MIN_MACOS=$(sed -nE 's/.*\.macOS\("([0-9.]+)"\).*/\1/p' Package.swift | head -1)
 [[ -n $MIN_MACOS ]] || { echo "ERROR: could not read the minimum macOS from Package.swift"; exit 1; }
@@ -36,8 +38,8 @@ cat > "$APP/Contents/Info.plist" <<PL
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>CFBundleName</key><string>Folio</string>
-<key>CFBundleDisplayName</key><string>Folio</string>
+<key>CFBundleName</key><string>${APP_NAME}</string>
+<key>CFBundleDisplayName</key><string>${APP_NAME}</string>
 <key>CFBundleIdentifier</key><string>io.github.cajaledu.folio</string>
 <key>CFBundleExecutable</key><string>Folio</string>
 <key>CFBundleIconFile</key><string>Folio</string>

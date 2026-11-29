@@ -99,4 +99,10 @@ final class AdapterTests: XCTestCase {
             XCTAssertNoThrow(try JSONDecoder().decode(ModelProfile.self, from: Data(contentsOf: f)), f.lastPathComponent)
         }
     }
+
+    func testSaneBackendLabel() {
+        XCTAssertEqual(ScanSession.backendLabel("libusb:033:004"), "sane:canon_dr")
+        XCTAssertEqual(ScanSession.backendLabel("canon_dr:libusb:001:002"), "sane:canon_dr")
+        XCTAssertEqual(ScanSession.backendLabel("epson2:net:10.0.0.2"), "sane:epson2")
+    }
 }

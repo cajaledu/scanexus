@@ -31,3 +31,7 @@ custom: ["https://the-donation-link"]
 ```
 
 and replace the "Support the project" paragraph in README.md with the link.
+
+## App name (placeholder)
+
+The public name is not final. It lives in one place: `FOLIO_APP_NAME` when running `app/build-app.sh` (default `Folio`), written to Info.plist as `CFBundleName`/`CFBundleDisplayName`. All UI strings use `Brand.name`, so no translation changes are needed. When the name is final, also update the default in `app/Sources/DRScan/Theme.swift` (`Brand.defaultName`) and `build-app.sh`, the README title and the repository description. The Application Support folder stays `Folio` so existing presets and calibration are kept.

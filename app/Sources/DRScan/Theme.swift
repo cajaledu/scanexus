@@ -6,7 +6,12 @@ import SwiftUI
 // Actual Size (⌘0), like a web page. Every text style in the app goes through `scaledFont`.
 
 enum Brand {
-    static let name = "Folio"
+    /// Public app name. PLACEHOLDER until the maintainer chooses the final name: set it with FOLIO_APP_NAME when running
+    /// build-app.sh (written to Info.plist as CFBundleDisplayName). Every UI string uses this value, never a literal.
+    static let defaultName = "Folio"
+    static var name: String {
+        (Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String).flatMap { $0.isEmpty ? nil : $0 } ?? defaultName
+    }
     static var tagline: String { String(localized: "Native document and photo scanning for Mac") }
     static let accent = Color(red: 0.13, green: 0.42, blue: 0.86)      // ink blue
     static let accent2 = Color(red: 0.05, green: 0.66, blue: 0.62)     // scan-light teal

@@ -1,0 +1,58 @@
+#!/bin/zsh
+# Builds Folio.app (native arm64) into ./dist. Requires: Xcode command line tools, Homebrew libusb and jpeg-turbo,
+# and ../sane-local from ../tools/build-sane.sh.
+set -euo pipefail
+cd "$(dirname "$0")"
+swift build -c release
+# Keep the minimum macOS in one place: Package.swift's platforms entry.
+MIN_MACOS=$(sed -nE 's/.*\.macOS\("([0-9.]+)"\).*/\1/p' Package.swift | head -1)
+[[ -n $MIN_MACOS ]] || { echo "ERROR: could not read the minimum macOS from Package.swift"; exit 1; }
+APP=dist/Folio.app
+rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp .build/release/DRScan "$APP/Contents/MacOS/Folio"
+cp .build/release/drscan-cli "$APP/Contents/MacOS/folio-cli"
+cp ../branding/Folio.icns "$APP/Contents/Resources/Folio.icns"
+cp -R Resources/sane.d "$APP/Contents/Resources/sane.d"
+# Licences and notices travel with the app.
+mkdir -p "$APP/Contents/Resources/Licenses"
+cp ../LICENSE ../THIRD-PARTY-NOTICES.md "$APP/Contents/Resources/Licenses/"
+cp ../licenses/* "$APP/Contents/Resources/Licenses/"
+[[ -f ../sane-local/BUILD-INFO.txt ]] && cp ../sane-local/BUILD-INFO.txt "$APP/Contents/Resources/Licenses/SANE-BUILD-INFO.txt"
+# UI strings (keys = English source text). Bundle.main is the .app at runtime, so both targets find them.
+for lp in Resources/*.lproj; do cp -R "$lp" "$APP/Contents/Resources/"; done
+# Bundle the only non-system dylibs (libusb, libjpeg) so the app runs without Homebrew.
+mkdir -p "$APP/Contents/Frameworks"
+for bin in Folio folio-cli; do
+  for lib in $(otool -L "$APP/Contents/MacOS/$bin" | awk '/\/opt\/homebrew/ {print $1}'); do
+    name=$(basename "$lib")
+    [[ -f "$APP/Contents/Frameworks/$name" ]] || { cp -L "$lib" "$APP/Contents/Frameworks/$name"; chmod u+w "$APP/Contents/Frameworks/$name"; \
+      install_name_tool -id "@rpath/$name" "$APP/Contents/Frameworks/$name"; }
+    install_name_tool -change "$lib" "@rpath/$name" "$APP/Contents/MacOS/$bin"
+  done
+done
+cat > "$APP/Contents/Info.plist" <<PL
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleName</key><string>Folio</string>
+<key>CFBundleDisplayName</key><string>Folio</string>
+<key>CFBundleIdentifier</key><string>io.github.cajaledu.folio</string>
+<key>CFBundleExecutable</key><string>Folio</string>
+<key>CFBundleIconFile</key><string>Folio</string>
+<key>CFBundleDevelopmentRegion</key><string>en</string>
+<key>CFBundleLocalizations</key><array><string>en</string><string>es</string></array>
+<key>CFBundleAllowMixedLocalizations</key><true/>
+<key>NSHumanReadableCopyright</key><string>MIT License. Design: Carlos (@cajaledu). Vibe-coded with Claude (Anthropic).</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>0.2.0</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>LSMinimumSystemVersion</key><string>${MIN_MACOS}</string>
+<key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSPrincipalClass</key><string>NSApplication</string>
+</dict></plist>
+PL
+codesign --force -s - "$APP"/Contents/Frameworks/*.dylib
+codesign --force --deep -s - "$APP"
+! otool -L "$APP"/Contents/MacOS/* "$APP"/Contents/Frameworks/* | grep -q /opt/homebrew || { echo "ERROR: Homebrew path left"; exit 1; }
+echo "built $APP ($(lipo -archs "$APP/Contents/MacOS/Folio"))"

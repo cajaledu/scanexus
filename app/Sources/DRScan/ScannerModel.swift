@@ -1,0 +1,631 @@
+import AppKit
+import Foundation
+import ImageIO
+import ScanCore
+import SwiftUI
+
+struct PageItem: Identifiable {
+    let id = UUID()
+    var page: ScannedPage
+    var thumb: NSImage
+    var included: Bool
+    /// Imported page still being processed in the background (edges, effect, text); shown with a spinner.
+    var processing = false
+}
+
+enum ScannerState: Equatable { case searching, ready, scanning, saving }
+
+@MainActor
+final class ScannerModel: ObservableObject {
+    // Device
+    @Published var state: ScannerState = .searching { didSet { if state != oldValue { scheduleDetails() } } }
+    @Published var status: ScannerStatus?
+    @Published var message = String(localized: "Looking for the scanner…")
+    @Published var errorMessage: String?
+
+    // Batch
+    @Published var pages: [PageItem] = [] { didSet { scheduleDetails() } }
+    // Document details (Apple Intelligence) for the name builder
+    @Published var detailsBusy = false
+    var detailsAttempted = Set<UUID>()
+    @Published var focusID: PageItem.ID?
+    @Published var quickLookID: PageItem.ID?
+    @Published var lastSaved: [URL] = []
+
+    // Working settings (top half + bottom half) and per-batch fields
+    @Published var scan: ScanSettings { didSet { persistWorking() } }
+    @Published var output: OutputSettings { didSet { persistWorking(); scheduleDetails() } }
+    @Published var title: String { didSet { UserDefaults.standard.set(title, forKey: "title") } }
+    @Published var location: String { didSet { UserDefaults.standard.set(location, forKey: "location") } }
+    @Published var usePhotoDate = false
+    @Published var photoDate = Date()
+
+    // Presets
+    @Published var presets: [Preset] { didSet { PresetStore.save(presets) } }
+    @Published var selectedPresetID: UUID? { didSet { UserDefaults.standard.set(selectedPresetID?.uuidString, forKey: "selectedPreset") } }
+
+    // UI prefs
+    @Published var thumbSize: Double { didSet { UserDefaults.standard.set(thumbSize, forKey: "thumbSize") } }
+    /// App-wide zoom (⌘+ / ⌘− / ⌘0) for readability; scales text and controls.
+    @Published var zoom: CGFloat { didSet { UserDefaults.standard.set(Double(zoom), forKey: "zoom") } }
+    @Published var startButtonEnabled: Bool { didSet { UserDefaults.standard.set(startButtonEnabled, forKey: "startButton") } }
+
+    // Scan sources: the USB scanner (SANE) and network/ImageCaptureCore scanners (flatbeds such as the Epson L3250).
+    @Published var networkScanners: [NetworkScanner.Info] = []
+    @Published var sourceID: String { didSet { UserDefaults.standard.set(sourceID, forKey: "sourceID") } }   // "usb" or an ICC id
+    @Published var cornerEdit: CornerEditRequest?
+    @Published var discovering = false
+    @Published var discarded: DiscardedBatch?
+    nonisolated(unsafe) var lastFrontQuad: [CGPoint]?
+    var tiltWork: DispatchWorkItem?   // only touched on processQueue
+    var netScanner: NetworkScanner?
+    var flatbedOriginals: [PageItem.ID: FlatbedOriginal] = [:]
+
+    private var session: ScanSession?
+    private var pollTimer: Timer?
+    let processQueue = DispatchQueue(label: "drscan.process", qos: .userInitiated)
+
+    init() {
+        let d = UserDefaults.standard
+        let loaded = PresetStore.load()
+        presets = loaded
+        let sel = d.string(forKey: "selectedPreset").flatMap(UUID.init(uuidString:))
+        let preset = loaded.first { $0.id == sel } ?? loaded.first
+        selectedPresetID = preset?.id
+        scan = d.data(forKey: "scanSettings").flatMap { try? JSONDecoder().decode(ScanSettings.self, from: $0) } ?? preset?.scan ?? ScanSettings()
+        output = d.data(forKey: "outputSettings").flatMap { try? JSONDecoder().decode(OutputSettings.self, from: $0) } ?? preset?.output ?? OutputSettings()
+        title = d.string(forKey: "title") ?? preset?.title ?? ""
+        location = d.string(forKey: "location") ?? ""
+        thumbSize = d.object(forKey: "thumbSize") as? Double ?? 200
+        zoom = CGFloat(d.object(forKey: "zoom") as? Double ?? 1)
+        sourceID = d.string(forKey: "sourceID") ?? "usb"
+        startButtonEnabled = d.object(forKey: "startButton") as? Bool ?? true
+        if !FileManager.default.fileExists(atPath: PresetStore.url.path) { PresetStore.save(loaded) }
+        // Warm Vision up on the processing queue itself, so the first page never races the model load.
+        processQueue.async { PageProcessor.warmUp() }
+        connect()
+        refreshNetworkScanners()
+    }
+
+    private func persistWorking() {
+        let e = JSONEncoder()
+        if let a = try? e.encode(scan) { UserDefaults.standard.set(a, forKey: "scanSettings") }
+        if let b = try? e.encode(output) { UserDefaults.standard.set(b, forKey: "outputSettings") }
+    }
+
+    // MARK: Presets
+
+    var selectedPreset: Preset? { presets.first { $0.id == selectedPresetID } }
+    var isModified: Bool { selectedPreset.map { !$0.sameSettings(scan: scan, output: output) } ?? false }
+
+    func apply(_ p: Preset) {
+        selectedPresetID = p.id
+        scan = p.scan
+        output = p.output
+        title = p.title
+        location = p.location
+        usePhotoDate = false
+        message = String(localized: "Preset “\(p.name)” ready.")
+    }
+
+    func applyAndScan(_ p: Preset) {
+        apply(p)
+        scanNow()
+    }
+
+    func saveToSelectedPreset() {
+        guard let i = presets.firstIndex(where: { $0.id == selectedPresetID }) else { return }
+        presets[i].scan = scan; presets[i].output = output; presets[i].title = title; presets[i].location = location
+        message = String(localized: "Saved changes to “\(presets[i].name)”.")
+    }
+
+    func saveAsNewPreset(name: String, symbol: String? = nil) {
+        var p = Preset(name: name.isEmpty ? String(localized: "New preset") : name, symbol: symbol ?? (scan.kind == .photo ? "photo.on.rectangle" : "doc.text"),
+                       scan: scan, output: output)
+        p.title = title; p.location = location
+        presets.append(p)
+        selectedPresetID = p.id
+        message = String(localized: "Created preset “\(p.name)”.")
+    }
+
+    func revertToPreset() { if let p = selectedPreset { apply(p) } }
+
+    func rename(_ id: UUID, to name: String) {
+        guard let i = presets.firstIndex(where: { $0.id == id }), !name.isEmpty else { return }
+        presets[i].name = name
+    }
+
+    func setSymbol(_ id: UUID, _ symbol: String) {
+        guard let i = presets.firstIndex(where: { $0.id == id }) else { return }
+        presets[i].symbol = symbol
+    }
+
+    func duplicate(_ id: UUID) {
+        guard let p = presets.first(where: { $0.id == id }) else { return }
+        var c = Preset(name: String(localized: "\(p.name) copy"), symbol: p.symbol, scan: p.scan, output: p.output)
+        c.title = p.title; c.location = p.location
+        presets.insert(c, at: (presets.firstIndex(where: { $0.id == id }) ?? presets.count - 1) + 1)
+    }
+
+    func removePreset(_ id: UUID) {
+        presets.removeAll { $0.id == id }
+        if selectedPresetID == id { selectedPresetID = presets.first?.id }
+        if presets.isEmpty { presets = Preset.starters; selectedPresetID = presets.first?.id }
+    }
+
+    func movePresets(from: IndexSet, to: Int) { presets.move(fromOffsets: from, toOffset: to) }
+
+    // MARK: Naming
+
+    static var todayKey: String { Naming.date(Date(), "yyyy-MM-dd") }
+
+    var namingContext: NamingContext {
+        NamingContext(date: (scan.kind == .photo && usePhotoDate) ? photoDate : Date(), title: title, location: location,
+                      source: output.source, preset: selectedPreset?.name ?? "")
+    }
+
+    var firstSequence: Int {
+        selectedPreset?.firstSequence(scope: output.naming.sequenceScope, today: Self.todayKey) ?? 1
+    }
+
+    var includedPages: [ScannedPage] { pages.filter(\.included).map(\.page) }
+
+    /// File names the next save will produce.
+    var previewNames: [String] {
+        OutputWriter.previewNames(groups: OutputWriter.groups(includedPages, format: output.format), output: output,
+                                  context: namingContext, firstSequence: firstSequence)
+    }
+
+    var destinationPath: String {
+        var c = namingContext; c.doc = OutputWriter.details(of: OutputWriter.groups(includedPages, format: output.format).first ?? [])
+        return OutputWriter.destination(output, c).path.replacingOccurrences(of: NSHomeDirectory(), with: "~")
+    }
+
+    // MARK: Connection
+
+    func connect() {
+        state = .searching
+        message = String(localized: "Looking for the scanner…")
+        Task.detached(priority: .userInitiated) {
+            do {
+                let s = try ScanSession.open()
+                let st = s.status()
+                await MainActor.run {
+                    self.session = s; self.status = st; self.state = .ready
+                    self.message = String(localized: "Ready. Load the pages top edge up.")
+                    self.startPolling()
+                }
+            } catch {
+                await MainActor.run {
+                    self.message = String(localized: "Scanner not found. Check that it is plugged in, switched on, and its feed tray is open. Retrying…")
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+                        if self?.state == .searching { self?.connect() }
+                    }
+                }
+            }
+        }
+    }
+
+    private func dropConnection(_ reason: String) {
+        pollTimer?.invalidate(); session?.close(); session = nil; status = nil
+        errorMessage = reason
+        connect()
+    }
+
+    private func startPolling() {
+        pollTimer?.invalidate()
+        pollTimer = Timer.scheduledTimer(withTimeInterval: 0.6, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.poll() }
+        }
+    }
+
+    private var polling = false
+    private func poll() {
+        guard state == .ready, let s = session, !polling else { return }
+        polling = true
+        Task.detached {
+            let result = Result { try s.pollStartButton() }
+            await MainActor.run {
+                self.polling = false
+                switch result {
+                case .success(let pressed):
+                    if pressed && self.startButtonEnabled && self.state == .ready { self.scanNow() }
+                case .failure:
+                    self.dropConnection(String(localized: "The scanner stopped responding (unplugged or switched off). Reconnecting…"))
+                }
+            }
+        }
+    }
+
+    // MARK: Scanning
+
+    func scanNow() {
+        if isNetworkSource { flatbedScan(); return }
+        guard state == .ready, let s = session else { return }
+        state = .scanning
+        errorMessage = nil
+        message = String(localized: "Scanning…")
+        let settings = scan
+        let startCount = pages.count
+        let sheetBase = (pages.map(\.page.sheet).max() ?? -1) + 1
+        let t0 = Date()
+        Task.detached(priority: .userInitiated) {
+            var frames = 0
+            var lastFrameInches = 0.0
+            do {
+                let rawDir = ProcessInfo.processInfo.environment["DRSCAN_RAW_DIR"]
+                s.onRawFrame = rawDir.map { dir in { raw, i in Self.dumpRaw(raw.image, dir: dir, index: startCount + i) } }
+                frames = try s.scanBatch(settings) { frame in
+                    let index = frames; frames += 1
+                    lastFrameInches = Double(frame.image.height) / Double(max(frame.dpi, 1))
+                    let sheet = sheetBase + (settings.duplex ? index / 2 : index)
+                    self.processQueue.async {
+                        let tp = Date()
+                        let hint = frame.side == 1 ? self.lastFrontQuad.map(PageProcessor.mirroredForBack) : nil
+                        var page = PageProcessor.process(frame, settings: settings, pairHint: hint)
+                        if frame.side == 0 { self.lastFrontQuad = page.cropQuad }
+                        page.sheet = sheet
+                        if let rawDir { Self.devLog(rawDir, "frame \(startCount + index + 1) side=\(frame.side) kind=\(settings.kind) ocr=\(settings.ocr) rotate=\(settings.autoRotate) -> rot=\(page.rotation) lines=\(page.text.count) \(page.info) \(String(format: "%.1fs", Date().timeIntervalSince(tp)))") }
+                        let thumb = Self.thumbnail(page.image)
+                        DispatchQueue.main.async { self.add(page, thumb: thumb) }
+                    }
+                }
+                await MainActor.run { self.message = String(localized: "Finishing pages…") }
+            } catch let e as SaneError {
+                let err = e
+                // A jam right after a page that filled the scanner's whole window = a page longer than the scanner can read.
+                let longPage = err.isJam && frames > 0 && lastFrameInches >= 13.9
+                await MainActor.run {
+                    if longPage {
+                        self.errorMessage = String(localized: "This page is longer than 14.1 in (36 cm), the most the DR-C225 can read in one pass. The part that fit was kept. Open the scanner's front unit and pull the rest out.")
+                    } else if err.status.rawValue != 2 { self.errorMessage = err.localizedDescription }
+                    if err.needsReconnect { self.dropConnection(err.localizedDescription) }
+                }
+            } catch {
+                let msg = error.localizedDescription
+                await MainActor.run { self.errorMessage = msg }
+            }
+            let total = frames
+            self.processQueue.async {
+                DispatchQueue.main.async {
+                    if self.state == .scanning { self.state = self.session == nil ? .searching : .ready }
+                    self.applyOrientationConsensus(from: startCount)
+                    let new = self.pages.suffix(from: min(startCount, self.pages.count))
+                    let blanks = new.filter { $0.page.isBlank }.count
+                    if new.contains(where: { $0.page.info.contains("used Tesseract") }) {
+                        self.message += " " + String(localized: "(Apple text recognition is failing on this Mac; used Tesseract instead.)")
+                    }
+                    if new.contains(where: { $0.page.info.contains("OCR unavailable") }) {
+                        self.errorMessage = String(localized: "Apple's text recognition (Vision) isn't working on this Mac right now, so these pages were not auto-rotated and won't be searchable. Restarting the Mac usually fixes it. Rotate pages by hand (right-click → Rotate) or rescan after restarting.")
+                    }
+                    if total > 0 {
+                        let sides = String(localized: "Scanned \(total) sides"), secs = Int(Date().timeIntervalSince(t0).rounded())
+                        var m = String(localized: "\(sides) in \(secs) s") + " · " + String(localized: "\(new.count - blanks) selected")
+                        if blanks > 0 { m += ", " + String(localized: "\(blanks) blank unselected") }
+                        self.message = m + ". " + String(localized: "Click a page to include or exclude it, Space for a big view.")
+                    } else if self.errorMessage == nil { self.message = String(localized: "Ready.") }
+                }
+            }
+        }
+    }
+
+    func add(_ page: ScannedPage, thumb: NSImage) {
+        let include = !(page.isBlank && scan.skipBlankPages)
+        pages.append(PageItem(page: page, thumb: thumb, included: include))
+        message = String(localized: "Scanning… \(pages.count) sides")
+    }
+
+    func stop() { session?.cancel(); message = String(localized: "Stopping…") }
+
+    /// When Vision is down and Tesseract was unsure about some pages, give those pages the rotation the confident
+    /// pages of the same batch agree on (this scanner returns a whole batch in the same orientation).
+    func applyOrientationConsensus(from start: Int) {
+        guard start < pages.count else { return }
+        let batch = pages[start...]
+        let confident = batch.filter { $0.page.info.contains("used Tesseract") && !$0.page.info.contains("orientation unsure") && !$0.page.isBlank }
+            .map(\.page.rotation)
+        guard confident.count >= 2 else { return }
+        let counts = Dictionary(grouping: confident, by: { $0 }).mapValues(\.count)
+        guard let (deg, n) = counts.max(by: { $0.value < $1.value }), deg != 0, Double(n) / Double(confident.count) >= 0.75 else { return }
+        for i in start..<pages.count where pages[i].page.info.contains("orientation unsure") {
+            rotate(pages[i].id, by: deg)
+            pages[i].page.info = pages[i].page.info.replacingOccurrences(of: "orientation unsure", with: "orientation from batch (\(deg)°)")
+        }
+    }
+
+    // MARK: Calibration
+
+    @Published var calibrationVersion = 0   // bumps the UI after a calibration
+
+    func calibrationStatus(_ mode: ColorMode) -> String {
+        guard let p = Calibration.profile(for: mode) else { return String(localized: "Not calibrated") }
+        let when = p.date.formatted(date: .abbreviated, time: .omitted)
+        return String(localized: "Calibrated \(when)")
+    }
+
+    /// Scans one blank white sheet (duplex, 300 dpi, raw) and stores the shading profile for `mode`.
+    func calibrate(_ mode: ColorMode) {
+        guard state == .ready, let s = session else { return }
+        state = .scanning; errorMessage = nil
+        message = String(localized: "Calibrating \(mode.label)… keep the white sheet in the feeder")
+        var cs = ScanSettings(); cs.mode = mode == .lineart ? .gray : mode; cs.dpi = 300; cs.duplex = true; cs.paper = .letter
+        Task.detached(priority: .userInitiated) {
+            var frames: [ScanFrame] = []
+            var err: String?
+            do { try s.scanBatch(cs, applyCalibration: false) { frames.append($0) } } catch { err = error.localizedDescription }
+            let front = frames.first { $0.side == 0 }, back = frames.first { $0.side == 1 }
+            var result: String
+            if let front {
+                let ink = PageProcessor.inkCoverage(front.image)
+                if ink > 0.003 {
+                    let inkText = String(format: "%.3f", ink)
+                    result = String(localized: "That sheet isn't blank (ink \(inkText)). Use a clean, blank white Letter sheet.")
+                    err = result
+                } else {
+                    Calibration.calibrate(front: front.image, back: back?.image, mode: cs.mode)
+                    result = back != nil ? String(localized: "\(cs.mode.label) calibrated from the white sheet (front and back sensors).")
+                        : String(localized: "\(cs.mode.label) calibrated from the white sheet (front sensor).")
+                }
+            } else {
+                result = err ?? String(localized: "No sheet was scanned.")
+                err = result
+            }
+            let final = result, e = err
+            await MainActor.run {
+                self.state = self.session == nil ? .searching : .ready
+                self.message = final
+                self.errorMessage = e
+                self.calibrationVersion += 1
+            }
+        }
+    }
+
+    /// Adds existing image files to the batch, processed with the current settings (like scanned frames).
+    /// Imports PDFs and images as if they had been scanned (drag and drop, File → Import, paste). Each PDF page and
+    /// image appears at once as a page with a quick preview; edges, the effect and text recognition then run in the
+    /// background (a few pages at a time) and replace the preview when done.
+    func importImages(_ urls: [URL]) {
+        let files = urls.filter(Importer.canImport)
+        guard !files.isEmpty else {
+            if !urls.isEmpty { errorMessage = String(localized: "Folio can import PDFs and images (JPEG, PNG, HEIC, TIFF, WEBP…).") }
+            return
+        }
+        let settings = scan
+        let detect = importDetectEdges
+        message = String(localized: "Importing \(files.count) files…")
+        Task.detached(priority: .userInitiated) {
+            for url in files {
+                let access = url.startAccessingSecurityScopedResource()
+                let sources = Importer.load(url)
+                if access { url.stopAccessingSecurityScopedResource() }
+                if sources.isEmpty {
+                    await MainActor.run { self.errorMessage = String(localized: "Could not read \(url.lastPathComponent).") }
+                }
+                for src in sources {
+                    // Instant preview: the decoded image as-is, with a small thumbnail.
+                    var preview = ScannedPage(image: src.image, dpi: src.dpi, side: 0)
+                    preview.kind = settings.kind
+                    preview.info = String(localized: "Imported")
+                    let thumb = Self.thumbnail(PageProcessor.downscale(src.image, maxSide: 640, gray: false) ?? src.image)
+                    let itemID: PageItem.ID = await MainActor.run {
+                        preview.sheet = (self.pages.map(\.page.sheet).max() ?? -1) + 1
+                        var item = PageItem(page: preview, thumb: thumb, included: true)
+                        item.processing = true
+                        self.pages.append(item)
+                        self.message = String(localized: "Imported \(self.pages.filter(\.processing).count) pages, finishing them in the background…")
+                        return item.id
+                    }
+                    Self.importQueue.addOperation {
+                        var page = PageProcessor.processImported(src, settings: settings, detectEdges: detect)
+                        let t = Self.thumbnail(PageProcessor.downscale(page.image, maxSide: 640, gray: false) ?? page.image)
+                        DispatchQueue.main.async {
+                            guard let i = self.pages.firstIndex(where: { $0.id == itemID }) else { return }
+                            page.sheet = self.pages[i].page.sheet
+                            self.pages[i].page = page
+                            self.pages[i].thumb = t
+                            self.pages[i].processing = false
+                            if page.isBlank { self.pages[i].included = false }
+                            let left = self.pages.filter(\.processing).count
+                            self.message = left > 0 ? String(localized: "Finishing imported pages… \(left) left")
+                                                    : String(localized: "Imported pages ready. Check them, then Save.")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Background processing for imported pages: a few at a time so the Mac stays responsive.
+    nonisolated static let importQueue: OperationQueue = {
+        let q = OperationQueue(); q.maxConcurrentOperationCount = 3; q.qualityOfService = .userInitiated; return q
+    }()
+
+    var anyProcessing: Bool { pages.contains(where: \.processing) }
+
+    /// ⌘V: pages from the clipboard: files copied in Finder, PDF data (e.g. from Preview) or images (screenshots,
+    /// copied photos). They follow the same path as imported files.
+    func pasteFromClipboard() {
+        let pb = NSPasteboard.general
+        if let urls = pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL], !urls.isEmpty {
+            importImages(urls); return
+        }
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("FolioPaste", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let stamp = Naming.date(Date(), "yyyy-MM-dd HHmmss")
+        if let pdf = pb.data(forType: .pdf) {
+            let url = dir.appendingPathComponent("Pasted \(stamp).pdf")
+            if (try? pdf.write(to: url)) != nil { importImages([url]); return }
+        }
+        if let objs = pb.readObjects(forClasses: [NSImage.self]) as? [NSImage], !objs.isEmpty {
+            var urls: [URL] = []
+            for (k, img) in objs.enumerated() {
+                guard let tiff = img.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
+                      let png = rep.representation(using: .png, properties: [:]) else { continue }
+                let url = dir.appendingPathComponent("Pasted \(stamp)-\(k + 1).png")
+                if (try? png.write(to: url)) != nil { urls.append(url) }
+            }
+            if !urls.isEmpty { importImages(urls); return }
+        }
+        errorMessage = String(localized: "Nothing to paste. Copy a PDF, a photo, a screenshot or files in Finder first.")
+    }
+
+    var importDetectEdges: Bool {
+        get { UserDefaults.standard.object(forKey: "importDetectEdges") as? Bool ?? true }
+        set { objectWillChange.send(); UserDefaults.standard.set(newValue, forKey: "importDetectEdges") }
+    }
+
+    nonisolated static func devLog(_ dir: String, _ line: String) {
+        let url = URL(fileURLWithPath: dir).appendingPathComponent("process-log.txt")
+        let data = (Date().formatted(date: .omitted, time: .standard) + " " + line + "\n").data(using: .utf8)!
+        if let h = try? FileHandle(forWritingTo: url) { h.seekToEndOfFile(); h.write(data); try? h.close() }
+        else { try? data.write(to: url) }
+    }
+
+    /// Developer replay: processes raw scanner frames (PNG, odd = front, even = back) exactly like a scan,
+    /// including calibration. DRSCAN_REPLAY=/folder at launch.
+    func replay(_ urls: [URL]) {
+        let settings = scan
+        let base = (pages.map(\.page.sheet).max() ?? -1) + 1
+        let log = ProcessInfo.processInfo.environment["DRSCAN_RAW_DIR"]
+        for (i, url) in urls.enumerated() {
+            processQueue.async {
+                guard let src = CGImageSourceCreateWithURL(url as CFURL, nil),
+                      let img = CGImageSourceCreateImageAtIndex(src, 0, nil) else { return }
+                let frameMode: ColorMode = img.colorSpace?.model == .monochrome ? .gray : .color
+                let alreadyCalibrated = ProcessInfo.processInfo.environment["DRSCAN_REPLAY_CALIBRATED"] != nil
+                let baseFrame = ScanFrame(image: img, side: i % 2, dpi: settings.dpi)
+                let frame = alreadyCalibrated ? baseFrame : Calibration.apply(baseFrame, mode: frameMode)
+                let hint = frame.side == 1 ? self.lastFrontQuad.map(PageProcessor.mirroredForBack) : nil
+                var page = PageProcessor.process(frame, settings: settings, pairHint: hint)
+                if frame.side == 0 { self.lastFrontQuad = page.cropQuad }
+                page.sheet = base + (settings.duplex ? i / 2 : i)
+                if let log { Self.devLog(log, "replay \(url.lastPathComponent) -> rot=\(page.rotation) lines=\(page.text.count) \(page.info)") }
+                let thumb = Self.thumbnail(page.image)
+                DispatchQueue.main.async {
+                    self.add(page, thumb: thumb)
+                    if i == urls.count - 1 {
+                        let startIdx = max(0, self.pages.count - urls.count)
+                        self.applyOrientationConsensus(from: startIdx)
+                        if let log { for p in self.pages[startIdx...] { Self.devLog(log, "final rot=\(p.page.rotation) \(p.page.info)") } }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Developer diagnostics: DRSCAN_RAW_DIR=/path saves every raw frame as PNG.
+    nonisolated static func dumpRaw(_ img: CGImage, dir: String, index: Int) {
+        try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+        let url = URL(fileURLWithPath: dir).appendingPathComponent(String(format: "raw-%03d.png", index + 1))
+        guard let d = CGImageDestinationCreateWithURL(url as CFURL, "public.png" as CFString, 1, nil) else { return }
+        CGImageDestinationAddImage(d, img, nil); CGImageDestinationFinalize(d)
+    }
+
+    nonisolated static func thumbnail(_ img: CGImage) -> NSImage {
+        let maxSide = 640.0
+        let scale = min(1, maxSide / Double(max(img.width, img.height)))
+        let w = max(1, Int(Double(img.width) * scale)), h = max(1, Int(Double(img.height) * scale))
+        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+        else { return NSImage() }
+        ctx.interpolationQuality = .high
+        ctx.draw(img, in: CGRect(x: 0, y: 0, width: w, height: h))
+        guard let t = ctx.makeImage() else { return NSImage() }
+        return NSImage(cgImage: t, size: NSSize(width: w, height: h))
+    }
+
+    // MARK: Page selection & editing
+
+    func toggle(_ id: PageItem.ID) {
+        guard let i = pages.firstIndex(where: { $0.id == id }) else { return }
+        pages[i].included.toggle()
+        focusID = id
+    }
+
+    func setAll(_ included: Bool) { for i in pages.indices { pages[i].included = included } }
+    func invertSelection() { for i in pages.indices { pages[i].included.toggle() } }
+    func excludeBlanks() { for i in pages.indices where pages[i].page.isBlank { pages[i].included = false } }
+
+    func rotate(_ id: PageItem.ID, by degrees: Int) {
+        guard let i = pages.firstIndex(where: { $0.id == id }) else { return }
+        var p = pages[i].page
+        guard let r = PageProcessor.rotate(p.image, degrees: degrees) else { return }
+        p.image = r
+        p.text = p.text.map { PageProcessor.transform($0, degrees: (degrees + 360) % 360) }
+        p.rotation = (p.rotation + degrees + 360) % 360
+        pages[i].page = p
+        pages[i].thumb = Self.thumbnail(r)
+    }
+
+    /// Drag-and-drop reorder: put `id` where `target` is.
+    func move(_ id: PageItem.ID, before target: PageItem.ID) {
+        guard id != target, let from = pages.firstIndex(where: { $0.id == id }),
+              let to = pages.firstIndex(where: { $0.id == target }) else { return }
+        let item = pages.remove(at: from)
+        pages.insert(item, at: to)
+    }
+
+    func move(_ id: PageItem.ID, toStart: Bool) {
+        guard let i = pages.firstIndex(where: { $0.id == id }) else { return }
+        let item = pages.remove(at: i)
+        if toStart { pages.insert(item, at: 0) } else { pages.append(item) }
+    }
+
+    func remove(_ id: PageItem.ID) { pages.removeAll { $0.id == id } }
+    func clear() { pages.removeAll(); flatbedOriginals.removeAll(); quickLookID = nil; message = state == .ready ? String(localized: "Ready.") : message }
+
+    func step(_ delta: Int) {
+        guard let cur = quickLookID ?? focusID, let i = pages.firstIndex(where: { $0.id == cur }) else {
+            quickLookID = pages.first?.id; return
+        }
+        let j = min(max(i + delta, 0), pages.count - 1)
+        if quickLookID != nil { quickLookID = pages[j].id }
+        focusID = pages[j].id
+    }
+
+    // MARK: Saving
+
+    func save() {
+        let included = includedPages
+        guard !included.isEmpty, state == .ready || state == .searching else { return }
+        if anyProcessing { message = String(localized: "Wait a moment: some imported pages are still being finished."); return }
+        let prev = state
+        state = .saving
+        message = String(localized: "Saving…")
+        let out = output, ctx = namingContext, first = firstSequence
+        let pDate: Date? = (scan.kind == .photo && usePhotoDate) ? photoDate : nil
+        let excluded = pages.count - included.count
+        Task.detached(priority: .userInitiated) {
+            do {
+                let r = try OutputWriter.save(included, output: out, context: ctx, firstSequence: first, photoDate: pDate)
+                await MainActor.run {
+                    if let i = self.presets.firstIndex(where: { $0.id == self.selectedPresetID }) {
+                        self.presets[i].advance(lastUsed: r.lastSequence, today: Self.todayKey)
+                        self.presets[i].title = self.title
+                        self.presets[i].location = self.location
+                    }
+                    self.lastSaved = r.urls
+                    self.pages.removeAll()
+                    self.flatbedOriginals.removeAll()
+                    self.state = prev == .saving ? .ready : (self.session == nil ? .searching : .ready)
+                    let what = r.urls.count == 1 ? r.urls[0].lastPathComponent : String(localized: "\(r.urls.count) files")
+                    let pageCount = String(localized: "\(included.count) pages")
+                    self.message = String(localized: "Saved \(what) (\(pageCount))")
+                        + (excluded > 0 ? ", " + String(localized: "\(excluded) unselected discarded.") : ".")
+                    if out.openAfterSave {
+                        if r.urls.count == 1 { NSWorkspace.shared.open(r.urls[0]) }
+                        else { NSWorkspace.shared.activateFileViewerSelecting(r.urls) }
+                    }
+                }
+            } catch {
+                let msg = error.localizedDescription
+                await MainActor.run {
+                    self.state = self.session == nil ? .searching : .ready
+                    self.errorMessage = String(localized: "Could not save: \(msg)")
+                }
+            }
+        }
+    }
+
+    func shutdown() { pollTimer?.invalidate(); session?.close(); closeNetworkScanner() }
+}

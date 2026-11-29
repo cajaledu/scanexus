@@ -1,0 +1,32 @@
+name: Scanner report
+description: Tell us whether Folio works with your scanner
+labels: [compatibility]
+body:
+  - type: input
+    id: model
+    attributes: { label: Scanner make and model, placeholder: "Canon DR-C225 II" }
+    validations: { required: true }
+  - type: dropdown
+    id: connection
+    attributes: { label: Connection, options: [USB, Network (Wi-Fi/Ethernet), Both] }
+  - type: input
+    id: mac
+    attributes: { label: Mac model and macOS version, placeholder: "MacBook Air M2, macOS 27.0" }
+  - type: textarea
+    id: cli
+    attributes: { label: Output of `folio-cli list` and `folio-cli status`, render: text }
+  - type: checkboxes
+    id: works
+    attributes:
+      label: What worked?
+      options:
+        - label: Detected
+        - label: Color scan
+        - label: Grayscale scan
+        - label: Black & white scan
+        - label: Double-sided (duplex)
+        - label: Feeder (ADF) multi-page
+        - label: Flatbed
+  - type: textarea
+    id: notes
+    attributes: { label: Problems, notes, screenshots (no sensitive documents please) }

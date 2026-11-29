@@ -1,0 +1,46 @@
+canon_dr: fix heap overflow in duplex per-channel copy for gray/binary
+
+copy_duplex() always copied three channel sections per line for scanners
+that interlace duplex data per channel. In gray and binary modes there is
+only one section, so the front/back buffers overflowed by 3x (heap
+corruption and crashes on the DR-C225 II in duplex grayscale).
+
+Derive the number of sections from the line widths and stop at the last
+complete line.
+
+Base: sane-project/backends 7bf6abe2bd1b1cb916aa87b6a377a7ee70313eb3
+License: GPL-2.0-or-later with the SANE exception (same as canon_dr.c)
+---
+diff --git a/backend/canon_dr.c b/backend/canon_dr.c
+index 48d0d23ae..121c533e5 100644
+--- a/backend/canon_dr.c
++++ b/backend/canon_dr.c
+@@ -6804,14 +6804,20 @@ copy_duplex(struct scanner *s, unsigned char * buf, int len)
+   /* line is in 6 sections, front red, back red, front green, etc. */
+   else if(s->duplex_interlace == DUPLEX_INTERLACE_PER_CHANNEL){
+ 
+-    DBG (10, "copy_duplex: per channel\n");
+-
+-    for(i=0; i<len; i+=dbwidth){
+-      for(j=0;j<3;j++){
+-        memcpy(front+flen,buf+i+j*pwidth*2,pwidth);
+-        flen+=pwidth;
+-        memcpy(back+blen,buf+i+j*pwidth*2+pwidth,pwidth);
+-        blen+=pwidth;
++    /* The number of channel sections depends on the mode: colour has 3
++     * (R,G,B), gray/binary have 1. Copying 3 sections in gray overflowed
++     * the front/back buffers by 3x (heap corruption / crash). */
++    int nch = (bwidth >= pwidth) ? bwidth/pwidth : 1;
++    int cw = bwidth/nch;
++
++    DBG (10, "copy_duplex: per channel (%d x %d)\n", nch, cw);
++
++    for(i=0; i+dbwidth<=len; i+=dbwidth){
++      for(j=0;j<nch;j++){
++        memcpy(front+flen,buf+i+j*cw*2,cw);
++        flen+=cw;
++        memcpy(back+blen,buf+i+j*cw*2+cw,cw);
++        blen+=cw;
+       }
+     }
+   }

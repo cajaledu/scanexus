@@ -1,0 +1,58 @@
+canon_dr: enable automatic length detection (ALD) in the feeder
+
+canon_dr already defines set_SSM_BUFF_ald() but leaves it disabled
+(if(0)). Enable it so the scanner stops at the end of each page instead of
+always feeding the full window. It is never requested during calibration
+scans. Set CANON_DR_ALD=0 to turn it off.
+
+This only flips an existing SANE bit; it does not change any setting stored
+in the scanner.
+
+Base: sane-project/backends 7bf6abe2bd1b1cb916aa87b6a377a7ee70313eb3
+License: GPL-2.0-or-later with the SANE exception (same as canon_dr.c)
+---
+diff --git a/backend/canon_dr.c b/backend/canon_dr.c
+index 121c533e5..0820389c8 100644
+--- a/backend/canon_dr.c
++++ b/backend/canon_dr.c
+@@ -4138,6 +4138,8 @@ sane_control_option (SANE_Handle handle, SANE_Int option,
+   return SANE_STATUS_INVAL;
+ }
+ 
++static int folio_in_cal = 0;   /* never request ALD during calibration scans */
++
+ static SANE_Status
+ ssm_buffer (struct scanner *s)
+ {
+@@ -4177,7 +4179,10 @@ ssm_buffer (struct scanner *s)
+     if(s->buffermode){
+       set_SSM_BUFF_async(out, 1);
+     }
+-    if(0){
++    /* Automatic length detection: the scanner stops at the end of each
++     * page. On by default; CANON_DR_ALD=0 turns it off. */
++    if(!folio_in_cal && !(getenv("CANON_DR_ALD") && atoi(getenv("CANON_DR_ALD")) == 0)){
++      DBG(5, "ssm_buffer: ALD on\n");
+       set_SSM_BUFF_ald(out, 1);
+     }
+     if(0){
+@@ -7203,7 +7208,9 @@ calibrate_AFE (struct scanner *s)
+   ret = gain_buffers(s,0);
+ 
+   /* need to tell it we want duplex */
++  folio_in_cal = 1;
+   ret = ssm_buffer(s);
++  folio_in_cal = 0;
+   if (ret != SANE_STATUS_GOOD) {
+     DBG (5, "calibrate_AFE: ERROR: cannot ssm buffer\n");
+     goto cleanup;
+@@ -7669,7 +7676,9 @@ calibrate_fine_src_scan (struct scanner *s)
+   ret = gain_buffers(s,0);
+ 
+   /* need to tell it we want duplex */
++  folio_in_cal = 1;
+   ret = ssm_buffer(s);
++  folio_in_cal = 0;
+   if (ret != SANE_STATUS_GOOD) {
+     DBG (5, "calibrate_fine_src_scan: ERROR: cannot ssm buffer\n");
+     goto cleanup;

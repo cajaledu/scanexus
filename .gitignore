@@ -1,0 +1,13 @@
+.build/
+*.app/
+dist/
+.DS_Store
+vendor/
+sane-local/
+__pycache__/
+*.pyc
+.env
+# Never commit scans of real documents, raw frames or local test output
+*.raw
+raw-*.png
+scans/

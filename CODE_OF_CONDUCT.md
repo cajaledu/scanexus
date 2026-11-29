@@ -1,6 +1,6 @@
 # Code of conduct
 
-Folio is a small project run by volunteers. To keep it a good place to work:
+Scanexus is a small project run by volunteers. To keep it a good place to work:
 
 - Be respectful and assume good intent. Critique code and ideas, not people.
 - No harassment, insults, discrimination or sexual content, in any space of the project.

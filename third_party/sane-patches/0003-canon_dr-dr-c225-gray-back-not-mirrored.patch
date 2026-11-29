@@ -1,0 +1,28 @@
+canon_dr: DR-C225 duplex grayscale back side is not mirrored
+
+The DR-C225 entry set gray_interlace[SIDE_BACK] = GRAY_INTERLACE_gG, which
+reverses every line of the back side. In duplex grayscale (which only works
+with 0001) the scanner already sends the back in normal pixel order, the
+same as the colour channels, so every back page came out mirrored left to
+right. Colour backs were not affected. Observed on a DR-C225 II: with the
+reversal, the back of a printed sheet read as mirrored text; without it, it
+reads normally.
+
+Base: sane-project/backends 7bf6abe2bd1b1cb916aa87b6a377a7ee70313eb3 (after 0001 and 0002)
+License: GPL-2.0-or-later with the SANE exception (same as canon_dr.c)
+---
+diff --git a/backend/canon_dr.c b/backend/canon_dr.c
+index 0820389c8..956c9aa2d 100644
+--- a/backend/canon_dr.c
++++ b/backend/canon_dr.c
+@@ -1881,7 +1881,9 @@ init_model (struct scanner *s)
+ 
+     s->color_interlace[SIDE_FRONT] = COLOR_INTERLACE_RRGGBB;
+     s->color_interlace[SIDE_BACK] = COLOR_INTERLACE_RRGGBB;
+-    s->gray_interlace[SIDE_BACK] = GRAY_INTERLACE_gG;
++    /* The back side arrives in normal pixel order in duplex grayscale, like
++     * the colour channels. GRAY_INTERLACE_gG reversed every back line, so
++     * back pages came out mirrored left to right. */
+     s->duplex_interlace = DUPLEX_INTERLACE_PER_CHANNEL;
+ 
+     s->unknown_byte2 = 0x88;

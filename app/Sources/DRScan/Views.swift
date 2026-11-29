@@ -336,6 +336,10 @@ Toggle("Crop & straighten to the paper", isOn: $model.scan.autoCrop)
                 if !model.output.subfolder.isEmpty {
                     LabeledContent("Subfolder", value: model.output.subfolder).scaledFont(.callout)
                 }
+                if model.output.format.isPDF {
+                    Toggle("Combine with an existing PDF of the same name", isOn: $model.output.appendToExistingPDF)
+                        .help("On: new pages are added to the end of the PDF that already has this name. Off: a new copy is saved with a number, e.g. “name (2).pdf”. Saved with the preset.")
+                }
                 Toggle("Open after saving", isOn: $model.output.openAfterSave)
             } header: { SectionHeader(title: "Output", systemImage: "tray.and.arrow.down") }
             if Donation.isAvailable {

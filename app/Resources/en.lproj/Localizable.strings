@@ -24,6 +24,7 @@
 "Add Document" = "Add Document";
 "Add a block" = "Add a block";
 "Added page %lld. Scan again for more, or Save." = "Added page %lld. Scan again for more, or Save.";
+"Added to the existing PDF with the same name." = "Added to the existing PDF with the same name.";
 "Adjust Corners" = "Adjust Corners";
 "Adjust Edges…" = "Adjust Edges…";
 "All" = "All";
@@ -74,6 +75,7 @@
 "Color" = "Color";
 "Color document" = "Color document";
 "Color: %@ · Grayscale: %@" = "Color: %@ · Grayscale: %@";
+"Combine with an existing PDF of the same name" = "Combine with an existing PDF of the same name";
 "Communication with the scanner failed. Check the USB cable and power; the app will reconnect." = "Communication with the scanner failed. Check the USB cable and power; the app will reconnect.";
 "Connected (USB, native)" = "Connected (USB, native)";
 "Connecting to %@…" = "Connecting to %@…";
@@ -84,6 +86,7 @@
 "Could not connect to the scanner: %@" = "Could not connect to the scanner: %@";
 "Could not read %@." = "Could not read %@.";
 "Could not save: %@" = "Could not save: %@";
+"Couldn't add the pages to the existing PDF (it may be protected or damaged), so a new copy was saved next to it." = "Couldn't add the pages to the existing PDF (it may be protected or damaged), so a new copy was saved next to it.";
 "Create" = "Create";
 "Created preset “%@”." = "Created preset “%@”.";
 "Crop & straighten to the paper" = "Crop & straighten to the paper";
@@ -227,6 +230,7 @@
 "Number of pages in the file." = "Number of pages in the file.";
 "Numbers continue across saves made the same day with this preset; tomorrow starts at 1." = "Numbers continue across saves made the same day with this preset; tomorrow starts at 1.";
 "Object %lld of %lld" = "Object %lld of %lld";
+"On: new pages are added to the end of the PDF that already has this name. Off: a new copy is saved with a number, e.g. “name (2).pdf”. Saved with the preset." = "On: new pages are added to the end of the PDF that already has this name. Off: a new copy is saved with a number, e.g. “name (2).pdf”. Saved with the preset.";
 "One running number for this preset forever (photo archives)." = "One running number for this preset forever (photo archives).";
 "Open after saving" = "Open after saving";
 "Opens the donation page in your browser. %@ never handles payments." = "Opens the donation page in your browser. %@ never handles payments.";

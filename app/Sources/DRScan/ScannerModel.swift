@@ -612,6 +612,12 @@ final class ScannerModel: ObservableObject {
                     let pageCount = String(localized: "\(included.count) pages")
                     self.message = String(localized: "Saved \(what) (\(pageCount))")
                         + (excluded > 0 ? ", " + String(localized: "\(excluded) unselected discarded.") : ".")
+                    if !r.appended.isEmpty {
+                        self.message += " " + String(localized: "Added to the existing PDF with the same name.")
+                    }
+                    if !r.appendFailed.isEmpty {
+                        self.errorMessage = String(localized: "Couldn't add the pages to the existing PDF (it may be protected or damaged), so a new copy was saved next to it.")
+                    }
                     if out.openAfterSave {
                         if r.urls.count == 1 { NSWorkspace.shared.open(r.urls[0]) }
                         else { NSWorkspace.shared.activateFileViewerSelecting(r.urls) }

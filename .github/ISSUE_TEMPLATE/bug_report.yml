@@ -14,7 +14,7 @@ body:
     attributes: { label: Scanner (or "simulator" / "import") }
   - type: input
     id: env
-    attributes: { label: Folio version, Mac model and macOS version }
+    attributes: { label: Scanexus version, Mac model and macOS version }
   - type: textarea
     id: logs
     attributes: { label: Messages or logs, description: Remove anything personal before pasting., render: text }

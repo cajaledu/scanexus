@@ -1,6 +1,6 @@
 # Localization
 
-Folio ships in **English** (development language) and **Spanish**. The language follows macOS by default.
+Scanexus ships in **English** (development language) and **Spanish**. The language follows macOS by default.
 
 ## How strings are organised
 
@@ -13,7 +13,7 @@ Folio ships in **English** (development language) and **Spanish**. The language 
   `String(localized: "…")`. A `String` passed to `Text(_:)` is shown verbatim, so it must already be localized.
 - **ScanCore** (enum `label`/`help`, `NamingToken.title/help`, `SaneError`, `NetworkScannerError`, default preset
   names, `ScanSettings.summary`) uses `String(localized: "…", bundle: .main)`. At runtime `Bundle.main` is
-  `Folio.app`, so the core library resolves the same tables as the UI. In `swift test` (no bundle) the English key is
+  `Scanexus.app`, so the core library resolves the same tables as the UI. In `swift test` (no bundle) the English key is
   returned, which is what the tests expect.
 - **Plurals** use `Localizable.stringsdict` with one `%lld` per key (e.g. `"%lld pages"`, `"Discarded %lld pages"`).
   Sentences with several values are composed from single-plural pieces (`"Saved %@ (%@)"` + `"%lld pages"`), which keeps
@@ -25,10 +25,10 @@ Files:
 | --- | --- |
 | `app/l10n/es.py` | **Source of truth** for translations: `ES` (plain strings) and `PLURALS` (one/other forms for en and es). |
 | `app/l10n/gen.py` | Writes `app/Resources/{en,es}.lproj/Localizable.strings` and `.stringsdict`; `--check` compares with the code. |
-| `app/Resources/*.lproj/` | Generated tables. Copied into `Folio.app/Contents/Resources/` by `app/build-app.sh`. |
+| `app/Resources/*.lproj/` | Generated tables. Copied into `Scanexus.app/Contents/Resources/` by `app/build-app.sh`. |
 
 `build-app.sh` also writes `CFBundleDevelopmentRegion = en` and `CFBundleLocalizations = [en, es]` into Info.plist,
-which is what makes macOS offer Folio in System Settings → General → Language & Region → Applications.
+which is what makes macOS offer Scanexus in System Settings → General → Language & Region → Applications.
 
 Not translated on purpose: the product name, file-name tokens (`{date}`, `{title}`…) and date patterns, language names
 in the OCR menu (shown in their own language), scanner model names, the monospaced per-page diagnostic line in the
@@ -37,9 +37,9 @@ inspector (`page.info`, developer output), log lines, CLI output, and fallback f
 ## Choosing the language
 
 - Default: macOS order (global list or the per-app setting in Language & Region).
-- In-app: **Folio → Language** menu or the **Language** control in About Folio (System / English / Español). It writes
-  `AppleLanguages` into Folio's own defaults domain (System removes it) and offers **Relaunch Now**.
-- For testing: `open -n app/dist/Folio.app --args -AppleLanguages '(es)'`.
+- In-app: **Scanexus → Language** menu or the **Language** control in About Scanexus (System / English / Español). It writes
+  `AppleLanguages` into Scanexus's own defaults domain (System removes it) and offers **Relaunch Now**.
+- For testing: `open -n app/dist/Scanexus.app --args -AppleLanguages '(es)'`.
 
 ## Workflow when you add or change UI text
 

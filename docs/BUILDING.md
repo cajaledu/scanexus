@@ -1,4 +1,4 @@
-# Building Folio
+# Building Scanexus
 
 Requirements: Apple silicon Mac, macOS 27 or later, Xcode 27 command line tools, Homebrew.
 
@@ -7,7 +7,7 @@ brew install libusb jpeg-turbo autoconf automake libtool gettext autoconf-archiv
 tools/build-sane.sh      # clones SANE at the pinned commit, applies third_party/sane-patches/, builds sane-local/
 cd app
 swift build -c release && swift test
-./build-app.sh           # → app/dist/Folio.app (self-contained: bundles libusb and libjpeg, licences and profiles)
+./build-app.sh           # → app/dist/Scanexus.app (self-contained: bundles libusb and libjpeg, licences and profiles)
 ```
 
 `tools/build-sane.sh` stops with an error if SANE is not at the pinned commit or if any patch fails to apply. It prints the SHA-256 of the archive it built and writes `sane-local/BUILD-INFO.txt`, so two builds can be compared.
@@ -15,8 +15,8 @@ swift build -c release && swift test
 ## Running without a scanner
 
 ```sh
-FOLIO_SIMULATOR=synthetic open app/dist/Folio.app          # synthetic pages
-FOLIO_SIMULATOR=/path/to/frames open app/dist/Folio.app     # replay PNG/JPEG/TIFF frames (front, back, front, ...)
+FOLIO_SIMULATOR=synthetic open app/dist/Scanexus.app          # synthetic pages
+FOLIO_SIMULATOR=/path/to/frames open app/dist/Scanexus.app     # replay PNG/JPEG/TIFF frames (front, back, front, ...)
 FOLIO_SIMULATOR=synthetic app/.build/release/drscan-cli probe --scan
 ```
 

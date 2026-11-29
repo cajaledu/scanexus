@@ -1,4 +1,4 @@
-# Maintaining Folio
+# Maintaining Scanexus
 
 Notes for the maintainer (@cajaledu). Contributors don't need this.
 
@@ -32,6 +32,6 @@ custom: ["https://the-donation-link"]
 
 and replace the "Support the project" paragraph in README.md with the link.
 
-## App name (placeholder)
+## App name
 
-The public name is not final. It lives in one place: `FOLIO_APP_NAME` when running `app/build-app.sh` (default `Folio`), written to Info.plist as `CFBundleName`/`CFBundleDisplayName`. All UI strings use `Brand.name`, so no translation changes are needed. When the name is final, also update the default in `app/Sources/DRScan/Theme.swift` (`Brand.defaultName`) and `build-app.sh`, the README title and the repository description. The Application Support folder stays `Folio` so existing presets and calibration are kept.
+The public name is **Scanexus** (chosen 2026-11-29; the repository keeps its name). It lives in one place: `FOLIO_APP_NAME` / the default in `app/build-app.sh`, written to Info.plist (`CFBundleName`, `CFBundleDisplayName`, executable `Scanexus`, command-line tool `scanexus-cli`), plus `Brand.defaultName` in `app/Sources/DRScan/Theme.swift`. All UI strings use `Brand.name`, so no translation changes are needed to rename. Internal identifiers keep the original project name: the bundle ID `io.github.cajaledu.folio`, the `FOLIO_*` environment variables and the Application Support folder `Folio` (so existing presets and calibration are kept).

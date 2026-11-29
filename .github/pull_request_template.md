@@ -4,7 +4,7 @@
 
 ## How it was tested
 
-<!-- Scanner model(s), simulator, or tests. Attach a `folio-cli probe` report for new scanner support. -->
+<!-- Scanner model(s), simulator, or tests. Attach a `scanexus-cli probe` report for new scanner support. -->
 
 ## Checklist
 

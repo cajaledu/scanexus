@@ -1,18 +1,19 @@
 #!/bin/zsh
-# Builds Folio.app (native arm64) into ./dist. Requires: Xcode command line tools, Homebrew libusb and jpeg-turbo,
+# Builds the app (native arm64) into ./dist/<name>.app. Requires: Xcode command line tools, Homebrew libusb and jpeg-turbo,
 # and ../sane-local from ../tools/build-sane.sh.
 set -euo pipefail
 cd "$(dirname "$0")"
 swift build -c release
-# Public app name: placeholder until the final name is chosen (shown in the menu bar, About, Dock).
-APP_NAME=${FOLIO_APP_NAME:-Folio}
+# Public app name (menu bar, About, Dock, bundle and executable names). Change it here or with FOLIO_APP_NAME.
+APP_NAME=${FOLIO_APP_NAME:-Scanexus}
+CLI_NAME="$(echo "$APP_NAME" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9')-cli"
 # Keep the minimum macOS in one place: Package.swift's platforms entry.
 MIN_MACOS=$(sed -nE 's/.*\.macOS\("([0-9.]+)"\).*/\1/p' Package.swift | head -1)
 [[ -n $MIN_MACOS ]] || { echo "ERROR: could not read the minimum macOS from Package.swift"; exit 1; }
-APP=dist/Folio.app
+APP="dist/$APP_NAME.app"
 rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp .build/release/DRScan "$APP/Contents/MacOS/Folio"
-cp .build/release/drscan-cli "$APP/Contents/MacOS/folio-cli"
+cp .build/release/DRScan "$APP/Contents/MacOS/$APP_NAME"
+cp .build/release/drscan-cli "$APP/Contents/MacOS/$CLI_NAME"
 cp ../branding/Folio.icns "$APP/Contents/Resources/Folio.icns"
 cp -R Resources/sane.d "$APP/Contents/Resources/sane.d"
 # Model profiles (the template is for contributors, not the app).
@@ -26,7 +27,7 @@ cp ../licenses/* "$APP/Contents/Resources/Licenses/"
 for lp in Resources/*.lproj; do cp -R "$lp" "$APP/Contents/Resources/"; done
 # Bundle the only non-system dylibs (libusb, libjpeg) so the app runs without Homebrew.
 mkdir -p "$APP/Contents/Frameworks"
-for bin in Folio folio-cli; do
+for bin in "$APP_NAME" "$CLI_NAME"; do
   for lib in $(otool -L "$APP/Contents/MacOS/$bin" | awk '/\/opt\/homebrew/ {print $1}'); do
     name=$(basename "$lib")
     [[ -f "$APP/Contents/Frameworks/$name" ]] || { cp -L "$lib" "$APP/Contents/Frameworks/$name"; chmod u+w "$APP/Contents/Frameworks/$name"; \
@@ -41,7 +42,7 @@ cat > "$APP/Contents/Info.plist" <<PL
 <key>CFBundleName</key><string>${APP_NAME}</string>
 <key>CFBundleDisplayName</key><string>${APP_NAME}</string>
 <key>CFBundleIdentifier</key><string>io.github.cajaledu.folio</string>
-<key>CFBundleExecutable</key><string>Folio</string>
+<key>CFBundleExecutable</key><string>${APP_NAME}</string>
 <key>CFBundleIconFile</key><string>Folio</string>
 <key>CFBundleDevelopmentRegion</key><string>en</string>
 <key>CFBundleLocalizations</key><array><string>en</string><string>es</string></array>
@@ -60,4 +61,4 @@ PL
 codesign --force -s - "$APP"/Contents/Frameworks/*.dylib
 codesign --force --deep -s - "$APP"
 ! otool -L "$APP"/Contents/MacOS/* "$APP"/Contents/Frameworks/* | grep -q /opt/homebrew || { echo "ERROR: Homebrew path left"; exit 1; }
-echo "built $APP ($(lipo -archs "$APP/Contents/MacOS/Folio"))"
+echo "built $APP ($(lipo -archs "$APP/Contents/MacOS/$APP_NAME"))"

@@ -28,7 +28,7 @@ public final class SimulatedScanner: ScannerAdapter, @unchecked Sendable {
     }
 
     public var identity: ScannerIdentity {
-        ScannerIdentity(vendor: "Folio", model: "Simulated scanner", address: source?.lastPathComponent ?? "synthetic")
+        ScannerIdentity(vendor: "Scanexus", model: "Simulated scanner", address: source?.lastPathComponent ?? "synthetic")
     }
 
     public func capabilities() -> ScannerCapabilities {

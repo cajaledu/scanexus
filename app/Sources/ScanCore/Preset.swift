@@ -28,6 +28,9 @@ public struct OutputSettings: Codable, Sendable, Equatable {
     public var jpegQuality: Double = 0.8
     public var openAfterSave = true
     public var source = "DR-C225"
+    /// PDF only: when a file with the same name already exists, add the new pages to the end of it instead of
+    /// writing a new copy with a numbered suffix ("name (2).pdf"). Off by default.
+    public var appendToExistingPDF = false
     public init() {}
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self); let def = OutputSettings()
@@ -35,6 +38,7 @@ public struct OutputSettings: Codable, Sendable, Equatable {
         folder = v(.folder, def.folder); subfolder = v(.subfolder, def.subfolder); naming = v(.naming, def.naming)
         format = v(.format, def.format); jpegQuality = v(.jpegQuality, def.jpegQuality)
         openAfterSave = v(.openAfterSave, def.openAfterSave); source = v(.source, def.source)
+        appendToExistingPDF = v(.appendToExistingPDF, def.appendToExistingPDF)
     }
     public var folderURL: URL { URL(fileURLWithPath: (folder as NSString).expandingTildeInPath) }
 }

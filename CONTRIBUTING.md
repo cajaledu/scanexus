@@ -1,8 +1,8 @@
-# Contributing to Folio
+# Contributing to Scanexus
 
 Thanks for helping. The most useful contributions, in order:
 
-1. **Scanner reports.** Tell us whether Folio works with your scanner.
+1. **Scanner reports.** Tell us whether Scanexus works with your scanner.
 2. **Model profiles.** A small JSON file for a scanner that already works through SANE or AirScan.
 3. **Adapters and SANE backends** for scanners that don't work yet.
 4. Bug fixes, translations and documentation.
@@ -11,12 +11,12 @@ The product, design and interface are maintained by Carlos (@cajaledu), who revi
 
 ## How this project is made
 
-Folio is **vibe coded**: most of the code was written with AI (Claude, by Anthropic) and directed, reviewed and tested by a human. AI-assisted contributions are welcome under the same rules as any other: you must understand what you submit, test it, and be able to sign off on it (see DCO below). Say in the pull request if AI wrote a significant part.
+Scanexus is **vibe coded**: most of the code was written with AI (Claude, by Anthropic) and directed, reviewed and tested by a human. AI-assisted contributions are welcome under the same rules as any other: you must understand what you submit, test it, and be able to sign off on it (see DCO below). Say in the pull request if AI wrote a significant part.
 
 ## 1. Report a scanner
 
-1. Build or install Folio and connect your scanner.
-2. Run `folio-cli probe -o report.json` (read-only: it records capabilities and driver options, never images or document text). Add `--scan` to also feed one blank sheet and record frame sizes.
+1. Build or install Scanexus and connect your scanner.
+2. Run `scanexus-cli probe -o report.json` (read-only: it records capabilities and driver options, never images or document text). Add `--scan` to also feed one blank sheet and record frame sizes.
 3. In the app, try what your scanner supports: colour, grey, black-and-white, double-sided, flatbed.
 4. Open a **Scanner report** issue and attach `report.json`. Screenshots are welcome; never include sensitive documents.
 
@@ -38,7 +38,7 @@ Folio is **vibe coded**: most of the code was written with AI (Claude, by Anthro
 
 ## Provenance policy (required)
 
-Folio must stay free of code and knowledge that we have no right to use. We **do not accept** contributions that:
+Scanexus must stay free of code and knowledge that we have no right to use. We **do not accept** contributions that:
 
 - copy, translate or adapt code from proprietary drivers, SDKs or apps;
 - are based on **disassembling, decompiling or otherwise reverse engineering** proprietary drivers or firmware, or on information obtained that way;

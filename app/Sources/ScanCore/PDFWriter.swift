@@ -2,12 +2,13 @@ import CoreGraphics
 import CoreText
 import Foundation
 import ImageIO
+import PDFKit
 import UniformTypeIdentifiers
 
 /// Writes pages as a PDF with JPEG-compressed images and an invisible OCR text layer (searchable / selectable).
 public enum PDFWriter {
     public static func write(_ pages: [ScannedPage], to url: URL, title: String, jpegQuality: Double = 0.75) throws {
-        let info: [CFString: Any] = [kCGPDFContextTitle: title, kCGPDFContextCreator: "DRScan (native arm64)"]
+        let info: [CFString: Any] = [kCGPDFContextTitle: title, kCGPDFContextCreator: "Scanexus"]
         guard let ctx = CGContext(url as CFURL, mediaBox: nil, info as CFDictionary) else {
             throw CocoaError(.fileWriteUnknown)
         }
@@ -22,6 +23,25 @@ public enum PDFWriter {
             ctx.endPage()
         }
         ctx.closePDF()
+    }
+
+    /// Adds `pages` to the end of the existing PDF at `url`, keeping its pages, text layer and title. The result is
+    /// written to a temporary file and swapped in only when complete, so a failure never damages the original.
+    public static func append(_ pages: [ScannedPage], to url: URL, jpegQuality: Double = 0.75) throws {
+        guard let doc = PDFDocument(url: url), !doc.isLocked, !doc.isEncrypted else { throw CocoaError(.fileReadCorruptFile) }
+        let fm = FileManager.default
+        let tmpDir = try fm.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: url, create: true)
+        defer { try? fm.removeItem(at: tmpDir) }
+        let newPart = tmpDir.appendingPathComponent("new.pdf")
+        let title = (doc.documentAttributes?[PDFDocumentAttribute.titleAttribute] as? String) ?? url.deletingPathExtension().lastPathComponent
+        try write(pages, to: newPart, title: title, jpegQuality: jpegQuality)
+        guard let add = PDFDocument(url: newPart) else { throw CocoaError(.fileReadCorruptFile) }
+        let before = doc.pageCount
+        for i in 0..<add.pageCount { if let p = add.page(at: i) { doc.insert(p, at: doc.pageCount) } }
+        guard doc.pageCount == before + add.pageCount else { throw CocoaError(.fileWriteUnknown) }
+        let merged = tmpDir.appendingPathComponent("merged.pdf")
+        guard doc.write(to: merged) else { throw CocoaError(.fileWriteUnknown) }
+        _ = try fm.replaceItemAt(url, withItemAt: merged)
     }
 
     /// Re-wraps the image as a JPEG-backed CGImage so Quartz embeds DCT data directly (small files).

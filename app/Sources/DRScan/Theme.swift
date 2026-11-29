@@ -6,9 +6,9 @@ import SwiftUI
 // Actual Size (⌘0), like a web page. Every text style in the app goes through `scaledFont`.
 
 enum Brand {
-    /// Public app name. PLACEHOLDER until the maintainer chooses the final name: set it with FOLIO_APP_NAME when running
+    /// Public app name ("Scanexus"). One place to change it: FOLIO_APP_NAME when running
     /// build-app.sh (written to Info.plist as CFBundleDisplayName). Every UI string uses this value, never a literal.
-    static let defaultName = "Folio"
+    static let defaultName = "Scanexus"
     static var name: String {
         (Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String).flatMap { $0.isEmpty ? nil : $0 } ?? defaultName
     }

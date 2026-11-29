@@ -6,6 +6,10 @@ import UniformTypeIdentifiers
 public struct SaveResult: Sendable {
     public var urls: [URL]
     public var lastSequence: Int
+    /// Files that already existed and received the new pages (append mode). Subset of `urls`.
+    public var appended: [URL] = []
+    /// Existing files that could not be appended to (unreadable or protected); a new copy was written instead.
+    public var appendFailed: [URL] = []
 }
 
 /// Writes included pages according to the output settings and the name builder.
@@ -47,7 +51,7 @@ public enum OutputWriter {
 
     public static func save(_ pages: [ScannedPage], output: OutputSettings, context: NamingContext,
                             firstSequence: Int, photoDate: Date? = nil) throws -> SaveResult {
-        var urls: [URL] = []
+        var urls: [URL] = [], appended: [URL] = [], appendFailed: [URL] = []
         var seq = firstSequence
         for group in groups(pages, format: output.format) {
             var c = context; c.sequence = seq; c.pages = group.count; c.doc = details(of: group)
@@ -55,6 +59,16 @@ public enum OutputWriter {
             let dir = destination(output, c)
             try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             let base = output.naming.render(c)
+            let existing = dir.appendingPathComponent(base).appendingPathExtension(output.format.fileExtension)
+            if output.format.isPDF && output.appendToExistingPDF && FileManager.default.fileExists(atPath: existing.path) {
+                do {
+                    try PDFWriter.append(group, to: existing, jpegQuality: output.jpegQuality)
+                    urls.append(existing); appended.append(existing); seq += 1
+                    continue
+                } catch {
+                    appendFailed.append(existing)   // fall through: keep the scan as a new copy
+                }
+            }
             let url = PDFWriter.uniqueURL(dir: dir, base: base, ext: output.format.fileExtension)
             if output.format.isPDF {
                 try PDFWriter.write(group, to: url, title: base, jpegQuality: output.jpegQuality)
@@ -64,7 +78,7 @@ public enum OutputWriter {
             }
             urls.append(url); seq += 1
         }
-        return SaveResult(urls: urls, lastSequence: seq - 1)
+        return SaveResult(urls: urls, lastSequence: seq - 1, appended: appended, appendFailed: appendFailed)
     }
 
     static func writeImage(_ p: ScannedPage, to url: URL, format: OutputFormat, quality: Double, title: String, date: Date) throws {

@@ -24,6 +24,7 @@
 "Add Document" = "Añadir documento";
 "Add a block" = "Añadir un bloque";
 "Added page %lld. Scan again for more, or Save." = "Página %lld añadida. Escanea de nuevo para añadir más, o guarda.";
+"Added to the existing PDF with the same name." = "Añadido al PDF existente con el mismo nombre.";
 "Adjust Corners" = "Ajustar esquinas";
 "Adjust Edges…" = "Ajustar bordes…";
 "All" = "Todas";
@@ -74,6 +75,7 @@
 "Color" = "Color";
 "Color document" = "Documento a color";
 "Color: %@ · Grayscale: %@" = "Color: %1$@ · Escala de grises: %2$@";
+"Combine with an existing PDF of the same name" = "Combinar con un PDF existente del mismo nombre";
 "Communication with the scanner failed. Check the USB cable and power; the app will reconnect." = "Falló la comunicación con el escáner. Revisa el cable USB y la corriente; la app se volverá a conectar.";
 "Connected (USB, native)" = "Conectado (USB, nativo)";
 "Connecting to %@…" = "Conectando con %@…";
@@ -84,6 +86,7 @@
 "Could not connect to the scanner: %@" = "No se pudo conectar con el escáner: %@";
 "Could not read %@." = "No se pudo leer %@.";
 "Could not save: %@" = "No se pudo guardar: %@";
+"Couldn't add the pages to the existing PDF (it may be protected or damaged), so a new copy was saved next to it." = "No se pudieron añadir las páginas al PDF existente (puede estar protegido o dañado), así que se guardó una copia nueva a su lado.";
 "Create" = "Crear";
 "Created preset “%@”." = "Preajuste «%@» creado.";
 "Crop & straighten to the paper" = "Recortar y enderezar al papel";
@@ -227,6 +230,7 @@
 "Number of pages in the file." = "Número de páginas del archivo.";
 "Numbers continue across saves made the same day with this preset; tomorrow starts at 1." = "La numeración continúa entre los guardados del mismo día con este preajuste; mañana empieza en 1.";
 "Object %lld of %lld" = "Objeto %1$lld de %2$lld";
+"On: new pages are added to the end of the PDF that already has this name. Off: a new copy is saved with a number, e.g. “name (2).pdf”. Saved with the preset." = "Activado: las páginas nuevas se añaden al final del PDF que ya tiene este nombre. Desactivado: se guarda una copia nueva con un número, p. ej. «nombre (2).pdf». Se guarda con el preajuste.";
 "One running number for this preset forever (photo archives)." = "Una sola numeración continua para este preajuste, para siempre (archivos de fotos).";
 "Open after saving" = "Abrir después de guardar";
 "Opens the donation page in your browser. %@ never handles payments." = "Abre la página de donación en tu navegador. %@ nunca maneja pagos.";

@@ -1,6 +1,6 @@
 # Architecture
 
-Folio is a SwiftUI app for macOS on Apple silicon. Scanner input, image processing and the interface are kept apart so that adding a scanner doesn't touch the rest.
+Scanexus is a SwiftUI app for macOS on Apple silicon. Scanner input, image processing and the interface are kept apart so that adding a scanner doesn't touch the rest.
 
 ```
 app/Sources/
@@ -12,11 +12,11 @@ app/Sources/
     NetworkScanner.swift  ImageCaptureCore (AirScan/eSCL, flatbeds, ICA drivers)
     PageProcessor.swift  crop, straighten, rotate, blank detection, OCR
     Enhance.swift, Calibration.swift, PDFWriter.swift, OutputWriter.swift, Naming.swift, DocDetails.swift
-  drscan-cli/        folio-cli: list, status, probe, scan, process, flatbed tools, LAN server
+  drscan-cli/        scanexus-cli: list, status, probe, scan, process, flatbed tools, LAN server
   CSane/             module map for the SANE headers
 profiles/            one JSON file per scanner model (bundled into the app)
 third_party/sane-patches/  patches applied to the pinned SANE revision (GPL-2.0-or-later)
-tools/build-sane.sh  builds the static SANE library Folio links
+tools/build-sane.sh  builds the static SANE library Scanexus links
 ```
 
 ## Data flow
@@ -44,7 +44,7 @@ An adapter only has to produce `ScanFrame`s (an image, which side, the resolutio
 
 Today:
 
-- **SANE** (`ScanSession`): USB scanners through SANE backends. Folio builds only `canon_dr` for now.
+- **SANE** (`ScanSession`): USB scanners through SANE backends. Scanexus builds only `canon_dr` for now.
 - **ImageCaptureCore** (`NetworkScanner`): network and flatbed scanners that macOS supports (AirScan/eSCL, ICA drivers). It is driven by the flatbed path of the app and will move behind `ScannerAdapter` next.
 - **Simulator** (`SimulatedScanner`): replays frames from a folder or draws synthetic pages. `FOLIO_SIMULATOR=synthetic` or `FOLIO_SIMULATOR=/path`.
 
@@ -60,10 +60,10 @@ Most new scanners need only a profile: if SANE or ImageCaptureCore already drive
 
 1. Add the backend to `BACKENDS=` and its object files to the `ar` line in `tools/build-sane.sh`, check each source file's licence header for the SANE linking exception, and update THIRD-PARTY-NOTICES.md.
 2. Add it to the embedded `dll.conf` (and its `.conf`) in `ScanCore/Sane.swift` and `app/Resources/sane.d/`.
-3. Add a model profile and test with `folio-cli probe --scan` and the app.
+3. Add a model profile and test with `scanexus-cli probe --scan` and the app.
 4. If the backend needs a fix, put it in `third_party/sane-patches/` as a separate, explained patch, and offer it upstream to SANE.
 
 ## What is deliberately not here
 
 - No vendor code, drivers, firmware or reverse-engineered vendor protocols. See the provenance policy in CONTRIBUTING.md.
-- No network services by default. `folio-cli serve` is an opt-in LAN tool.
+- No network services by default. `scanexus-cli serve` is an opt-in LAN tool.

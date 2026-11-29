@@ -13,6 +13,8 @@ cp .build/release/DRScan "$APP/Contents/MacOS/Folio"
 cp .build/release/drscan-cli "$APP/Contents/MacOS/folio-cli"
 cp ../branding/Folio.icns "$APP/Contents/Resources/Folio.icns"
 cp -R Resources/sane.d "$APP/Contents/Resources/sane.d"
+# Model profiles (the template is for contributors, not the app).
+rsync -a --exclude _template ../profiles/ "$APP/Contents/Resources/profiles/"
 # Licences and notices travel with the app.
 mkdir -p "$APP/Contents/Resources/Licenses"
 cp ../LICENSE ../THIRD-PARTY-NOTICES.md "$APP/Contents/Resources/Licenses/"
@@ -44,7 +46,7 @@ cat > "$APP/Contents/Info.plist" <<PL
 <key>CFBundleAllowMixedLocalizations</key><true/>
 <key>NSHumanReadableCopyright</key><string>MIT License. Design: Carlos (@cajaledu). Vibe-coded with Claude (Anthropic).</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.2.0</string>
+<key>CFBundleShortVersionString</key><string>0.5.0</string>
 <key>CFBundleVersion</key><string>1</string>
 <key>LSMinimumSystemVersion</key><string>${MIN_MACOS}</string>
 <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>

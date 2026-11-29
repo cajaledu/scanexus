@@ -16,7 +16,7 @@ struct AboutView: View {
             Divider()
             VStack(alignment: .leading, spacing: 8) {
                 credit("Product, design and layout", "Carlos (@cajaledu)")
-                credit("Code", "Vibe-coded with Claude Opus 5.5 (Anthropic) in Claude Code, directed and tested by Carlos")
+                credit("Code", "Vibe coded: written with AI (Claude by Anthropic, in Claude Code), directed, reviewed and tested on real scanners by Carlos")
                 credit("Scanner driver", "SANE canon_dr backend (GPL-2.0-or-later with the SANE linking exception), with Folio's fixes")
                 credit("Licence", "MIT — free to use, change and share")
             }
@@ -29,6 +29,9 @@ struct AboutView: View {
                     .scaledFont(.callout).multilineTextAlignment(.center).frame(maxWidth: 440)
                 Link("Report a scanner or contribute on GitHub", destination: Brand.repoURL)
                     .scaledFont(.callout, weight: .semibold)
+                if let url = Donation.url {
+                    Link("Support Folio with a donation", destination: url).scaledFont(.callout)
+                }
             }
         }
         .padding(26)

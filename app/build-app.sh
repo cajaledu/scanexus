@@ -52,6 +52,7 @@ cat > "$APP/Contents/Info.plist" <<PL
 <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSPrincipalClass</key><string>NSApplication</string>
+<key>FolioDonationURL</key><string>${FOLIO_DONATION_URL:-}</string>
 </dict></plist>
 PL
 codesign --force -s - "$APP"/Contents/Frameworks/*.dylib

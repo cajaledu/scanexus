@@ -347,7 +347,6 @@ ES = {
 "Use the detected edges": "Usar los bordes detectados",
 "Used in the name and written to the photo (EXIF), so Immich puts it on the right day.": "Se usa en el nombre y se escribe en la foto (EXIF), para que Immich la ponga en el día correcto.",
 "Version %@": "Versión %@",
-"Vibe-coded with Claude Opus 5.5 (Anthropic) in Claude Code, directed and tested by Carlos": "Programado («vibe coding») con Claude Opus 5.5 (Anthropic) en Claude Code, dirigido y probado por Carlos",
 "White paper: removes the grey cast, wrinkle shadows and most show-through, keeps the ink.": "Papel blanco: quita el tono gris, las sombras de arrugas y casi todo lo que se transparenta, y conserva la tinta.",
 "Year": "Año",
 "Year, 2026.": "Año, 2026.",
@@ -422,6 +421,16 @@ ES = {
 "Copy": "Copiar",
 "Paste": "Pegar",
 "Select All": "Seleccionar todo",
+"Vibe coded: written with AI (Claude by Anthropic, in Claude Code), directed, reviewed and tested on real scanners by Carlos": "Vibe coded: escrito con IA (Claude de Anthropic, en Claude Code), dirigido, revisado y probado con escáneres reales por Carlos",
+"Folio is free and open source": "Folio es libre y de código abierto",
+"Donate…": "Donar…",
+"Later": "Más tarde",
+"If Folio is useful to you, you can support its development with a donation. This message is shown only once. You can always find Donate in the Help menu and at the bottom of the settings.": "Si Folio te resulta útil, puedes apoyar su desarrollo con una donación. Este mensaje se muestra una sola vez. Siempre encontrarás Donar en el menú Ayuda y al final de los ajustes.",
+"Support Folio with a donation…": "Apoya a Folio con una donación…",
+"Support Folio with a donation": "Apoya a Folio con una donación",
+"Opens the donation page in your browser. Folio never handles payments.": "Abre la página de donación en tu navegador. Folio nunca maneja pagos.",
+"%@ on GitHub": "%@ en GitHub",
+"Report a Scanner…": "Reportar un escáner…",
 }
 
 # Plural keys (go to Localizable.stringsdict): key -> (en one, en other, es one, es other). Each uses a single %lld.

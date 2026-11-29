@@ -50,6 +50,14 @@ struct DRScanApp: App {
                 Button("About \(Brand.name)") { AboutWindow.show(model: model) }
             }
             CommandGroup(after: .appInfo) { LanguageMenu() }
+            CommandGroup(replacing: .help) {
+                Button("\(Brand.name) on GitHub") { NSWorkspace.shared.open(Brand.repoURL) }
+                Button("Report a Scanner…") { NSWorkspace.shared.open(Brand.scannerReportURL) }
+                if Donation.isAvailable {
+                    Divider()
+                    Button("Donate…") { Donation.open() }
+                }
+            }
             CommandGroup(after: .toolbar) {
                 Button("Zoom In") { model.zoom = Zoom.step(model.zoom, by: 1) }.keyboardShortcut("+", modifiers: .command)
                 Button("Zoom In ") { model.zoom = Zoom.step(model.zoom, by: 1) }.keyboardShortcut("=", modifiers: .command)
@@ -113,6 +121,7 @@ struct ContentView: View {
             .onAppear { DispatchQueue.main.async { mainFocus = true } }
             .animation(.easeOut(duration: 0.15), value: model.quickLookID)
             .toolbar { toolbar }
+            .modifier(DonationNotice())
             .navigationSubtitle(model.selectedPreset.map { model.isModified ? String(localized: "Preset: \($0.name) (modified)") : String(localized: "Preset: \($0.name)") } ?? "")
         }
         .sheet(isPresented: $editingName) { NameBuilderSheet().environmentObject(model).appZoom(model.zoom) }
@@ -329,6 +338,9 @@ Toggle("Crop & straighten to the paper", isOn: $model.scan.autoCrop)
                 }
                 Toggle("Open after saving", isOn: $model.output.openAfterSave)
             } header: { SectionHeader(title: "Output", systemImage: "tray.and.arrow.down") }
+            if Donation.isAvailable {
+                Section { DonationRow() }
+            }
         }
         .formStyle(.grouped)
         .disabled(model.state == .scanning)

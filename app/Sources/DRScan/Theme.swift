@@ -10,7 +10,9 @@ enum Brand {
     static var tagline: String { String(localized: "Native document and photo scanning for Mac") }
     static let accent = Color(red: 0.13, green: 0.42, blue: 0.86)      // ink blue
     static let accent2 = Color(red: 0.05, green: 0.66, blue: 0.62)     // scan-light teal
-    static let repoURL = URL(string: "https://github.com/cajaledu/folio")!
+    /// Public repository. Update when the repository name is final.
+    static let repoURL = URL(string: "https://github.com/cajaledu/folio-app")!
+    static var scannerReportURL: URL { repoURL.appendingPathComponent("issues/new").appending(queryItems: [.init(name: "template", value: "scanner_report.yml")]) }
 }
 
 enum Zoom {

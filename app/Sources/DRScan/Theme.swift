@@ -9,6 +9,12 @@ enum Brand {
     /// Public app name ("Scanexus"). One place to change it: FOLIO_APP_NAME when running
     /// build-app.sh (written to Info.plist as CFBundleDisplayName). Every UI string uses this value, never a literal.
     static let defaultName = "Scanexus"
+    /// Which build this is, shown in About so different copies can't be confused. `FOLIO_EDITION` at build time;
+    /// empty means the public edition.
+    static var edition: String {
+        let e = (Bundle.main.object(forInfoDictionaryKey: "FolioEdition") as? String) ?? ""
+        return e.isEmpty ? String(localized: "Public edition") : e
+    }
     static var name: String {
         (Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String).flatMap { $0.isEmpty ? nil : $0 } ?? defaultName
     }

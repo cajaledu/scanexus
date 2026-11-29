@@ -12,6 +12,7 @@ struct AboutView: View {
                 Text(Brand.tagline).scaledFont(.callout).foregroundStyle(.secondary)
                 Text("Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev")")
                     .scaledFont(.caption).foregroundStyle(.secondary)
+                Text(Brand.edition).scaledFont(.caption, weight: .semibold).foregroundStyle(.secondary)
             }
             Divider()
             VStack(alignment: .leading, spacing: 8) {

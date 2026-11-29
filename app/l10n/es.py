@@ -435,6 +435,7 @@ ES = {
 "On: new pages are added to the end of the PDF that already has this name. Off: a new copy is saved with a number, e.g. “name (2).pdf”. Saved with the preset.": "Activado: las páginas nuevas se añaden al final del PDF que ya tiene este nombre. Desactivado: se guarda una copia nueva con un número, p. ej. «nombre (2).pdf». Se guarda con el preajuste.",
 "Added to the existing PDF with the same name.": "Añadido al PDF existente con el mismo nombre.",
 "Couldn't add the pages to the existing PDF (it may be protected or damaged), so a new copy was saved next to it.": "No se pudieron añadir las páginas al PDF existente (puede estar protegido o dañado), así que se guardó una copia nueva a su lado.",
+"Public edition": "Edición pública",
 }
 
 # Plural keys (go to Localizable.stringsdict): key -> (en one, en other, es one, es other). Each uses a single %lld.

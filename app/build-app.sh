@@ -57,6 +57,7 @@ cat > "$APP/Contents/Info.plist" <<PL
 <key>NSHighResolutionCapable</key><true/>
 <key>NSPrincipalClass</key><string>NSApplication</string>
 <key>FolioDonationURL</key><string>${FOLIO_DONATION_URL:-}</string>
+<key>FolioEdition</key><string>${FOLIO_EDITION:-}</string>
 </dict></plist>
 PL
 codesign --force -s - "$APP"/Contents/Frameworks/*.dylib

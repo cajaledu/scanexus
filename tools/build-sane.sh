@@ -20,6 +20,10 @@ if [[ -n ${SANE_EXTRA_PATCHES:-} ]]; then PATCHES+=("$SANE_EXTRA_PATCHES"/*.patc
 BREW=${HOMEBREW_PREFIX:-/opt/homebrew}
 export PATH="$BREW/opt/gettext/bin:$BREW/opt/libtool/libexec/gnubin:$PATH"
 export ZERO_AR_DATE=1 LC_ALL=C
+# Build SANE for the same minimum macOS as the app (Package.swift), so the linker doesn't warn and the
+# objects run on every macOS the app supports.
+export MACOSX_DEPLOYMENT_TARGET=$(sed -nE 's/.*\.macOS\("([0-9.]+)"\).*/\1/p' "$ROOT/app/Package.swift" | head -1)
+[[ -n $MACOSX_DEPLOYMENT_TARGET ]] || { echo "ERROR: could not read the minimum macOS from app/Package.swift" >&2; exit 1; }
 
 if [[ ! -d $SRC/.git ]]; then
   git clone --quiet "$SANE_URL" "$SRC"

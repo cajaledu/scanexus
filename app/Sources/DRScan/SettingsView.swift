@@ -73,6 +73,7 @@ struct GeneralSettings: View {
 
 struct ScanningSettings: View {
     @EnvironmentObject var model: ScannerModel
+    @AppStorage("blankFilterDefault") private var blankDefault: BlankFilter = .content
     var body: some View {
         Form {
             Section { PresetNote() }
@@ -83,6 +84,15 @@ struct ScanningSettings: View {
                 .help("The DR-C225 pulls pages in from the bottom. Load them top edge up (normal) and every page comes out upright without guessing.")
                 Toggle("Double-feed detection", isOn: $model.scan.doubleFeedDetection)
                 CalibrationRows()
+            }
+            Section("Blank pages") {
+                Picker("Show by default", selection: Binding(get: { blankDefault }, set: { blankDefault = $0; model.blankFilter = $0 })) {
+                    Text("With content").tag(BlankFilter.content)
+                    Text("All").tag(BlankFilter.all)
+                    Text("Blank").tag(BlankFilter.blank)
+                }
+                Text("“With content” hides blank pages (they stay in the batch, unselected, and are not saved). The control above the pages changes the view for this session only.")
+                    .scaledFont(.caption).foregroundStyle(.secondary)
             }
             Section("Clean-up") {
                 Toggle("Crop & straighten to the paper", isOn: $model.scan.autoCrop)

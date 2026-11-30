@@ -71,3 +71,7 @@ Most new scanners need only a profile: if SANE or ImageCaptureCore already drive
 ## Extension points for local builds
 
 A few hooks let a maintainer's local build add behaviour without changing shared files: `DriverHooks` (ScanCore: run before a USB scanner is opened, feeder page limit), `AppExtensions` (extra feeder rows in the settings, over-length message) and `LocalExtensions.register` (called once at startup). `tools/build-sane.sh` also applies extra SANE patches from `SANE_EXTRA_PATCHES`, and `app/build-app.sh` takes `FOLIO_DISPLAY_NAME`. In this repository all of them are empty, and `tools/check-tree.sh` fails if anything is registered or local-only paths are committed.
+
+## Review grid: blank-page filter
+
+The grid shows *With content* (default), *All* or *Blank* pages (`BlankFilter` in ScanCore; default in Settings › Scanning, the control above the grid changes only the current session). Hidden pages are blank **and** unselected, so nothing that will be saved is ever out of sight; they stay in the batch and come back with *All* or *Blank*. Numbers on the thumbnails are the original scan positions (1, 3, 5… when the blank backs 2, 4, 6 are hidden). Rows, bands, arrow keys, All/None/Invert and drag-and-drop work on the pages in view; a drop places the page next to the visible target in the full batch order, and hidden pages keep their place relative to the others.

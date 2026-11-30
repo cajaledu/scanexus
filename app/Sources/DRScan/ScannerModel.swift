@@ -173,6 +173,16 @@ final class ScannerModel: ObservableObject {
 
     var includedPages: [ScannedPage] { pages.filter(\.included).map(\.page) }
 
+    /// What the grid shows (this session). Starts from the Settings default; changing it here doesn't change the default.
+    @Published var blankFilter: BlankFilter = BlankFilter.savedDefault
+    /// Indices of the pages the grid shows, in batch order (numbers stay the original scan positions).
+    var visibleIndices: [Int] {
+        blankFilter.visibleIndices(isBlank: pages.map(\.page.isBlank), included: pages.map(\.included))
+    }
+    var visiblePages: [PageItem] { visibleIndices.map { pages[$0] } }
+    /// Blank, unselected pages not shown with the current filter (kept in the batch, not saved).
+    var hiddenBlankCount: Int { pages.count - visibleIndices.count }
+
     /// File names the next save will produce.
     var previewNames: [String] {
         OutputWriter.previewNames(groups: OutputWriter.groups(includedPages, format: output.format), output: output,
@@ -576,8 +586,9 @@ final class ScannerModel: ObservableObject {
         focusID = id
     }
 
-    func setAll(_ included: Bool) { for i in pages.indices { pages[i].included = included } }
-    func invertSelection() { for i in pages.indices { pages[i].included.toggle() } }
+    // All / None / Invert act only on the pages in view, so hidden blank pages are never selected (and saved) unseen.
+    func setAll(_ included: Bool) { for i in visibleIndices { pages[i].included = included } }
+    func invertSelection() { for i in visibleIndices { pages[i].included.toggle() } }
     func excludeBlanks() { for i in pages.indices where pages[i].page.isBlank { pages[i].included = false } }
 
     func rotate(_ id: PageItem.ID, by degrees: Int) {
@@ -629,13 +640,16 @@ final class ScannerModel: ObservableObject {
     func remove(_ id: PageItem.ID) { pages.removeAll { $0.id == id } }
     func clear() { pages.removeAll(); flatbedOriginals.removeAll(); quickLookID = nil; message = state == .ready ? String(localized: "Ready.") : message }
 
+    /// Moves through the pages in view (arrow keys, big view).
     func step(_ delta: Int) {
-        guard let cur = quickLookID ?? focusID, let i = pages.firstIndex(where: { $0.id == cur }) else {
-            quickLookID = pages.first?.id; return
+        let shown = visiblePages
+        guard !shown.isEmpty else { return }
+        guard let cur = quickLookID ?? focusID, let i = shown.firstIndex(where: { $0.id == cur }) else {
+            quickLookID = shown.first?.id; return
         }
-        let j = min(max(i + delta, 0), pages.count - 1)
-        if quickLookID != nil { quickLookID = pages[j].id }
-        focusID = pages[j].id
+        let j = min(max(i + delta, 0), shown.count - 1)
+        if quickLookID != nil { quickLookID = shown[j].id }
+        focusID = shown[j].id
     }
 
     // MARK: Saving

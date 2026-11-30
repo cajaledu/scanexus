@@ -50,6 +50,8 @@
 "Big view (Space)" = "Big view (Space)";
 "Black & White" = "Black & White";
 "Black & white (adaptive)" = "Black & white (adaptive)";
+"Blank" = "Blank";
+"Blank pages" = "Blank pages";
 "Block" = "Block";
 "Blocks — click one to edit it, mix text and blocks freely" = "Blocks — click one to edit it, mix text and blocks freely";
 "Calibrate Color" = "Calibrate Color";
@@ -65,6 +67,7 @@
 "Changes apply instantly from the original scan — no need to scan again." = "Changes apply instantly from the original scan — no need to scan again.";
 "Check the corners, then Apply." = "Check the corners, then Apply.";
 "Choose PDFs or photos. Each PDF page and each image becomes a page, like a scan." = "Choose PDFs or photos. Each PDF page and each image becomes a page, like a scan.";
+"Choose “All” above to see every page." = "Choose “All” above to see every page.";
 "Clean background" = "Clean background";
 "Clean background, then darkens light or faded writing and sharpens it." = "Clean background, then darkens light or faded writing and sharpens it.";
 "Clean-up" = "Clean-up";
@@ -227,6 +230,7 @@
 "New preset from current settings" = "New preset from current settings";
 "Next" = "Next";
 "Next save" = "Next save";
+"No blank pages" = "No blank pages";
 "No blocks yet — add some below" = "No blocks yet — add some below";
 "No date" = "No date";
 "No edges found: drag the corners, or use Full image." = "No edges found: drag the corners, or use Full image.";
@@ -243,6 +247,7 @@
 "Object %lld of %lld" = "Object %lld of %lld";
 "On: new pages are added to the end of the PDF that already has this name. Off: a new copy is saved with a number, e.g. “name (2).pdf”. Saved with the preset." = "On: new pages are added to the end of the PDF that already has this name. Off: a new copy is saved with a number, e.g. “name (2).pdf”. Saved with the preset.";
 "One running number for this preset forever (photo archives)." = "One running number for this preset forever (photo archives).";
+"Only blank pages in this batch" = "Only blank pages in this batch";
 "Open after saving" = "Open after saving";
 "Opens the maintainer's GitHub Sponsors page in your browser. %@ never handles payments." = "Opens the maintainer's GitHub Sponsors page in your browser. %@ never handles payments.";
 "Order: left to right, row by row · drag to reorder · Space = big view" = "Order: left to right, row by row · drag to reorder · Space = big view";
@@ -353,8 +358,11 @@
 "Separator" = "Separator";
 "Set date" = "Set date";
 "Sharpen" = "Sharpen";
+"Show" = "Show";
 "Show all presets" = "Show all presets";
+"Show by default" = "Show by default";
 "Show last saved in Finder" = "Show last saved in Finder";
+"Show only the blank pages, to rescue one that has content" = "Show only the blank pages, to rescue one that has content";
 "Show or hide the page panel (I)" = "Show or hide the page panel (I)";
 "Side" = "Side";
 "Sides" = "Sides";
@@ -429,9 +437,11 @@
 "Wait a moment: some imported pages are still being finished." = "Wait a moment: some imported pages are still being finished.";
 "Waiting for the scan to finish…" = "Waiting for the scan to finish…";
 "Where" = "Where";
+"Which pages to show. Hidden blank pages stay unselected and are not saved. The default is in Settings › Scanning." = "Which pages to show. Hidden blank pages stay unselected and are not saved. The default is in Settings › Scanning.";
 "White paper: removes the grey cast, wrinkle shadows and most show-through, keeps the ink." = "White paper: removes the grey cast, wrinkle shadows and most show-through, keeps the ink.";
 "Who issued the document (store, supplier), read from the page. Corrections are remembered per RNC." = "Who issued the document (store, supplier), read from the page. Corrections are remembered per RNC.";
 "Who the document is addressed to." = "Who the document is addressed to.";
+"With content" = "With content";
 "Year" = "Year";
 "Year, 2026." = "Year, 2026.";
 "You can also drop PDFs and photos here (or File → Import, ⌘I)." = "You can also drop PDFs and photos here (or File → Import, ⌘I).";
@@ -453,5 +463,6 @@
 "yyyyMMdd" = "yyyyMMdd";
 "“%@” has unsaved changes" = "“%@” has unsaved changes";
 "“System” follows macOS (System Settings → General → Language & Region). Changes apply after relaunching." = "“System” follows macOS (System Settings → General → Language & Region). Changes apply after relaunching.";
+"“With content” hides blank pages (they stay in the batch, unselected, and are not saved). The control above the pages changes the view for this session only." = "“With content” hides blank pages (they stay in the batch, unselected, and are not saved). The control above the pages changes the view for this session only.";
 "… %lld files" = "… %lld files";
 "→ %@" = "→ %@";

@@ -50,6 +50,8 @@
 "Big view (Space)" = "Vista grande (Espacio)";
 "Black & White" = "Blanco y negro";
 "Black & white (adaptive)" = "Blanco y negro (adaptativo)";
+"Blank" = "Vacías";
+"Blank pages" = "Páginas vacías";
 "Block" = "Bloque";
 "Blocks — click one to edit it, mix text and blocks freely" = "Bloques: haz clic en uno para editarlo; combina texto y bloques libremente";
 "Calibrate Color" = "Calibrar color";
@@ -65,6 +67,7 @@
 "Changes apply instantly from the original scan — no need to scan again." = "Los cambios se aplican al instante sobre el escaneo original; no hace falta volver a escanear.";
 "Check the corners, then Apply." = "Revisa las esquinas y luego pulsa Aplicar.";
 "Choose PDFs or photos. Each PDF page and each image becomes a page, like a scan." = "Elige PDF o fotos. Cada página del PDF y cada imagen se convierte en una página, como un escaneo.";
+"Choose “All” above to see every page." = "Elige «Todas» arriba para ver todas las páginas.";
 "Clean background" = "Limpiar fondo";
 "Clean background, then darkens light or faded writing and sharpens it." = "Limpia el fondo y luego oscurece y enfoca la escritura clara o desvanecida.";
 "Clean-up" = "Limpieza";
@@ -227,6 +230,7 @@
 "New preset from current settings" = "Nuevo preajuste con los ajustes actuales";
 "Next" = "Siguiente";
 "Next save" = "Próximo guardado";
+"No blank pages" = "No hay páginas vacías";
 "No blocks yet — add some below" = "Aún no hay bloques; añade algunos abajo";
 "No date" = "Sin fecha";
 "No edges found: drag the corners, or use Full image." = "No se encontraron bordes: arrastra las esquinas o usa Imagen completa.";
@@ -243,6 +247,7 @@
 "Object %lld of %lld" = "Objeto %1$lld de %2$lld";
 "On: new pages are added to the end of the PDF that already has this name. Off: a new copy is saved with a number, e.g. “name (2).pdf”. Saved with the preset." = "Activado: las páginas nuevas se añaden al final del PDF que ya tiene este nombre. Desactivado: se guarda una copia nueva con un número, p. ej. «nombre (2).pdf». Se guarda con el preajuste.";
 "One running number for this preset forever (photo archives)." = "Una sola numeración continua para este preajuste, para siempre (archivos de fotos).";
+"Only blank pages in this batch" = "En este lote solo hay páginas vacías";
 "Open after saving" = "Abrir después de guardar";
 "Opens the maintainer's GitHub Sponsors page in your browser. %@ never handles payments." = "Abre la página de GitHub Sponsors del mantenedor en tu navegador. %@ nunca maneja pagos.";
 "Order: left to right, row by row · drag to reorder · Space = big view" = "Orden: de izquierda a derecha, fila por fila · arrastra para reordenar · Espacio = vista grande";
@@ -353,8 +358,11 @@
 "Separator" = "Separador";
 "Set date" = "Poner fecha";
 "Sharpen" = "Enfocar";
+"Show" = "Mostrar";
 "Show all presets" = "Mostrar todos los preajustes";
+"Show by default" = "Mostrar por defecto";
 "Show last saved in Finder" = "Mostrar lo último guardado en el Finder";
+"Show only the blank pages, to rescue one that has content" = "Mostrar solo las páginas vacías, para rescatar alguna que tenga contenido";
 "Show or hide the page panel (I)" = "Mostrar u ocultar el panel de la página (I)";
 "Side" = "Cara";
 "Sides" = "Caras";
@@ -429,9 +437,11 @@
 "Wait a moment: some imported pages are still being finished." = "Espera un momento: todavía se están terminando algunas páginas importadas.";
 "Waiting for the scan to finish…" = "Esperando a que termine el escaneo…";
 "Where" = "Dónde";
+"Which pages to show. Hidden blank pages stay unselected and are not saved. The default is in Settings › Scanning." = "Qué páginas mostrar. Las páginas vacías ocultas siguen sin seleccionar y no se guardan. El valor por defecto está en Ajustes › Escaneo.";
 "White paper: removes the grey cast, wrinkle shadows and most show-through, keeps the ink." = "Papel blanco: quita el tono gris, las sombras de arrugas y casi todo lo que se transparenta, y conserva la tinta.";
 "Who issued the document (store, supplier), read from the page. Corrections are remembered per RNC." = "Quién emitió el documento (tienda, proveedor), leído de la página. Las correcciones se recuerdan por RNC.";
 "Who the document is addressed to." = "A quién va dirigido el documento.";
+"With content" = "Con contenido";
 "Year" = "Año";
 "Year, 2026." = "Año, 2026.";
 "You can also drop PDFs and photos here (or File → Import, ⌘I)." = "También puedes soltar PDF y fotos aquí (o Archivo → Importar, ⌘I).";
@@ -453,5 +463,6 @@
 "yyyyMMdd" = "yyyyMMdd";
 "“%@” has unsaved changes" = "«%@» tiene cambios sin guardar";
 "“System” follows macOS (System Settings → General → Language & Region). Changes apply after relaunching." = "«Sistema» sigue a macOS (Ajustes del Sistema → General → Idioma y región). Los cambios se aplican al reiniciar Folio.";
+"“With content” hides blank pages (they stay in the batch, unselected, and are not saved). The control above the pages changes the view for this session only." = "«Con contenido» oculta las páginas vacías (siguen en el lote, sin seleccionar, y no se guardan). El control sobre las páginas cambia la vista solo en esta sesión.";
 "… %lld files" = "… %lld archivos";
 "→ %@" = "→ %@";

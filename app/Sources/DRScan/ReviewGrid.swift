@@ -27,7 +27,10 @@ struct ReviewArea: View {
                 let cols = max(1, Int((geo.size.width - 44 - 18) / (model.thumbSize + 18)))
                 ScrollView {
                     LazyVGrid(columns: Array(repeating: GridItem(.fixed(model.thumbSize), spacing: 18), count: cols), spacing: 22) {
-                        ForEach(Array(model.pages.enumerated()), id: \.element.id) { idx, item in
+                        // Only the pages in view (blank filter); numbers stay the original scan positions, rows
+                        // and bands follow what is shown.
+                        ForEach(model.visibleIndices.enumerated().map { VisibleCell(pos: $0.offset, idx: $0.element, id: model.pages[$0.element].id) }) { cell in
+                            let pos = cell.pos, idx = cell.idx, item = model.pages[idx]
                             PageCell(item: item, number: idx + 1, size: model.thumbSize,
                                      focused: model.focusID == item.id, dragging: dragging == item.id,
                                      onPreview: { model.focusID = item.id; model.quickLookID = item.id })
@@ -47,12 +50,20 @@ struct ReviewArea: View {
                                         model.move(id, to: item.id, after: after, undo: undoManager)
                                     }
                                 })
-                                .anchorPreference(key: CellFramesKey.self, value: .bounds) { [CellFrame(id: item.id, row: idx / cols, anchor: $0)] }
+                                .anchorPreference(key: CellFramesKey.self, value: .bounds) { [CellFrame(id: item.id, row: pos / cols, anchor: $0)] }
                                 .contextMenu { PageMenu(item: item) }
                         }
                     }
                     .padding(22)
                     .frame(maxWidth: .infinity)
+                    .overlay {
+                        if model.visibleIndices.isEmpty {
+                            ContentUnavailableView(model.blankFilter == .blank ? "No blank pages" : "Only blank pages in this batch",
+                                                   systemImage: "doc.on.doc",
+                                                   description: Text("Choose “All” above to see every page."))
+                                .padding(.top, 60)
+                        }
+                    }
                     // Reading order: rows on alternating bands (left to right, then the next row down).
                     .backgroundPreferenceValue(CellFramesKey.self) { cells in RowBands(cells: cells) }
                     // Where a dragged page will land: a vertical line between two pages.
@@ -87,6 +98,21 @@ struct SelectionBar: View {
             Button("All") { model.setAll(true) }.controlSize(.small).fixedSize()
             Button("None") { model.setAll(false) }.controlSize(.small).fixedSize()
             Button("Invert") { model.invertSelection() }.controlSize(.small).fixedSize()
+            Divider().frame(height: 16)
+            Picker("Show", selection: $model.blankFilter) {
+                Text("With content").tag(BlankFilter.content)
+                Text("All").tag(BlankFilter.all)
+                Text("Blank").tag(BlankFilter.blank)
+            }
+            .pickerStyle(.segmented).labelsHidden().controlSize(.small).fixedSize()
+            .help("Which pages to show. Hidden blank pages stay unselected and are not saved. The default is in Settings › Scanning.")
+            if model.blankFilter == .content && model.hiddenBlankCount > 0 {
+                Button { model.blankFilter = .blank } label: {
+                    Label("\(model.hiddenBlankCount) blank hidden", systemImage: "eye.slash")
+                }
+                .buttonStyle(.link).controlSize(.small).fixedSize()
+                .help("Show only the blank pages, to rescue one that has content")
+            }
             Spacer()
             Text("Order: left to right, row by row · drag to reorder · Space = big view").scaledFont(.caption).foregroundStyle(.secondary)
                 .lineLimit(1).truncationMode(.tail).layoutPriority(-1)
@@ -186,6 +212,9 @@ struct PageCell: View {
         .help(item.included ? "Included — click to exclude" : "Excluded — click to include")
     }
 }
+
+/// One page in view: its position in the grid (rows, bands) and its index in the batch (its number).
+struct VisibleCell: Identifiable { let pos: Int; let idx: Int; let id: PageItem.ID }
 
 /// The page's position, always visible on the thumbnail, so the order is never ambiguous.
 struct PageNumberBadge: View {

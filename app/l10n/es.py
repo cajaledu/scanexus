@@ -457,10 +457,22 @@ ES = {
 "These settings belong to the preset “%@” (modified). Save them from the preset panel to keep them.": "Estos ajustes pertenecen al preajuste «%@» (modificado). Guárdalos desde el panel de preajustes para conservarlos.",
 "These settings belong to the preset “%@”.": "Estos ajustes pertenecen al preajuste «%@».",
 "Where": "Dónde",
+"Blank": "Vacías",
+"Blank pages": "Páginas vacías",
+"Choose “All” above to see every page.": "Elige «Todas» arriba para ver todas las páginas.",
+"No blank pages": "No hay páginas vacías",
+"Only blank pages in this batch": "En este lote solo hay páginas vacías",
+"Show": "Mostrar",
+"Show by default": "Mostrar por defecto",
+"Show only the blank pages, to rescue one that has content": "Mostrar solo las páginas vacías, para rescatar alguna que tenga contenido",
+"Which pages to show. Hidden blank pages stay unselected and are not saved. The default is in Settings › Scanning.": "Qué páginas mostrar. Las páginas vacías ocultas siguen sin seleccionar y no se guardan. El valor por defecto está en Ajustes › Escaneo.",
+"With content": "Con contenido",
+"“With content” hides blank pages (they stay in the batch, unselected, and are not saved). The control above the pages changes the view for this session only.": "«Con contenido» oculta las páginas vacías (siguen en el lote, sin seleccionar, y no se guardan). El control sobre las páginas cambia la vista solo en esta sesión.",
 }
 
 # Plural keys (go to Localizable.stringsdict): key -> (en one, en other, es one, es other). Each uses a single %lld.
 PLURALS = {
+"%lld blank hidden": ("%lld blank hidden", "%lld blank hidden", "%lld vacía oculta", "%lld vacías ocultas"),
 "%lld blank unselected": ("%lld blank unselected", "%lld blank unselected", "%lld en blanco sin seleccionar", "%lld en blanco sin seleccionar"),
 "%lld digits": ("%lld digit", "%lld digits", "%lld dígito", "%lld dígitos"),
 "%lld files": ("%lld file", "%lld files", "%lld archivo", "%lld archivos"),

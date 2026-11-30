@@ -241,6 +241,7 @@
 "PDF – one file per sheet" = "PDF – one file per sheet";
 "PNG – one per page" = "PNG – one per page";
 "Page" = "Page";
+"Page %lld is %lld in long: cropping and reading its text. This takes a little longer." = "Page %lld is %lld in long: cropping and reading its text. This takes a little longer.";
 "Page %lld of %lld" = "Page %lld of %lld";
 "Page %lld of %lld · back" = "Page %lld of %lld · back";
 "Pages" = "Pages";
@@ -273,6 +274,7 @@
 "Read by Apple Intelligence on this Mac — check before saving." = "Read by Apple Intelligence on this Mac — check before saving.";
 "Read with rules only (Apple Intelligence unavailable)." = "Read with rules only (Apple Intelligence unavailable).";
 "Reading the document…" = "Reading the document…";
+"Reading the text of page %lld: part %lld of %lld…" = "Reading the text of page %lld: part %lld of %lld…";
 "Ready." = "Ready.";
 "Ready. Load the pages top edge up." = "Ready. Load the pages top edge up.";
 "Receipts and reports" = "Receipts and reports";

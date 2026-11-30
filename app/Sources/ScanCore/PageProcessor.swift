@@ -4,6 +4,15 @@ import Foundation
 import ImageIO
 import Vision
 
+/// Optional per-stage timing (FOLIO_TIMING=1), printed to stderr; used to profile long pages.
+final class StageTimer {
+    let on = ProcessInfo.processInfo.environment["FOLIO_TIMING"] != nil
+    let label: String; var last = Date(); let start = Date(); var parts: [String] = []
+    init(_ label: String) { self.label = label }
+    func mark(_ name: String) { guard on else { return }; parts.append(String(format: "%@ %.1fs", name, Date().timeIntervalSince(last))); last = Date() }
+    func done() { guard on else { return }; FileHandle.standardError.write("timing \(label): \(parts.joined(separator: ", ")) | total \(String(format: "%.1fs", Date().timeIntervalSince(start)))\n".data(using: .utf8)!) }
+}
+
 public struct TextLine: Sendable, Codable {
     public let text: String
     /// Normalized bounding box, origin bottom-left (Vision/PDF convention), relative to the final (rotated) page.
@@ -60,12 +69,18 @@ public enum PageProcessor {
 
     static func processCore(_ frame: ScanFrame, settings s: ScanSettings, pairHint: [CGPoint]?, imported: Bool = false,
                             cropped croppedOut: inout CGImage?, original originalOut: inout Data?) -> ScannedPage {
+        let tm = StageTimer("\(frame.image.width)x\(frame.image.height)")
+        defer { tm.done() }
         var page = ScannedPage(image: imported ? frame.image : trimScannerPadding(frame.image), dpi: frame.dpi, side: frame.side)
+        tm.mark("trim")
         // The scanner reads pages bottom edge first: turn every frame to the way the pages were loaded before anything
         // else, so orientation is right even without OCR. Auto-rotate then only fixes pages that were put in differently.
         if s.feed.baseRotation != 0, let r = rotate(page.image, degrees: s.feed.baseRotation) { page.image = r }
+        tm.mark("rotate")
         originalOut = jpegData(page.image, quality: 0.85)
+        tm.mark("jpeg")
         var deskewNote = ""
+        tm.mark("orig")
         if s.autoCrop, let c = cropToDocumentWithQuad(page.image, pairHint: frame.side == 1 ? pairHint : nil) {
             page.image = c.image
             page.cropQuad = c.quad
@@ -77,6 +92,7 @@ public enum PageProcessor {
             }
         }
 
+        tm.mark("crop")
         if s.kind == .photo {
             page.inkCoverage = inkCoverage(page.image)
             page.isBlank = page.inkCoverage < 0.002 && s.skipBlankPages   // only truly empty frames (photo backs)
@@ -90,6 +106,7 @@ public enum PageProcessor {
             return page
         }
 
+        tm.mark("-")
         page.inkCoverage = inkCoverage(page.image)
         // Conservative by design (Carlos: never risk hiding a back with real content). Ink is measured relative to the
         // paper, so show-through and colour casts don't count. Measured on real scans: show-through-only backs ≤ 0.0011,
@@ -99,9 +116,11 @@ public enum PageProcessor {
         page.info = String(format: "ink %.4f", page.inkCoverage) + deskewNote + borderline + (page.isBlank ? " · blank" : "")
         if page.isBlank && s.skipBlankPages { return page }
         let cropped = page.image
+        tm.mark("ink")
         croppedOut = cropped
         page.image = Enhance.document(cropped, s.docEnhance)
         guard s.ocr || s.autoRotate else { return page }
+        tm.mark("enhance")
         // OCR and orientation read the cleaned grey page (best for Vision, even when the output is pure B&W).
         var textSource = s.docEnhance == .clean ? page.image : Enhance.document(cropped, .clean)
         // Imported photos are often 12 MP or more: read text on a copy of at most 2600 px (Vision boxes are
@@ -109,8 +128,10 @@ public enum PageProcessor {
         if imported, max(textSource.width, textSource.height) > 2600, let small = downscale(textSource, maxSide: 2600, gray: false) {
             textSource = small
         }
-        var lines = recognize(textSource, fast: false, languages: s.ocrLanguages)
-        if lines.isEmpty && page.inkCoverage > 0.01 {
+        tm.mark("textsource")
+        var lines = recognizePage(textSource, languages: s.ocrLanguages, progress: ocrProgress)
+        tm.mark("ocr")
+        if lines.isEmpty && page.inkCoverage > 0.01 && !isTall(textSource) {
             // A page with real ink but no text read: retry once (Vision occasionally returns nothing on a first call).
             lines = recognize(textSource, fast: false, languages: s.ocrLanguages)
         }
@@ -680,6 +701,52 @@ public enum PageProcessor {
     }
 
     nonisolated(unsafe) static var lastVisionFailure: Date?
+
+    /// Pages much taller than wide (long receipts and invoices). Vision on one giant image waits a very long time and
+    /// shrinks the text, so tall pages are read in strips.
+    public static func isTall(_ img: CGImage) -> Bool { img.height > img.width * 2 }
+
+    /// Text of a whole page. Tall pages are read in horizontal strips (each about a letter page high, overlapping so no
+    /// line is cut), and the lines are mapped back to the full page. `progress` gets (done, total) strips.
+    public static func recognizePage(_ img: CGImage, languages: [String]? = nil,
+                                     progress: ((Int, Int) -> Void)? = nil) -> [TextLine] {
+        guard isTall(img) else { return recognize(img, fast: false, languages: languages) }
+        // About 200 dpi across a letter-width page is plenty for text and several times faster than 400 dpi.
+        // Boxes are normalized, so they still fit the full-resolution page.
+        var img = img
+        if img.width > 1800, let small = downscale(img, maxSide: Int(Double(img.height) * 1800 / Double(img.width)), gray: true) {
+            img = small
+        }
+        let W = img.width, H = img.height
+        let stripH = Int(Double(W) * 1.3), overlap = max(64, stripH / 12)
+        let step = stripH - overlap
+        var tops: [Int] = []
+        var y = 0
+        while true { tops.append(y); if y + stripH >= H { break }; y += step }
+        var out: [TextLine] = []
+        for (k, top) in tops.enumerated() {
+            if let cancelled = isCancelled, cancelled() { break }
+            let h = min(stripH, H - top)
+            // CGImage cropping uses a top-left origin.
+            guard let strip = img.cropping(to: CGRect(x: 0, y: top, width: W, height: h)) else { continue }
+            // Keep a line only if its centre is in this strip's own part (not the overlap shared with the next strip).
+            let coreTop = k == 0 ? 0 : overlap / 2, coreBottom = k == tops.count - 1 ? h : h - overlap / 2
+            for l in recognize(strip, fast: false, languages: languages) {
+                // Vision boxes: normalized, origin bottom-left of the strip. Convert to full-page normalized.
+                let cy = (1 - (l.y + l.h / 2)) * Double(h)      // centre, pixels from the strip top
+                guard cy >= Double(coreTop), cy < Double(coreBottom) else { continue }
+                let yTopPx = Double(top) + (1 - l.y - l.h) * Double(h)
+                out.append(TextLine(text: l.text, x: l.x, y: 1 - (yTopPx + l.h * Double(h)) / Double(H), w: l.w, h: l.h * Double(h) / Double(H)))
+            }
+            progress?(k + 1, tops.count)
+        }
+        return out
+    }
+
+    /// Set while a batch is being cancelled, so long OCR stops between strips.
+    nonisolated(unsafe) public static var isCancelled: (() -> Bool)?
+    /// Progress of text recognition on a tall page (strips done, total); set by the app around `process`.
+    nonisolated(unsafe) public static var ocrProgress: ((Int, Int) -> Void)?
 
     public static func recognize(_ img: CGImage, fast: Bool, languages: [String]? = nil) -> [TextLine] {
         let req = VNRecognizeTextRequest()

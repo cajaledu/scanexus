@@ -241,6 +241,7 @@
 "PDF – one file per sheet" = "PDF – un archivo por hoja";
 "PNG – one per page" = "PNG – uno por página";
 "Page" = "Página";
+"Page %lld is %lld in long: cropping and reading its text. This takes a little longer." = "La página %lld mide %lld in: recortándola y leyendo su texto. Tarda un poco más.";
 "Page %lld of %lld" = "Página %1$lld de %2$lld";
 "Page %lld of %lld · back" = "Página %1$lld de %2$lld · reverso";
 "Pages" = "Páginas";
@@ -273,6 +274,7 @@
 "Read by Apple Intelligence on this Mac — check before saving." = "Leído por Apple Intelligence en esta Mac — revísalo antes de guardar.";
 "Read with rules only (Apple Intelligence unavailable)." = "Leído solo con reglas (Apple Intelligence no disponible).";
 "Reading the document…" = "Leyendo el documento…";
+"Reading the text of page %lld: part %lld of %lld…" = "Leyendo el texto de la página %lld: parte %lld de %lld…";
 "Ready." = "Listo.";
 "Ready. Load the pages top edge up." = "Listo. Carga las páginas con el borde superior hacia arriba.";
 "Receipts and reports" = "Recibos y reportes";

@@ -57,6 +57,8 @@ final class ScannerModel: ObservableObject {
     @Published var discovering = false
     @Published var discarded: DiscardedBatch?
     nonisolated(unsafe) var lastFrontQuad: [CGPoint]?
+    /// Set by Stop: pages still being processed finish quickly (text recognition stops between strips).
+    nonisolated(unsafe) var cancelProcessing = false
     var tiltWork: DispatchWorkItem?   // only touched on processQueue
     var netScanner: NetworkScanner?
     var flatbedOriginals: [PageItem.ID: FlatbedOriginal] = [:]
@@ -261,6 +263,8 @@ final class ScannerModel: ObservableObject {
         state = .scanning
         errorMessage = nil
         message = String(localized: "Scanning…")
+        cancelProcessing = false
+        PageProcessor.isCancelled = { [weak self] in self?.cancelProcessing ?? false }
         let settings = scan
         let startCount = pages.count
         let sheetBase = (pages.map(\.page.sheet).max() ?? -1) + 1
@@ -275,10 +279,19 @@ final class ScannerModel: ObservableObject {
                     let index = frames; frames += 1
                     lastFrameInches = Double(frame.image.height) / Double(max(frame.dpi, 1))
                     let sheet = sheetBase + (settings.duplex ? index / 2 : index)
+                    let tall = PageProcessor.isTall(frame.image)
+                    if tall {
+                        let inches = Int(lastFrameInches.rounded())
+                        DispatchQueue.main.async { self.message = String(localized: "Page \(index + 1) is \(inches) in long: cropping and reading its text. This takes a little longer.") }
+                    }
                     self.processQueue.async {
                         let tp = Date()
                         let hint = frame.side == 1 ? self.lastFrontQuad.map(PageProcessor.mirroredForBack) : nil
+                        PageProcessor.ocrProgress = tall ? { done, total in
+                            DispatchQueue.main.async { self.message = String(localized: "Reading the text of page \(index + 1): part \(done) of \(total)…") }
+                        } : nil
                         var page = PageProcessor.process(frame, settings: settings, pairHint: hint)
+                        PageProcessor.ocrProgress = nil
                         if frame.side == 0 { self.lastFrontQuad = page.cropQuad }
                         page.sheet = sheet
                         if let rawDir { Self.devLog(rawDir, "frame \(startCount + index + 1) side=\(frame.side) kind=\(settings.kind) ocr=\(settings.ocr) rotate=\(settings.autoRotate) -> rot=\(page.rotation) lines=\(page.text.count) \(page.info) \(String(format: "%.1fs", Date().timeIntervalSince(tp)))") }
@@ -332,7 +345,11 @@ final class ScannerModel: ObservableObject {
         message = String(localized: "Scanning… \(pages.count) sides")
     }
 
-    func stop() { session?.cancel(); message = String(localized: "Stopping…") }
+    func stop() {
+        session?.cancel()
+        cancelProcessing = true   // pages being processed are kept, without the rest of their text
+        message = String(localized: "Stopping…")
+    }
 
     /// When Vision is down and Tesseract was unsure about some pages, give those pages the rotation the confident
     /// pages of the same batch agree on (this scanner returns a whole batch in the same orientation).

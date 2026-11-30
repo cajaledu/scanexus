@@ -122,6 +122,24 @@ final class ScannerModel: ObservableObject {
         message = String(localized: "Saved changes to “\(presets[i].name)”.")
     }
 
+    /// The destination belongs to the preset: changing it updates the working settings AND the selected preset right
+    /// away (no separate "save" step), so switching presets always switches the destination too.
+    func setDestination(_ path: String) {
+        output.folder = path
+        if let i = presets.firstIndex(where: { $0.id == selectedPresetID }) { presets[i].output.folder = path }
+    }
+
+    var destinationCheck: DestinationCheck { DestinationCheck.check(output.folder) }
+
+    var destinationWarning: String? {
+        switch destinationCheck {
+        case .ok: nil
+        case .missing: String(localized: "The destination folder doesn't exist (a disconnected drive?). Choose another with Change.")
+        case .notAFolder: String(localized: "The destination is not a folder. Choose another with Change.")
+        case .notWritable: String(localized: "Scanexus can't write to the destination folder. Choose another with Change.")
+        }
+    }
+
     func saveAsNewPreset(name: String, symbol: String? = nil) {
         var p = Preset(name: name.isEmpty ? String(localized: "New preset") : name, symbol: symbol ?? (scan.kind == .photo ? "photo.on.rectangle" : "doc.text"),
                        scan: scan, output: output)
@@ -271,7 +289,7 @@ final class ScannerModel: ObservableObject {
         if isNetworkSource { flatbedScan(); return }
         guard state == .ready, let s = session else { return }
         state = .scanning
-        errorMessage = nil
+        errorMessage = destinationWarning   // warn before scanning; the pages are kept, Save needs a valid folder
         message = String(localized: "Scanning…")
         cancelProcessing = false
         PageProcessor.isCancelled = { [weak self] in self?.cancelProcessing ?? false }

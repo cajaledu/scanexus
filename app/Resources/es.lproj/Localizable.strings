@@ -27,6 +27,7 @@
 "Added to the existing PDF with the same name." = "Añadido al PDF existente con el mismo nombre.";
 "Adjust Corners" = "Ajustar esquinas";
 "Adjust Edges…" = "Ajustar bordes…";
+"After saving" = "Al guardar";
 "All" = "Todas";
 "Appearance" = "Apariencia";
 "Apple Intelligence is still downloading its model. Try again in a few minutes." = "Apple Intelligence todavía está descargando su modelo. Inténtalo de nuevo en unos minutos.";
@@ -65,8 +66,10 @@
 "Carlos (@cajaledu)" = "Carlos (@cajaledu)";
 "Change" = "Cambiar";
 "Changes apply instantly from the original scan — no need to scan again." = "Los cambios se aplican al instante sobre el escaneo original; no hace falta volver a escanear.";
+"Change…" = "Cambiar…";
 "Check the corners, then Apply." = "Revisa las esquinas y luego pulsa Aplicar.";
 "Choose PDFs or photos. Each PDF page and each image becomes a page, like a scan." = "Elige PDF o fotos. Cada página del PDF y cada imagen se convierte en una página, como un escaneo.";
+"Choose where this preset saves its files. Saved with the preset." = "Elige dónde guarda sus archivos este preajuste. Se guarda con el preajuste.";
 "Choose “All” above to see every page." = "Elige «Todas» arriba para ver todas las páginas.";
 "Clean background" = "Limpiar fondo";
 "Clean background, then darkens light or faded writing and sharpens it." = "Limpia el fondo y luego oscurece y enfoca la escritura clara o desvanecida.";
@@ -130,6 +133,7 @@
 "Duplex" = "Doble cara";
 "Duplicate" = "Duplicar";
 "EXCLUDED" = "EXCLUIDA";
+"Each preset has its own destination folder: change it in the main window, next to “Saves to”." = "Cada preajuste tiene su propia carpeta de destino: cámbiala en la ventana principal, junto a «Guarda en».";
 "Edit" = "Editar";
 "Edit File Name…" = "Editar nombre de archivo…";
 "Edited by you." = "Editado por ti.";
@@ -157,7 +161,9 @@
 "Flatbed: after each scan you check the page corners (they snap to the edges; hold ⌘ to place freely). In Photo mode, several photos on the glass are split automatically." = "Cama plana: después de cada escaneo revisas las esquinas de la página (se ajustan a los bordes; mantén ⌘ para colocarlas libremente). En modo Foto, varias fotos sobre el cristal se separan automáticamente.";
 "Folder" = "Carpeta";
 "Format" = "Formato";
+"Format and text recognition…" = "Formato y reconocimiento de texto…";
 "Format, folder and text recognition…" = "Formato, carpeta y reconocimiento de texto…";
+"Format, quality, searchable PDF and languages, combining with an existing PDF and opening after saving are in Settings (⌘,)." = "Formato, calidad, PDF con texto e idiomas, combinar con un PDF existente y abrir al guardar están en Ajustes (⌘,).";
 "Format, quality, searchable PDF and languages, folder, combining with an existing PDF and opening after saving are in Settings (⌘,)." = "Formato, calidad, PDF con texto e idiomas, carpeta, combinar con un PDF existente y abrir al guardar están en Ajustes (⌘,).";
 "Found %lld documents — each becomes its own page. Check the outlines, then click Add Pages." = "Se encontraron %lld documentos; cada uno será su propia página. Revisa los contornos y haz clic en Añadir páginas.";
 "Found %lld photos — each becomes its own page. Right-click one → Adjust Corners… to fine-tune." = "Se encontraron %lld fotos; cada una será su propia página. Clic derecho en una → Ajustar esquinas… para afinar.";
@@ -340,6 +346,7 @@
 "Scan cancelled." = "Escaneo cancelado.";
 "Scan date (or the photo date when set). Format: {date:yyyy-MM-dd}, {date:dd-MM-yyyy}, {date:yyyyMMdd}." = "Fecha del escaneo (o la fecha de la foto, si la pusiste). Formato: {date:yyyy-MM-dd}, {date:dd-MM-yyyy}, {date:yyyyMMdd}.";
 "Scan everything in the feeder with the active preset (⌘R, or the scanner's Start button)" = "Escanear todo lo que hay en el alimentador con el preajuste activo (⌘R, o el botón Start del escáner)";
+"Scanexus can't write to the destination folder. Choose another with Change." = "Scanexus no puede escribir en la carpeta de destino. Elige otra con Cambiar.";
 "Scanned in %lld s. Finding the edges…" = "Escaneado en %lld s. Buscando los bordes…";
 "Scanner" = "Escáner";
 "Scanner driver" = "Controlador del escáner";
@@ -395,6 +402,8 @@
 "The Location field. Dropped when empty." = "El campo Lugar. Se omite si está vacío.";
 "The Title you type for this batch (remembered per preset)." = "El Título que escribes para este lote (se recuerda por preajuste).";
 "The date printed on the document. Format: {docdate:yyyy-MM-dd}; {docdate:yyyy} for a yearly folder." = "La fecha impresa en el documento. Formato: {docdate:yyyy-MM-dd}; {docdate:yyyy} para una carpeta por año.";
+"The destination folder doesn't exist (a disconnected drive?). Choose another with Change." = "La carpeta de destino no existe (¿un disco desconectado?). Elige otra con Cambiar.";
+"The destination is not a folder. Choose another with Change." = "El destino no es una carpeta. Elige otra con Cambiar.";
 "The document feeder is empty. Load the pages top edge up and scan again." = "El alimentador está vacío. Carga las páginas con el borde superior hacia arriba y vuelve a escanear.";
 "The new language is used the next time %@ opens. Scanned pages that are not saved yet will be lost." = "El nuevo idioma se usará la próxima vez que se abra %@. Las páginas escaneadas que aún no se hayan guardado se perderán.";
 "The preset's name." = "El nombre del preajuste.";

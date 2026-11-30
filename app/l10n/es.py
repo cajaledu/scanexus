@@ -468,6 +468,15 @@ ES = {
 "Which pages to show. Hidden blank pages stay unselected and are not saved. The default is in Settings › Scanning.": "Qué páginas mostrar. Las páginas vacías ocultas siguen sin seleccionar y no se guardan. El valor por defecto está en Ajustes › Escaneo.",
 "With content": "Con contenido",
 "“With content” hides blank pages (they stay in the batch, unselected, and are not saved). The control above the pages changes the view for this session only.": "«Con contenido» oculta las páginas vacías (siguen en el lote, sin seleccionar, y no se guardan). El control sobre las páginas cambia la vista solo en esta sesión.",
+"After saving": "Al guardar",
+"Change…": "Cambiar…",
+"Choose where this preset saves its files. Saved with the preset.": "Elige dónde guarda sus archivos este preajuste. Se guarda con el preajuste.",
+"Each preset has its own destination folder: change it in the main window, next to “Saves to”.": "Cada preajuste tiene su propia carpeta de destino: cámbiala en la ventana principal, junto a «Guarda en».",
+"Format and text recognition…": "Formato y reconocimiento de texto…",
+"Format, quality, searchable PDF and languages, combining with an existing PDF and opening after saving are in Settings (⌘,).": "Formato, calidad, PDF con texto e idiomas, combinar con un PDF existente y abrir al guardar están en Ajustes (⌘,).",
+"Scanexus can't write to the destination folder. Choose another with Change.": "Scanexus no puede escribir en la carpeta de destino. Elige otra con Cambiar.",
+"The destination folder doesn't exist (a disconnected drive?). Choose another with Change.": "La carpeta de destino no existe (¿un disco desconectado?). Elige otra con Cambiar.",
+"The destination is not a folder. Choose another with Change.": "El destino no es una carpeta. Elige otra con Cambiar.",
 }
 
 # Plural keys (go to Localizable.stringsdict): key -> (en one, en other, es one, es other). Each uses a single %lld.

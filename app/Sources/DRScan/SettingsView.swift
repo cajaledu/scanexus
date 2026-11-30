@@ -146,12 +146,9 @@ struct OutputSettingsView: View {
                     }
                 }
             }
-            Section("Where") {
-                LabeledContent("Folder") {
-                    Button(FileManager.default.displayName(atPath: model.output.folder)) { chooseFolder() }
-                        .help(model.output.folder)
-                }
-                LabeledContent("Subfolder", value: model.output.subfolder.isEmpty ? String(localized: "None") : model.output.subfolder)
+            Section("After saving") {
+                Text("Each preset has its own destination folder: change it in the main window, next to “Saves to”.")
+                    .scaledFont(.caption).foregroundStyle(.secondary)
                 if model.output.format.isPDF {
                     Toggle("Combine with an existing PDF of the same name", isOn: $model.output.appendToExistingPDF)
                         .help("On: new pages are added to the end of the PDF that already has this name. Off: a new copy is saved with a number, e.g. “name (2).pdf”. Saved with the preset.")
@@ -175,10 +172,4 @@ struct OutputSettingsView: View {
         })
     }
 
-    func chooseFolder() {
-        let p = NSOpenPanel()
-        p.canChooseDirectories = true; p.canChooseFiles = false; p.canCreateDirectories = true
-        p.directoryURL = model.output.folderURL
-        if p.runModal() == .OK, let u = p.url { model.output.folder = u.path }
-    }
 }

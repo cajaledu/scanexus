@@ -27,6 +27,7 @@
 "Added to the existing PDF with the same name." = "Added to the existing PDF with the same name.";
 "Adjust Corners" = "Adjust Corners";
 "Adjust Edges…" = "Adjust Edges…";
+"After saving" = "After saving";
 "All" = "All";
 "Appearance" = "Appearance";
 "Apple Intelligence is still downloading its model. Try again in a few minutes." = "Apple Intelligence is still downloading its model. Try again in a few minutes.";
@@ -65,8 +66,10 @@
 "Carlos (@cajaledu)" = "Carlos (@cajaledu)";
 "Change" = "Change";
 "Changes apply instantly from the original scan — no need to scan again." = "Changes apply instantly from the original scan — no need to scan again.";
+"Change…" = "Change…";
 "Check the corners, then Apply." = "Check the corners, then Apply.";
 "Choose PDFs or photos. Each PDF page and each image becomes a page, like a scan." = "Choose PDFs or photos. Each PDF page and each image becomes a page, like a scan.";
+"Choose where this preset saves its files. Saved with the preset." = "Choose where this preset saves its files. Saved with the preset.";
 "Choose “All” above to see every page." = "Choose “All” above to see every page.";
 "Clean background" = "Clean background";
 "Clean background, then darkens light or faded writing and sharpens it." = "Clean background, then darkens light or faded writing and sharpens it.";
@@ -130,6 +133,7 @@
 "Duplex" = "Duplex";
 "Duplicate" = "Duplicate";
 "EXCLUDED" = "EXCLUDED";
+"Each preset has its own destination folder: change it in the main window, next to “Saves to”." = "Each preset has its own destination folder: change it in the main window, next to “Saves to”.";
 "Edit" = "Edit";
 "Edit File Name…" = "Edit File Name…";
 "Edited by you." = "Edited by you.";
@@ -157,7 +161,9 @@
 "Flatbed: after each scan you check the page corners (they snap to the edges; hold ⌘ to place freely). In Photo mode, several photos on the glass are split automatically." = "Flatbed: after each scan you check the page corners (they snap to the edges; hold ⌘ to place freely). In Photo mode, several photos on the glass are split automatically.";
 "Folder" = "Folder";
 "Format" = "Format";
+"Format and text recognition…" = "Format and text recognition…";
 "Format, folder and text recognition…" = "Format, folder and text recognition…";
+"Format, quality, searchable PDF and languages, combining with an existing PDF and opening after saving are in Settings (⌘,)." = "Format, quality, searchable PDF and languages, combining with an existing PDF and opening after saving are in Settings (⌘,).";
 "Format, quality, searchable PDF and languages, folder, combining with an existing PDF and opening after saving are in Settings (⌘,)." = "Format, quality, searchable PDF and languages, folder, combining with an existing PDF and opening after saving are in Settings (⌘,).";
 "Found %lld documents — each becomes its own page. Check the outlines, then click Add Pages." = "Found %lld documents — each becomes its own page. Check the outlines, then click Add Pages.";
 "Found %lld photos — each becomes its own page. Right-click one → Adjust Corners… to fine-tune." = "Found %lld photos — each becomes its own page. Right-click one → Adjust Corners… to fine-tune.";
@@ -340,6 +346,7 @@
 "Scan cancelled." = "Scan cancelled.";
 "Scan date (or the photo date when set). Format: {date:yyyy-MM-dd}, {date:dd-MM-yyyy}, {date:yyyyMMdd}." = "Scan date (or the photo date when set). Format: {date:yyyy-MM-dd}, {date:dd-MM-yyyy}, {date:yyyyMMdd}.";
 "Scan everything in the feeder with the active preset (⌘R, or the scanner's Start button)" = "Scan everything in the feeder with the active preset (⌘R, or the scanner's Start button)";
+"Scanexus can't write to the destination folder. Choose another with Change." = "Scanexus can't write to the destination folder. Choose another with Change.";
 "Scanned in %lld s. Finding the edges…" = "Scanned in %lld s. Finding the edges…";
 "Scanner" = "Scanner";
 "Scanner driver" = "Scanner driver";
@@ -395,6 +402,8 @@
 "The Location field. Dropped when empty." = "The Location field. Dropped when empty.";
 "The Title you type for this batch (remembered per preset)." = "The Title you type for this batch (remembered per preset).";
 "The date printed on the document. Format: {docdate:yyyy-MM-dd}; {docdate:yyyy} for a yearly folder." = "The date printed on the document. Format: {docdate:yyyy-MM-dd}; {docdate:yyyy} for a yearly folder.";
+"The destination folder doesn't exist (a disconnected drive?). Choose another with Change." = "The destination folder doesn't exist (a disconnected drive?). Choose another with Change.";
+"The destination is not a folder. Choose another with Change." = "The destination is not a folder. Choose another with Change.";
 "The document feeder is empty. Load the pages top edge up and scan again." = "The document feeder is empty. Load the pages top edge up and scan again.";
 "The new language is used the next time %@ opens. Scanned pages that are not saved yet will be lost." = "The new language is used the next time %@ opens. Scanned pages that are not saved yet will be lost.";
 "The preset's name." = "The preset's name.";

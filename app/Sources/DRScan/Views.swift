@@ -291,13 +291,23 @@ struct SettingsSidebar: View {
                     }
                 }
                 LabeledContent("Saves to") {
-                    Text(verbatim: "\(FileManager.default.displayName(atPath: model.output.folder))\(model.output.subfolder.isEmpty ? "" : "/" + model.output.subfolder) · \(model.output.format.label)")
-                        .scaledFont(.callout).foregroundStyle(.secondary).lineLimit(2).multilineTextAlignment(.trailing)
+                    HStack(spacing: 8) {
+                        Text(verbatim: "\(FileManager.default.displayName(atPath: model.output.folder))\(model.output.subfolder.isEmpty ? "" : "/" + model.output.subfolder)")
+                            .scaledFont(.callout).foregroundStyle(model.destinationWarning == nil ? .secondary : Color.orange)
+                            .lineLimit(1).truncationMode(.middle)
+                            .help(model.output.subfolder.isEmpty ? model.output.folder : model.output.folder + "/" + model.output.subfolder)
+                        Button("Change…") { chooseFolder() }
+                            .controlSize(.small).fixedSize()
+                            .help("Choose where this preset saves its files. Saved with the preset.")
+                    }
+                }
+                if let w = model.destinationWarning {
+                    Label(w, systemImage: "exclamationmark.triangle.fill").scaledFont(.caption).foregroundStyle(.orange)
                 }
                 SettingsLink {
-                    Label("Format, folder and text recognition…", systemImage: "slider.horizontal.3")
+                    Label("Format and text recognition…", systemImage: "slider.horizontal.3")
                 }
-                .help("Format, quality, searchable PDF and languages, folder, combining with an existing PDF and opening after saving are in Settings (⌘,).")
+                .help("Format, quality, searchable PDF and languages, combining with an existing PDF and opening after saving are in Settings (⌘,).")
             } header: { SectionHeader(title: "Output", systemImage: "tray.and.arrow.down") }
             if Donation.isAvailable {
                 Section { DonationRow() }
@@ -346,7 +356,7 @@ struct SettingsSidebar: View {
         let p = NSOpenPanel()
         p.canChooseDirectories = true; p.canChooseFiles = false; p.canCreateDirectories = true
         p.directoryURL = model.output.folderURL
-        if p.runModal() == .OK, let u = p.url { model.output.folder = u.path }
+        if p.runModal() == .OK, let u = p.url { model.setDestination(u.path) }
     }
 }
 

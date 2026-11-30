@@ -11,8 +11,8 @@ The app icon (the word «scanexus» under a magnifier on a page, with a scan lin
 Regenerate:
 
 ```sh
-swift branding/make-icon.swift /tmp/icon-out     # PNGs, scanexus-v6.iconset, dock and size previews
-iconutil -c icns /tmp/icon-out/scanexus-v6.iconset -o branding/Folio.icns
-cp /tmp/icon-out/scanexus-v6-masked-1024.png branding/folio-icon-1024.png
-cp /tmp/icon-out/scanexus-v6-1024.png branding/folio-icon-fullbleed-1024.png
+swift branding/make-icon.swift /tmp/icon-out     # PNGs, scanexus-v7.iconset, dock and size previews
+iconutil -c icns /tmp/icon-out/scanexus-v7.iconset -o branding/Folio.icns
+cp /tmp/icon-out/scanexus-v7-masked-1024.png branding/folio-icon-1024.png
+cp /tmp/icon-out/scanexus-v7-1024.png branding/folio-icon-fullbleed-1024.png
 ```

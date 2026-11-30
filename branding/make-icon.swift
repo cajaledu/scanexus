@@ -1,4 +1,4 @@
-// Scanexus "magnifier" icon concepts (v6: lowercase "scanexus", bigger and centred, lens over "sca"), drawn entirely in code (no third-party images). Own work, same licence as Scanexus.
+// Scanexus "magnifier" icon concepts (v7: lowercase "scanexus", larger magnified "sca", smooth falloff), drawn entirely in code (no third-party images). Own work, same licence as Scanexus.
 // Usage: swift branding/make-icon.swift <out-dir> [current-icon.png]   (writes the PNGs, iconset, previews)
 // Writes per variant: <name>-1024.png (opaque full-bleed square for Icon Composer / the system mask),
 // <name>-masked-1024.png (macOS squircle preview), plus sizes-strip.png and dock-preview.png.
@@ -18,8 +18,8 @@ struct Variant {
 }
 let variants = [
     // Word nearly as wide as the sheet (with margins), centred; lens centred on "c" so "s", "c" and "a" are inside it.
-    Variant(name: "scanexus-v6", words: ["scanexus"], lensLine: 0, textWidth: 0.42, blur: 0.0022, focus: 0, magnify: 0.13,
-            stroke: 0.034, lensR: 0.096, lines: 2, bold: true, bgTop: NSColor(red: 0.12, green: 0.55, blue: 0.30, alpha: 1), bgBottom: NSColor(red: 0.03, green: 0.30, blue: 0.22, alpha: 1)),
+    Variant(name: "scanexus-v7", words: ["scanexus"], lensLine: 0, textWidth: 0.44, blur: 0.0028, focus: 0, magnify: 0.08,
+            stroke: 0.035, lensR: 0.108, lines: 2, bold: true, bgTop: NSColor(red: 0.12, green: 0.55, blue: 0.30, alpha: 1), bgBottom: NSColor(red: 0.03, green: 0.30, blue: 0.22, alpha: 1)),
 ]
 
 let cyan = NSColor(red: 0.62, green: 1, blue: 0.96, alpha: 1), glow = NSColor(red: 0.35, green: 0.95, blue: 1.0, alpha: 1)
@@ -34,36 +34,44 @@ func font(_ size: CGFloat, bold: Bool) -> NSFont {
 }
 
 
-/// Letter positions for the lens line: letters 0...2 ("sca") at full size, the rest a little smaller step by step;
-/// the whole word is centred on the sheet. Returns (x, width, scale) per letter.
-let focusLetters = 0...2
-func letterLayout(_ v: Variant, _ word: String, size: CGFloat, sheet: CGRect) -> [(x: CGFloat, w: CGFloat, k: CGFloat)] {
-    let chars = word.map(String.init)
-    let scale: (Int) -> CGFloat = { i in
-        let d = i < focusLetters.lowerBound ? focusLetters.lowerBound - i : max(0, i - focusLetters.upperBound)
-        return max(0.80, 1 - 0.045 * CGFloat(d))
+/// v7 layout, like a real hand lens. Inside the glass, "sca" is magnified evenly (M×), in the same lowercase font.
+/// Outside, "nexus" continues right after the rim: its first letters are nearly as large as the magnified ones and
+/// each next letter is a little smaller and softer, along one smooth curve (no step at the rim). Lens + word are
+/// centred on the sheet.
+let lensWord = "sca", restWord = "nexus"
+let M: CGFloat = 1.55, kRim: CGFloat = 1.30, kFar: CGFloat = 0.74
+struct Layout { let sheet: CGRect; let fold: CGFloat; let c: CGPoint; let r: CGFloat; let barY: CGFloat
+               let size: CGFloat; let rest: [(x: CGFloat, w: CGFloat, k: CGFloat)]; let baseY: CGFloat }
+
+func restLetters(_ v: Variant, size: CGFloat, startX: CGFloat, reach: CGFloat) -> [(x: CGFloat, w: CGFloat, k: CGFloat)] {
+    var x = startX, out: [(x: CGFloat, w: CGFloat, k: CGFloat)] = []
+    for ch in restWord.map(String.init) {
+        // Scale from the letter's start position: smoothstep from kRim at the rim to kFar at `reach`.
+        let t = min(1, max(0, (x - startX) / reach)), e = t * t * (3 - 2 * t)
+        let k = kRim - (kRim - kFar) * e
+        let w = NSAttributedString(string: ch, attributes: [.font: font(size * k, bold: v.bold)]).size().width
+        out.append((x, w, k)); x += w
     }
-    let ws = chars.enumerated().map { i, ch in NSAttributedString(string: ch, attributes: [.font: font(size * scale(i), bold: v.bold)]).size().width }
-    var x = sheet.midX - ws.reduce(0, +) / 2
-    return chars.indices.map { i in defer { x += ws[i] }; return (x, ws[i], scale(i)) }
+    return out
 }
 
-struct Layout { let sheet: CGRect; let fold: CGFloat; let c: CGPoint; let r: CGFloat; let barY: CGFloat
-               let origins: [CGPoint]; let textOrigin: CGPoint; let textSize: CGFloat }
 func layout(_ v: Variant, _ s: CGFloat) -> Layout {
     let sw = s * 0.50, sh = s * 0.60
     let sheet = CGRect(x: s / 2 - sw / 2, y: s / 2 - sh / 2 - s * 0.01, width: sw, height: sh)
-    let word = v.words[0]
-    // Find the font size whose (gently scaled) word is textWidth of the icon.
+    func measure(_ size: CGFloat) -> (r: CGFloat, gap: CGFloat, rest: [(x: CGFloat, w: CGFloat, k: CGFloat)], total: CGFloat) {
+        let wSca = NSAttributedString(string: lensWord, attributes: [.font: font(size, bold: v.bold)]).size().width
+        let r = wSca * M / 2 * 1.20, gap = size * 0.05
+        let rest = restLetters(v, size: size, startX: 0, reach: size * 2.6)
+        return (r, gap, rest, 2 * r + gap + rest.reduce(0) { $0 + $1.w })
+    }
     let ref: CGFloat = 100
-    let refW = letterLayout(v, word, size: ref, sheet: sheet).reduce(0) { $0 + $1.w }
-    let size = ref * (s * v.textWidth) / refW
-    let letters = letterLayout(v, word, size: size, sheet: sheet)
+    let size = ref * (sheet.width * 0.90) / measure(ref).total
+    let m = measure(size)
+    let left = sheet.midX - m.total / 2
     let baseY = sheet.maxY - sh * 0.36 - size * 0.67
-    let first = letters[focusLetters.lowerBound], last = letters[focusLetters.upperBound]
-    let c = CGPoint(x: (first.x + last.x + last.w) / 2, y: baseY + size * 0.27)   // middle of "sca", on the x-height
-    return Layout(sheet: sheet, fold: sw * 0.26, c: c, r: s * v.lensR, barY: sheet.minY + sh * 0.22,
-                  origins: [CGPoint(x: letters[0].x, y: baseY)], textOrigin: CGPoint(x: letters[0].x, y: baseY), textSize: size)
+    let c = CGPoint(x: left + m.r, y: baseY + size * 0.27)
+    let rest = restLetters(v, size: size, startX: left + 2 * m.r + m.gap, reach: size * 2.6)
+    return Layout(sheet: sheet, fold: sw * 0.26, c: c, r: m.r, barY: sheet.minY + sh * 0.22, size: size, rest: rest, baseY: baseY)
 }
 
 /// Background, sheet, word at its normal size and text lines (everything the lens looks through).
@@ -90,7 +98,7 @@ func baseLayer(_ v: Variant, _ L: Layout, _ ctx: CGContext, _ s: CGFloat) {
     ctx.setFillColor(v.bgTop.withAlphaComponent(0.35).cgColor)
     for i in 0..<v.lines {
         let lw = sh.width * (i == v.lines - 1 ? 0.42 : 0.70)
-        let y = L.textOrigin.y - L.textSize * 0.55 - CGFloat(i) * sh.height * 0.085
+        let y = L.baseY - L.size * 0.55 - CGFloat(i) * sh.height * 0.085
         if y < L.barY + sh.height * 0.06 { break }
         ctx.fill(CGRect(x: sh.minX + sh.width * 0.12, y: y, width: lw, height: max(1, sh.height * 0.03)))
     }
@@ -99,12 +107,20 @@ func baseLayer(_ v: Variant, _ L: Layout, _ ctx: CGContext, _ s: CGFloat) {
 /// The word(s): full size under the lens, letters getting smaller step by step away from it (they keep their
 /// baseline and spacing), the other line slightly smaller. Transparent layer.
 func textLayer(_ v: Variant, _ L: Layout, _ ctx: CGContext, _ s: CGFloat) {
-    let word = v.words[0]
-    for (i, l) in letterLayout(v, word, size: L.textSize, sheet: L.sheet).enumerated() {
-        let ch = String(word[word.index(word.startIndex, offsetBy: i)])
-        NSAttributedString(string: ch, attributes: [.font: font(L.textSize * l.k, bold: v.bold), .foregroundColor: ink])
-            .draw(at: CGPoint(x: l.x, y: L.origins[0].y))
+    for (i, ch) in restWord.map(String.init).enumerated() {
+        let l = L.rest[i]
+        NSAttributedString(string: ch, attributes: [.font: font(L.size * l.k, bold: v.bold), .foregroundColor: ink])
+            .draw(at: CGPoint(x: l.x, y: L.c.y - L.size * l.k * 0.27))   // x-height centre on the lens centre line
     }
+}
+
+/// What the glass shows: "sca" magnified M×, centred on the lens (transparent layer).
+func lensTextLayer(_ v: Variant, _ L: Layout, _ ctx: CGContext, _ s: CGFloat) {
+    let f = font(L.size * M, bold: v.bold)
+    let str = NSAttributedString(string: lensWord, attributes: [.font: f, .foregroundColor: ink])
+    let w = str.size().width
+    // Vertical: put the x-height centre of the big letters on the lens centre.
+    str.draw(at: CGPoint(x: L.c.x - w / 2, y: L.c.y - L.size * M * 0.27))
 }
 
 /// Full-bleed artwork in a square of side `s` (origin bottom-left).
@@ -119,15 +135,25 @@ func artwork(_ v: Variant, _ ctx: CGContext, _ s: CGFloat) {
     let ci = CIImage(cgImage: base)
     // Letters outside the glass soften gradually with distance (depth of field); the sheet itself stays sharp.
     let mask = CIFilter(name: "CIRadialGradient", parameters: ["inputCenter": CIVector(x: L.c.x, y: L.c.y),
-        "inputRadius0": L.r * 1.0, "inputRadius1": L.r * 4.0,
+        "inputRadius0": L.r * 1.0, "inputRadius1": L.r * 3.6,
         "inputColor0": CIColor(red: 0, green: 0, blue: 0), "inputColor1": CIColor(red: 1, green: 1, blue: 1)])!.outputImage!.cropped(to: ci.extent)
     let softWords = CIFilter(name: "CIMaskedVariableBlur", parameters: [kCIInputImageKey: CIImage(cgImage: words),
         "inputMask": mask, kCIInputRadiusKey: s * v.blur])!.outputImage!.cropped(to: ci.extent)
-    let page = softWords.composited(over: ci)
-    let bump = CIFilter(name: "CIBumpDistortion", parameters: [kCIInputImageKey: page,
-        kCIInputCenterKey: CIVector(x: L.c.x, y: L.c.y), kCIInputRadiusKey: L.r * 1.02, kCIInputScaleKey: v.magnify])!
-    let lensed = ciContext.createCGImage(bump.outputImage!.cropped(to: ci.extent), from: ci.extent)!
-    ctx.draw(lensed, in: CGRect(x: 0, y: 0, width: s, height: s))
+    let page = ciContext.createCGImage(softWords.composited(over: ci), from: ci.extent)!
+    ctx.draw(page, in: CGRect(x: 0, y: 0, width: s, height: s))
+    // Inside the glass: the page behind enlarged M× about the lens centre, the big "sca" on top, a slight bulge.
+    let zoom = CGAffineTransform(translationX: -L.c.x, y: -L.c.y).concatenating(CGAffineTransform(scaleX: M, y: M))
+        .concatenating(CGAffineTransform(translationX: L.c.x, y: L.c.y))
+    let zoomed = ci.transformed(by: zoom).cropped(to: ci.extent)
+    let big = CIImage(cgImage: image(px, opaque: false) { c, ss in lensTextLayer(v, L, c, ss) })
+    let inside = CIFilter(name: "CIBumpDistortion", parameters: [kCIInputImageKey: big.composited(over: zoomed),
+        kCIInputCenterKey: CIVector(x: L.c.x, y: L.c.y), kCIInputRadiusKey: L.r, kCIInputScaleKey: v.magnify])!
+        .outputImage!.cropped(to: ci.extent)
+    let lensImg = ciContext.createCGImage(inside, from: ci.extent)!
+    ctx.saveGState()
+    ctx.addEllipse(in: CGRect(x: L.c.x - L.r, y: L.c.y - L.r, width: 2 * L.r, height: 2 * L.r)); ctx.clip()
+    ctx.draw(lensImg, in: CGRect(x: 0, y: 0, width: s, height: s))
+    ctx.restoreGState()
 
     // 2. Glass: a faint cool tint, darker edge (optics), crescent reflection and a small glint.
     let c = L.c, r = L.r

@@ -1,5 +1,5 @@
-// Folio "magnifier" icon concepts, drawn entirely in code (no third-party images). Own work, same licence as Folio.
-// Usage: swift branding/make-icon.swift <out-dir>   (then build the iconset with sips and iconutil; see branding/README.md)
+// Scanexus "magnifier" icon concepts (v6: lowercase "scanexus", bigger and centred, lens over "sca"), drawn entirely in code (no third-party images). Own work, same licence as Scanexus.
+// Usage: swift branding/make-icon.swift <out-dir> [current-icon.png]   (writes the PNGs, iconset, previews)
 // Writes per variant: <name>-1024.png (opaque full-bleed square for Icon Composer / the system mask),
 // <name>-masked-1024.png (macOS squircle preview), plus sizes-strip.png and dock-preview.png.
 import AppKit
@@ -7,14 +7,19 @@ import CoreImage
 
 struct Variant {
     let name: String
-    let focus: Double        // where the lens centre sits along the word (0 = start of "F", 1 = end of "o")
+    let words: [String]      // one or two lines of text on the sheet
+    let lensLine: Int        // which line the lens sits on
+    let textWidth: CGFloat   // widest line as a fraction of the icon width
+    let blur: CGFloat        // blur outside the glass, growing with distance (fraction of the icon width)
+    let focus: Double        // where the lens centre sits along its line (0 = first letter, 1 = end)
     let magnify: CGFloat     // CIBumpDistortion scale (0.5 ≈ 1.6× in the centre)
     let stroke: CGFloat; let lensR: CGFloat; let lines: Int; let bold: Bool
     let bgTop: NSColor; let bgBottom: NSColor
 }
 let variants = [
-    Variant(name: "Folio-v3", focus: 0.17, magnify: 0.55, stroke: 0.036, lensR: 0.118, lines: 2, bold: true,
-            bgTop: NSColor(red: 0.12, green: 0.55, blue: 0.30, alpha: 1), bgBottom: NSColor(red: 0.03, green: 0.30, blue: 0.22, alpha: 1)),
+    // Word nearly as wide as the sheet (with margins), centred; lens centred on "c" so "s", "c" and "a" are inside it.
+    Variant(name: "scanexus-v6", words: ["scanexus"], lensLine: 0, textWidth: 0.42, blur: 0.0022, focus: 0, magnify: 0.13,
+            stroke: 0.034, lensR: 0.096, lines: 2, bold: true, bgTop: NSColor(red: 0.12, green: 0.55, blue: 0.30, alpha: 1), bgBottom: NSColor(red: 0.03, green: 0.30, blue: 0.22, alpha: 1)),
 ]
 
 let cyan = NSColor(red: 0.62, green: 1, blue: 0.96, alpha: 1), glow = NSColor(red: 0.35, green: 0.95, blue: 1.0, alpha: 1)
@@ -28,16 +33,37 @@ func font(_ size: CGFloat, bold: Bool) -> NSFont {
     return base
 }
 
-struct Layout { let sheet: CGRect; let fold: CGFloat; let c: CGPoint; let r: CGFloat; let barY: CGFloat; let textOrigin: CGPoint; let textSize: CGFloat }
+
+/// Letter positions for the lens line: letters 0...2 ("sca") at full size, the rest a little smaller step by step;
+/// the whole word is centred on the sheet. Returns (x, width, scale) per letter.
+let focusLetters = 0...2
+func letterLayout(_ v: Variant, _ word: String, size: CGFloat, sheet: CGRect) -> [(x: CGFloat, w: CGFloat, k: CGFloat)] {
+    let chars = word.map(String.init)
+    let scale: (Int) -> CGFloat = { i in
+        let d = i < focusLetters.lowerBound ? focusLetters.lowerBound - i : max(0, i - focusLetters.upperBound)
+        return max(0.80, 1 - 0.045 * CGFloat(d))
+    }
+    let ws = chars.enumerated().map { i, ch in NSAttributedString(string: ch, attributes: [.font: font(size * scale(i), bold: v.bold)]).size().width }
+    var x = sheet.midX - ws.reduce(0, +) / 2
+    return chars.indices.map { i in defer { x += ws[i] }; return (x, ws[i], scale(i)) }
+}
+
+struct Layout { let sheet: CGRect; let fold: CGFloat; let c: CGPoint; let r: CGFloat; let barY: CGFloat
+               let origins: [CGPoint]; let textOrigin: CGPoint; let textSize: CGFloat }
 func layout(_ v: Variant, _ s: CGFloat) -> Layout {
     let sw = s * 0.50, sh = s * 0.60
     let sheet = CGRect(x: s / 2 - sw / 2, y: s / 2 - sh / 2 - s * 0.01, width: sw, height: sh)
-    let size = s * (v.bold ? 0.150 : 0.138)
-    let tw = NSAttributedString(string: "Folio", attributes: [.font: font(size, bold: v.bold)]).size().width
-    let tx = sheet.midX - tw / 2, ty = sheet.maxY - sh * 0.40
-    let r = s * v.lensR
-    let c = CGPoint(x: tx + tw * CGFloat(v.focus), y: ty + size * 0.36)
-    return Layout(sheet: sheet, fold: sw * 0.26, c: c, r: r, barY: sheet.minY + sh * 0.24, textOrigin: CGPoint(x: tx, y: ty - size * 0.0), textSize: size)
+    let word = v.words[0]
+    // Find the font size whose (gently scaled) word is textWidth of the icon.
+    let ref: CGFloat = 100
+    let refW = letterLayout(v, word, size: ref, sheet: sheet).reduce(0) { $0 + $1.w }
+    let size = ref * (s * v.textWidth) / refW
+    let letters = letterLayout(v, word, size: size, sheet: sheet)
+    let baseY = sheet.maxY - sh * 0.36 - size * 0.67
+    let first = letters[focusLetters.lowerBound], last = letters[focusLetters.upperBound]
+    let c = CGPoint(x: (first.x + last.x + last.w) / 2, y: baseY + size * 0.27)   // middle of "sca", on the x-height
+    return Layout(sheet: sheet, fold: sw * 0.26, c: c, r: s * v.lensR, barY: sheet.minY + sh * 0.22,
+                  origins: [CGPoint(x: letters[0].x, y: baseY)], textOrigin: CGPoint(x: letters[0].x, y: baseY), textSize: size)
 }
 
 /// Background, sheet, word at its normal size and text lines (everything the lens looks through).
@@ -59,8 +85,7 @@ func baseLayer(_ v: Variant, _ L: Layout, _ ctx: CGContext, _ s: CGFloat) {
     f.move(to: CGPoint(x: sh.maxX - fold, y: sh.maxY)); f.addLine(to: CGPoint(x: sh.maxX - fold, y: sh.maxY - fold))
     f.addLine(to: CGPoint(x: sh.maxX, y: sh.maxY - fold)); f.closeSubpath()
     ctx.addPath(f); ctx.setFillColor(NSColor(white: 0.84, alpha: 1).cgColor); ctx.fillPath()
-    // The word, one size, as printed on the page.
-    NSAttributedString(string: "Folio", attributes: [.font: font(L.textSize, bold: v.bold), .foregroundColor: ink]).draw(at: L.textOrigin)
+    // (The word is drawn by textLayer, so only the letters get the depth-of-field treatment.)
     // Document lines under the word.
     ctx.setFillColor(v.bgTop.withAlphaComponent(0.35).cgColor)
     for i in 0..<v.lines {
@@ -68,6 +93,17 @@ func baseLayer(_ v: Variant, _ L: Layout, _ ctx: CGContext, _ s: CGFloat) {
         let y = L.textOrigin.y - L.textSize * 0.55 - CGFloat(i) * sh.height * 0.085
         if y < L.barY + sh.height * 0.06 { break }
         ctx.fill(CGRect(x: sh.minX + sh.width * 0.12, y: y, width: lw, height: max(1, sh.height * 0.03)))
+    }
+}
+
+/// The word(s): full size under the lens, letters getting smaller step by step away from it (they keep their
+/// baseline and spacing), the other line slightly smaller. Transparent layer.
+func textLayer(_ v: Variant, _ L: Layout, _ ctx: CGContext, _ s: CGFloat) {
+    let word = v.words[0]
+    for (i, l) in letterLayout(v, word, size: L.textSize, sheet: L.sheet).enumerated() {
+        let ch = String(word[word.index(word.startIndex, offsetBy: i)])
+        NSAttributedString(string: ch, attributes: [.font: font(L.textSize * l.k, bold: v.bold), .foregroundColor: ink])
+            .draw(at: CGPoint(x: l.x, y: L.origins[0].y))
     }
 }
 
@@ -79,8 +115,16 @@ func artwork(_ v: Variant, _ ctx: CGContext, _ s: CGFloat) {
     //    centre, compressing towards the rim and identical to the page at the rim, so letters continue outside without
     //    a jump.
     let base = image(px, opaque: true) { c, ss in baseLayer(v, L, c, ss) }
+    let words = image(px, opaque: false) { c, ss in textLayer(v, L, c, ss) }
     let ci = CIImage(cgImage: base)
-    let bump = CIFilter(name: "CIBumpDistortion", parameters: [kCIInputImageKey: ci,
+    // Letters outside the glass soften gradually with distance (depth of field); the sheet itself stays sharp.
+    let mask = CIFilter(name: "CIRadialGradient", parameters: ["inputCenter": CIVector(x: L.c.x, y: L.c.y),
+        "inputRadius0": L.r * 1.0, "inputRadius1": L.r * 4.0,
+        "inputColor0": CIColor(red: 0, green: 0, blue: 0), "inputColor1": CIColor(red: 1, green: 1, blue: 1)])!.outputImage!.cropped(to: ci.extent)
+    let softWords = CIFilter(name: "CIMaskedVariableBlur", parameters: [kCIInputImageKey: CIImage(cgImage: words),
+        "inputMask": mask, kCIInputRadiusKey: s * v.blur])!.outputImage!.cropped(to: ci.extent)
+    let page = softWords.composited(over: ci)
+    let bump = CIFilter(name: "CIBumpDistortion", parameters: [kCIInputImageKey: page,
         kCIInputCenterKey: CIVector(x: L.c.x, y: L.c.y), kCIInputRadiusKey: L.r * 1.02, kCIInputScaleKey: v.magnify])!
     let lensed = ciContext.createCGImage(bump.outputImage!.cropped(to: ci.extent), from: ci.extent)!
     ctx.draw(lensed, in: CGRect(x: 0, y: 0, width: s, height: s))
@@ -177,7 +221,7 @@ let current = NSImage(contentsOfFile: CommandLine.arguments.count > 2 ? CommandL
 
 // Sizes strip: each variant at 16/32/64/128 on light and dark, rendered at those real pixel sizes (no smoothing).
 let sizes = [16, 32, 64, 128]
-let rowH = 170, colW = 300
+let rowH = 170
 let W = 40 + (sizes.reduce(0, +) + sizes.count * 24) * 2 + 80, H = 60 + rowH * variants.count
 let canvas = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: W, pixelsHigh: H, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
                               isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
@@ -232,11 +276,13 @@ try! dock.representation(using: .png, properties: [:])!.write(to: URL(fileURLWit
 print("done")
 
 // App iconset (macOS grid with transparent margin, like branding/make-icon.swift) for iconutil.
-let setDir = "\(out)/Folio.iconset"
-try? FileManager.default.createDirectory(atPath: setDir, withIntermediateDirectories: true)
-for (name, px) in [("16x16", 16), ("16x16@2x", 32), ("32x32", 32), ("32x32@2x", 64), ("128x128", 128), ("128x128@2x", 256),
-                   ("256x256", 256), ("256x256@2x", 512), ("512x512", 512), ("512x512@2x", 1024)] {
-    let d = CGImageDestinationCreateWithURL(URL(fileURLWithPath: "\(setDir)/icon_\(name).png") as CFURL, "public.png" as CFString, 1, nil)!
-    CGImageDestinationAddImage(d, masked(variants[0], px), nil); CGImageDestinationFinalize(d)
+for v in variants {
+    let setDir = "\(out)/\(v.name).iconset"
+    try? FileManager.default.createDirectory(atPath: setDir, withIntermediateDirectories: true)
+    for (name, px) in [("16x16", 16), ("16x16@2x", 32), ("32x32", 32), ("32x32@2x", 64), ("128x128", 128), ("128x128@2x", 256),
+                       ("256x256", 256), ("256x256@2x", 512), ("512x512", 512), ("512x512@2x", 1024)] {
+        let d = CGImageDestinationCreateWithURL(URL(fileURLWithPath: "\(setDir)/icon_\(name).png") as CFURL, "public.png" as CFString, 1, nil)!
+        CGImageDestinationAddImage(d, masked(v, px), nil); CGImageDestinationFinalize(d)
+    }
 }
 print("iconset done")

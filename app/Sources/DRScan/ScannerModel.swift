@@ -599,6 +599,27 @@ final class ScannerModel: ObservableObject {
         pages.insert(item, at: to)
     }
 
+    /// Moves a page next to another (before or after it), as one undoable step (⌘Z).
+    func move(_ id: PageItem.ID, to target: PageItem.ID, after: Bool, undo: UndoManager?) {
+        guard id != target, pages.contains(where: { $0.id == id }) else { return }
+        let before = pages.map(\.id)
+        guard let next = PageOrder.moving(id, to: target, after: after, in: before), next != before else { return }
+        applyOrder(next, undo: undo, name: String(localized: "Move Page"))
+    }
+
+    /// Puts the pages in `order` and registers the reverse for Undo (animated both ways).
+    func applyOrder(_ order: [UUID], undo: UndoManager?, name: String) {
+        let old = pages.map(\.id)
+        let byID = Dictionary(uniqueKeysWithValues: pages.map { ($0.id, $0) })
+        let reordered = order.compactMap { byID[$0] }
+        guard reordered.count == pages.count else { return }
+        pages = reordered
+        undo?.registerUndo(withTarget: self) { m in
+            withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) { m.applyOrder(old, undo: undo, name: name) }
+        }
+        undo?.setActionName(name)
+    }
+
     func move(_ id: PageItem.ID, toStart: Bool) {
         guard let i = pages.firstIndex(where: { $0.id == id }) else { return }
         let item = pages.remove(at: i)

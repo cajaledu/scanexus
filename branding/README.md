@@ -1,6 +1,6 @@
 # Branding
 
-The app icon is drawn entirely in code by `make-icon.swift` (no third-party images or fonts beyond the macOS system font). It is Scanexus's own work under the same MIT licence.
+The app icon (the word «scanexus» under a magnifier on a page, with a scan line) is drawn entirely in code by `make-icon.swift` (no third-party images or fonts beyond the macOS system font). It is Scanexus's own work under the same MIT licence.
 
 | File | Use |
 |---|---|
@@ -11,11 +11,8 @@ The app icon is drawn entirely in code by `make-icon.swift` (no third-party imag
 Regenerate:
 
 ```sh
-swift branding/make-icon.swift /tmp/icon-out
-mkdir -p /tmp/Scanexus.iconset
-for s in 16 32 128 256 512; do
-  sips -z $s $s /tmp/icon-out/Scanexus-v3-masked-1024.png --out /tmp/Scanexus.iconset/icon_${s}x${s}.png
-  sips -z $((s*2)) $((s*2)) /tmp/icon-out/Scanexus-v3-masked-1024.png --out /tmp/Scanexus.iconset/icon_${s}x${s}@2x.png
-done
-iconutil -c icns /tmp/Scanexus.iconset -o branding/Folio.icns
+swift branding/make-icon.swift /tmp/icon-out     # PNGs, scanexus-v6.iconset, dock and size previews
+iconutil -c icns /tmp/icon-out/scanexus-v6.iconset -o branding/Folio.icns
+cp /tmp/icon-out/scanexus-v6-masked-1024.png branding/folio-icon-1024.png
+cp /tmp/icon-out/scanexus-v6-1024.png branding/folio-icon-fullbleed-1024.png
 ```

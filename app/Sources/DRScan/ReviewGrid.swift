@@ -9,6 +9,9 @@ struct ReviewArea: View {
     @FocusState private var gridFocused: Bool
     @State private var hoverID: PageItem.ID?
     @State private var dragging: PageItem.ID?
+    /// Where a dragged page would land: before or after this page. Nothing moves until the drop.
+    @State private var dropTarget: DropTarget?
+    @Environment(\.undoManager) private var undoManager
 
     var body: some View {
         if model.pages.isEmpty {
@@ -21,29 +24,39 @@ struct ReviewArea: View {
                 // scrollbar appearing/disappearing can't change the layout. Adaptive columns inside a ScrollView caused
                 // an AppKit "too many Update Constraints passes" crash when the grid height hovered at the viewport height.
                 GeometryReader { geo in
+                let cols = max(1, Int((geo.size.width - 44 - 18) / (model.thumbSize + 18)))
                 ScrollView {
-                    LazyVGrid(columns: Array(repeating: GridItem(.fixed(model.thumbSize), spacing: 18),
-                                             count: max(1, Int((geo.size.width - 44 - 18) / (model.thumbSize + 18)))), spacing: 22) {
+                    LazyVGrid(columns: Array(repeating: GridItem(.fixed(model.thumbSize), spacing: 18), count: cols), spacing: 22) {
                         ForEach(Array(model.pages.enumerated()), id: \.element.id) { idx, item in
                             PageCell(item: item, number: idx + 1, size: model.thumbSize,
                                      focused: model.focusID == item.id, dragging: dragging == item.id,
                                      onPreview: { model.focusID = item.id; model.quickLookID = item.id })
                                 .onTapGesture { model.toggle(item.id); gridFocused = true }
                                 .onHover { inside in if inside { hoverID = item.id } else if hoverID == item.id { hoverID = nil } }
-                                .draggable(item.id.uuidString) {
-                                    Image(nsImage: item.thumb).resizable().scaledToFit().frame(width: 90).onAppear { dragging = item.id }
+                                .onDrag {
+                                    dragging = item.id
+                                    return NSItemProvider(object: item.id.uuidString as NSString)
+                                } preview: {
+                                    Image(nsImage: item.thumb).resizable().scaledToFit().frame(width: 90)
                                 }
-                                .dropDestination(for: String.self) { ids, _ in
-                                    defer { dragging = nil }
-                                    guard let s = ids.first, let id = UUID(uuidString: s) else { return false }
-                                    withAnimation(.snappy) { model.move(id, before: item.id) }
-                                    return true
-                                }
+                                .onDrop(of: [.text], delegate: PageDropDelegate(target: item.id, cellWidth: model.thumbSize,
+                                                                                dragging: $dragging, dropTarget: $dropTarget) { id, after in
+                                    // Animate only now: the dragged page slides to its new place and the pages in between
+                                    // shift by one.
+                                    withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+                                        model.move(id, to: item.id, after: after, undo: undoManager)
+                                    }
+                                })
+                                .anchorPreference(key: CellFramesKey.self, value: .bounds) { [CellFrame(id: item.id, row: idx / cols, anchor: $0)] }
                                 .contextMenu { PageMenu(item: item) }
                         }
                     }
                     .padding(22)
                     .frame(maxWidth: .infinity)
+                    // Reading order: rows on alternating bands (left to right, then the next row down).
+                    .backgroundPreferenceValue(CellFramesKey.self) { cells in RowBands(cells: cells) }
+                    // Where a dragged page will land: a vertical line between two pages.
+                    .overlayPreferenceValue(CellFramesKey.self) { cells in InsertionLine(cells: cells, target: dropTarget) }
                 }
                 }
                 .focusable()
@@ -70,12 +83,13 @@ struct SelectionBar: View {
     var body: some View {
         let inc = model.pages.filter(\.included).count
         HStack(spacing: 10) {
-            Text("\(inc) of \(model.pages.count) selected").scaledFont(.callout, weight: .medium).monospacedDigit()
-            Button("All") { model.setAll(true) }.controlSize(.small)
-            Button("None") { model.setAll(false) }.controlSize(.small)
-            Button("Invert") { model.invertSelection() }.controlSize(.small)
+            Text("\(inc) of \(model.pages.count) selected").scaledFont(.callout, weight: .medium).monospacedDigit().fixedSize()
+            Button("All") { model.setAll(true) }.controlSize(.small).fixedSize()
+            Button("None") { model.setAll(false) }.controlSize(.small).fixedSize()
+            Button("Invert") { model.invertSelection() }.controlSize(.small).fixedSize()
             Spacer()
-            Text("Scan again to add more pages · click = include/exclude · Space = big view · drag = reorder").scaledFont(.caption).foregroundStyle(.secondary)
+            Text("Order: left to right, row by row · drag to reorder · Space = big view").scaledFont(.caption).foregroundStyle(.secondary)
+                .lineLimit(1).truncationMode(.tail).layoutPriority(-1)
             Image(systemName: "photo").scaledFont(.caption).foregroundStyle(.secondary)
             Slider(value: $model.thumbSize, in: 120...520).frame(width: 140).help("Thumbnail size")
             Image(systemName: "photo").scaledFont(.title3).foregroundStyle(.secondary)
@@ -131,6 +145,8 @@ struct PageCell: View {
                                 .background(.black.opacity(0.55), in: Capsule()).foregroundStyle(.white)
                         }
                     }
+                PageNumberBadge(number: number, focused: focused)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 Image(systemName: item.included ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 22 * uiScale, weight: .semibold))   // fixed size: follows app zoom, not thumbnail size
                     .symbolRenderingMode(.palette)
@@ -158,7 +174,6 @@ struct PageCell: View {
             .animation(.easeOut(duration: 0.12), value: hovering)
             .scaleEffect(dragging ? 0.92 : 1)
             HStack(spacing: 4) {
-                Text("\(number)").scaledFont(.callout, weight: focused ? .bold : .regular, digits: true)
                 if item.page.side == 1 { Text("back").scaledFont(.caption2).foregroundStyle(.secondary) }
                 if !item.page.text.isEmpty { Image(systemName: "text.viewfinder").scaledFont(.caption2).foregroundStyle(.secondary).help("Text recognized (searchable)") }
                 if item.page.rotation != 0 { Image(systemName: "rotate.right").scaledFont(.caption2).foregroundStyle(.secondary).help("Auto-rotated \(item.page.rotation)°") }
@@ -169,6 +184,95 @@ struct PageCell: View {
         .contentShape(Rectangle())
         .animation(.easeOut(duration: 0.15), value: item.included)
         .help(item.included ? "Included — click to exclude" : "Excluded — click to include")
+    }
+}
+
+/// The page's position, always visible on the thumbnail, so the order is never ambiguous.
+struct PageNumberBadge: View {
+    let number: Int
+    let focused: Bool
+    @Environment(\.uiScale) private var uiScale
+    var body: some View {
+        Text("\(number)")
+            .font(.system(size: 13 * uiScale, weight: .bold, design: .rounded)).monospacedDigit()
+            .foregroundStyle(focused ? Color.white : Color.primary)
+            .padding(.horizontal, 7 * uiScale).padding(.vertical, 2 * uiScale)
+            .background(focused ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.regularMaterial), in: Capsule())
+            .overlay(Capsule().strokeBorder(Color.primary.opacity(0.15)))
+            .padding(6)
+            .accessibilityLabel(Text("Page \(number)"))
+    }
+}
+
+// MARK: Row bands and drop indicator
+
+struct CellFrame { let id: PageItem.ID; let row: Int; let anchor: Anchor<CGRect> }
+
+struct CellFramesKey: PreferenceKey {
+    static let defaultValue: [CellFrame] = []
+    static func reduce(value: inout [CellFrame], nextValue: () -> [CellFrame]) { value.append(contentsOf: nextValue()) }
+}
+
+/// Alternating neutral bands behind the rows (works in light and dark mode).
+struct RowBands: View {
+    let cells: [CellFrame]
+    var body: some View {
+        GeometryReader { proxy in
+            let rows = Dictionary(grouping: cells, by: \.row)
+            ForEach(rows.keys.sorted(), id: \.self) { r in
+                let rects = rows[r]!.map { proxy[$0.anchor] }
+                let minY = rects.map(\.minY).min()!, maxY = rects.map(\.maxY).max()!
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(Color.primary.opacity(r % 2 == 0 ? 0.055 : 0.0))
+                    .frame(width: proxy.size.width - 16, height: maxY - minY + 16)
+                    .position(x: proxy.size.width / 2, y: (minY + maxY) / 2)
+            }
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+struct DropTarget: Equatable { let id: PageItem.ID; let after: Bool }
+
+/// A vertical accent line in the gap where the dragged page will be inserted.
+struct InsertionLine: View {
+    let cells: [CellFrame]
+    let target: DropTarget?
+    var body: some View {
+        GeometryReader { proxy in
+            if let t = target, let c = cells.first(where: { $0.id == t.id }) {
+                let f = proxy[c.anchor]
+                Capsule().fill(Color.accentColor)
+                    .frame(width: 4, height: f.height + 8)
+                    .shadow(color: Color.accentColor.opacity(0.6), radius: 4)
+                    .position(x: t.after ? f.maxX + 9 : f.minX - 9, y: f.midY)
+            }
+        }
+        .allowsHitTesting(false)
+        .animation(.easeOut(duration: 0.08), value: target)
+    }
+}
+
+/// Tracks which half of a page the pointer is over (left = before, right = after). Nothing moves during the drag.
+struct PageDropDelegate: DropDelegate {
+    let target: PageItem.ID
+    let cellWidth: Double
+    @Binding var dragging: PageItem.ID?
+    @Binding var dropTarget: DropTarget?
+    let perform: (PageItem.ID, Bool) -> Void
+
+    func validateDrop(info: DropInfo) -> Bool { dragging != nil }
+    func dropUpdated(info: DropInfo) -> DropProposal? {
+        guard let d = dragging, d != target else { dropTarget = nil; return DropProposal(operation: .move) }
+        dropTarget = DropTarget(id: target, after: info.location.x > cellWidth / 2)
+        return DropProposal(operation: .move)
+    }
+    func dropExited(info: DropInfo) { if dropTarget?.id == target { dropTarget = nil } }
+    func performDrop(info: DropInfo) -> Bool {
+        defer { dragging = nil; dropTarget = nil }
+        guard let d = dragging, d != target else { return false }
+        perform(d, info.location.x > cellWidth / 2)
+        return true
     }
 }
 

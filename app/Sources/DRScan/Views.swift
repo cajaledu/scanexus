@@ -71,6 +71,11 @@ struct DRScanApp: App {
                 }
             }
         }
+        Settings {
+            SettingsView()
+                .environmentObject(model)
+                .appZoom(model.zoom)
+        }
     }
 }
 
@@ -78,6 +83,7 @@ extension Notification.Name { static let editName = Notification.Name("folio.edi
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
+        AppAppearance.apply()
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
     }
@@ -235,10 +241,6 @@ struct SettingsSidebar: View {
                 }
                 .pickerStyle(.segmented).labelsHidden()
                 if !model.isNetworkSource {
-                Picker("Pages loaded", selection: $model.scan.feed) {
-                    ForEach(FeedOrientation.allCases) { Text($0.label).tag($0) }
-                }
-                .help("The DR-C225 pulls pages in from the bottom. Load them top edge up (normal) and every page comes out upright without guessing.")
                 ForEach(AppExtensions.feederOptions.indices, id: \.self) { AppExtensions.feederOptions[$0](model) }
                 Picker("Sides", selection: $model.scan.duplex) {
                     Text("Single-sided").tag(false); Text("Double-sided").tag(true)
@@ -250,34 +252,14 @@ struct SettingsSidebar: View {
                 Picker("Resolution", selection: $model.scan.dpi) {
                     ForEach([150, 200, 300, 400, 600], id: \.self) { Text("\($0) dpi").tag($0) }
                 }
-                if !model.isNetworkSource {
-Toggle("Crop & straighten to the paper", isOn: $model.scan.autoCrop)
-                } else {
+                if model.isNetworkSource {
                     Label("Flatbed: after each scan you check the page corners (they snap to the edges; hold ⌘ to place freely). In Photo mode, several photos on the glass are split automatically.", systemImage: "rectangle.dashed")
                         .scaledFont(.caption).foregroundStyle(.secondary)
                 }
-                Toggle(model.scan.kind == .photo ? "Rotate by faces" : "Rotate to match the text", isOn: $model.scan.autoRotate)
-                if model.scan.kind == .document {
-                    Toggle("Unselect blank pages", isOn: $model.scan.skipBlankPages)
-                    Picker("Enhance", selection: $model.scan.docEnhance) {
-                        ForEach(DocEnhance.allCases) { Text($0.label).tag($0) }
-                    }
-                    .help(model.scan.docEnhance.help)
-                    Text(model.scan.docEnhance.help).scaledFont(.caption).foregroundStyle(.secondary)
-                } else {
-                    Toggle("Auto enhance (exposure, tone, colour)", isOn: $model.scan.photo.autoFix)
-                    Toggle("Restore faded colour", isOn: $model.scan.photo.restoreColor)
-                    Toggle("Red-eye fix", isOn: $model.scan.photo.redEye)
-                    Toggle("Reduce noise and grain", isOn: $model.scan.photo.denoise)
-                    Toggle("Sharpen", isOn: $model.scan.photo.sharpen)
+                SettingsLink {
+                    Label("Clean-up, feeder and calibration…", systemImage: "slider.horizontal.3")
                 }
-                if !model.isNetworkSource {
-                DisclosureGroup("More") {
-                    Toggle("Double-feed detection", isOn: $model.scan.doubleFeedDetection)
-                    Toggle("Start with the scanner's button", isOn: $model.startButtonEnabled)
-                    CalibrationRows()
-                }
-                }
+                .help("Crop, rotation, blank pages, enhancement, page orientation, double-feed and calibration are in Settings (⌘,).")
             } header: { SectionHeader(title: "Scan", systemImage: "scanner") }
 
             Section {
@@ -308,40 +290,14 @@ Toggle("Crop & straighten to the paper", isOn: $model.scan.autoCrop)
                         Text("+ \(model.previewNames.count - 1) more, numbered").scaledFont(.caption).foregroundStyle(.secondary)
                     }
                 }
-                Picker("Format", selection: $model.output.format) {
-                    ForEach(OutputFormat.allCases) { Text($0.label).tag($0) }
+                LabeledContent("Saves to") {
+                    Text(verbatim: "\(FileManager.default.displayName(atPath: model.output.folder))\(model.output.subfolder.isEmpty ? "" : "/" + model.output.subfolder) · \(model.output.format.label)")
+                        .scaledFont(.callout).foregroundStyle(.secondary).lineLimit(2).multilineTextAlignment(.trailing)
                 }
-                if model.output.format != .png && model.output.format != .tiff {
-                    LabeledContent("Quality") {
-                        Slider(value: $model.output.jpegQuality, in: 0.4...1.0) {
-                            EmptyView()
-                        } minimumValueLabel: { Text("small").scaledFont(.caption2) } maximumValueLabel: { Text("best").scaledFont(.caption2) }
-                    }
+                SettingsLink {
+                    Label("Format, folder and text recognition…", systemImage: "slider.horizontal.3")
                 }
-                if model.scan.kind == .document && model.output.format.isPDF {
-                    Toggle("Searchable PDF (OCR)", isOn: $model.scan.ocr)
-                    if model.scan.ocr {
-                        LabeledContent("Languages") {
-                            Menu(languageSummary) {
-                                ForEach(Self.languages, id: \.0) { code, name in
-                                    Toggle(name, isOn: languageBinding(code))
-                                }
-                            }.fixedSize()
-                        }
-                    }
-                }
-                LabeledContent("Folder") {
-                    Button(FileManager.default.displayName(atPath: model.output.folder)) { chooseFolder() }
-                        .help(model.output.folder)
-                }
-                if !model.output.subfolder.isEmpty {
-                    LabeledContent("Subfolder", value: model.output.subfolder).scaledFont(.callout)
-                }
-                if model.output.format.isPDF {
-                    Toggle("Combine with an existing PDF of the same name", isOn: $model.output.appendToExistingPDF)
-                        .help("On: new pages are added to the end of the PDF that already has this name. Off: a new copy is saved with a number, e.g. “name (2).pdf”. Saved with the preset.")
-                }
-                Toggle("Open after saving", isOn: $model.output.openAfterSave)
+                .help("Format, quality, searchable PDF and languages, folder, combining with an existing PDF and opening after saving are in Settings (⌘,).")
             } header: { SectionHeader(title: "Output", systemImage: "tray.and.arrow.down") }
             if Donation.isAvailable {
                 Section { DonationRow() }

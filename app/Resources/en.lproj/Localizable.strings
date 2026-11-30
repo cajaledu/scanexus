@@ -28,6 +28,7 @@
 "Adjust Corners" = "Adjust Corners";
 "Adjust Edges…" = "Adjust Edges…";
 "All" = "All";
+"Appearance" = "Appearance";
 "Apple Intelligence is still downloading its model. Try again in a few minutes." = "Apple Intelligence is still downloading its model. Try again in a few minutes.";
 "Apple Intelligence is turned off. Turn it on in System Settings → Apple Intelligence & Siri." = "Apple Intelligence is turned off. Turn it on in System Settings → Apple Intelligence & Siri.";
 "Apple Intelligence isn't available right now." = "Apple Intelligence isn't available right now.";
@@ -66,6 +67,8 @@
 "Choose PDFs or photos. Each PDF page and each image becomes a page, like a scan." = "Choose PDFs or photos. Each PDF page and each image becomes a page, like a scan.";
 "Clean background" = "Clean background";
 "Clean background, then darkens light or faded writing and sharpens it." = "Clean background, then darkens light or faded writing and sharpens it.";
+"Clean-up" = "Clean-up";
+"Clean-up, feeder and calibration…" = "Clean-up, feeder and calibration…";
 "Click a page to include or exclude it, Space for a big view." = "Click a page to include or exclude it, Space for a big view.";
 "Click the preset to choose another · double-click to scan" = "Click the preset to choose another · double-click to scan";
 "Click to adjust this document" = "Click to adjust this document";
@@ -90,10 +93,12 @@
 "Create" = "Create";
 "Created preset “%@”." = "Created preset “%@”.";
 "Crop & straighten to the paper" = "Crop & straighten to the paper";
+"Crop, rotation, blank pages, enhancement, page orientation, double-feed and calibration are in Settings (⌘,)." = "Crop, rotation, blank pages, enhancement, page orientation, double-feed and calibration are in Settings (⌘,).";
 "Custom “%@”" = "Custom “%@”";
 "Customer" = "Customer";
 "Cut" = "Cut";
 "DR-C225" = "DR-C225";
+"Dark" = "Dark";
 "Dash ( – )" = "Dash ( – )";
 "Date" = "Date";
 "Date + time" = "Date + time";
@@ -134,6 +139,8 @@
 "Exclude All Blank Pages" = "Exclude All Blank Pages";
 "Excluded" = "Excluded";
 "Excluded — click to include" = "Excluded — click to include";
+"Feeder" = "Feeder";
+"File" = "File";
 "File name" = "File name";
 "Fills the {title} block of the file name. Remembered per preset." = "Fills the {title} block of the file name. Remembered per preset.";
 "Finishing imported pages… %lld left" = "Finishing imported pages… %lld left";
@@ -147,11 +154,14 @@
 "Flatbed: after each scan you check the page corners (they snap to the edges; hold ⌘ to place freely). In Photo mode, several photos on the glass are split automatically." = "Flatbed: after each scan you check the page corners (they snap to the edges; hold ⌘ to place freely). In Photo mode, several photos on the glass are split automatically.";
 "Folder" = "Folder";
 "Format" = "Format";
+"Format, folder and text recognition…" = "Format, folder and text recognition…";
+"Format, quality, searchable PDF and languages, folder, combining with an existing PDF and opening after saving are in Settings (⌘,)." = "Format, quality, searchable PDF and languages, folder, combining with an existing PDF and opening after saving are in Settings (⌘,).";
 "Found %lld documents — each becomes its own page. Check the outlines, then click Add Pages." = "Found %lld documents — each becomes its own page. Check the outlines, then click Add Pages.";
 "Found %lld photos — each becomes its own page. Right-click one → Adjust Corners… to fine-tune." = "Found %lld photos — each becomes its own page. Right-click one → Adjust Corners… to fine-tune.";
 "From the document — read on this Mac with Apple Intelligence" = "From the document — read on this Mac with Apple Intelligence";
 "Front" = "Front";
 "Full Image" = "Full Image";
+"General" = "General";
 "Grand total as printed." = "Grand total as printed.";
 "Grayscale" = "Grayscale";
 "HEIC – one per page" = "HEIC – one per page";
@@ -187,6 +197,7 @@
 "Legal" = "Legal";
 "Letter" = "Letter";
 "Licence" = "Licence";
+"Light" = "Light";
 "Load the pages in the feeder top edge up, centred between the guides. Click Scan, double-click a preset, or press the scanner's Start button." = "Load the pages in the feeder top edge up, centred between the guides. Click Scan, double-click a preset, or press the scanner's Start button.";
 "Location" = "Location";
 "Longest page you'll feed. Small slips are cropped to their real size automatically." = "Longest page you'll feed. Small slips are cropped to their real size automatically.";
@@ -201,6 +212,7 @@
 "More" = "More";
 "Move Down" = "Move Down";
 "Move Left" = "Move Left";
+"Move Page" = "Move Page";
 "Move Right" = "Move Right";
 "Move Up" = "Move Up";
 "Move the corners of the crop on the original scan" = "Move the corners of the crop on the original scan";
@@ -233,6 +245,7 @@
 "One running number for this preset forever (photo archives)." = "One running number for this preset forever (photo archives).";
 "Open after saving" = "Open after saving";
 "Opens the maintainer's GitHub Sponsors page in your browser. %@ never handles payments." = "Opens the maintainer's GitHub Sponsors page in your browser. %@ never handles payments.";
+"Order: left to right, row by row · drag to reorder · Space = big view" = "Order: left to right, row by row · drag to reorder · Space = big view";
 "Out of memory while scanning." = "Out of memory while scanning.";
 "Outline every detected document" = "Outline every detected document";
 "Outline one more document on the glass" = "Outline one more document on the glass";
@@ -241,6 +254,7 @@
 "PDF – one file per sheet" = "PDF – one file per sheet";
 "PNG – one per page" = "PNG – one per page";
 "Page" = "Page";
+"Page %lld" = "Page %lld";
 "Page %lld is %lld in long: cropping and reading its text. This takes a little longer." = "Page %lld is %lld in long: cropping and reading its text. This takes a little longer.";
 "Page %lld of %lld" = "Page %lld of %lld";
 "Page %lld of %lld · back" = "Page %lld of %lld · back";
@@ -312,6 +326,7 @@
 "Saved %@ (%@)" = "Saved %@ (%@)";
 "Saved changes to “%@”." = "Saved changes to “%@”.";
 "Saves both halves: how to scan (sides, colour, dpi, enhancement) and where/how to save (folder, name, format, OCR)." = "Saves both halves: how to scan (sides, colour, dpi, enhancement) and where/how to save (folder, name, format, OCR).";
+"Saves to" = "Saves to";
 "Saving" = "Saving";
 "Saving…" = "Saving…";
 "Scan" = "Scan";
@@ -353,6 +368,7 @@
 "Sponsor %@ on GitHub…" = "Sponsor %@ on GitHub…";
 "Sponsor on GitHub…" = "Sponsor on GitHub…";
 "Start from" = "Start from";
+"Start scanning with the scanner's button" = "Start scanning with the scanner's button";
 "Start with the scanner's button" = "Start with the scanner's button";
 "Stop" = "Stop";
 "Stop scanning" = "Stop scanning";
@@ -384,6 +400,8 @@
 "The scanner stopped responding (unplugged or switched off). Reconnecting…" = "The scanner stopped responding (unplugged or switched off). Reconnecting…";
 "The scanner went offline. %@" = "The scanner went offline. %@";
 "These details belong to the whole file (taken from its first page)." = "These details belong to the whole file (taken from its first page).";
+"These settings belong to the preset “%@” (modified). Save them from the preset panel to keep them." = "These settings belong to the preset “%@” (modified). Save them from the preset panel to keep them.";
+"These settings belong to the preset “%@”." = "These settings belong to the preset “%@”.";
 "This Mac doesn't support Apple Intelligence." = "This Mac doesn't support Apple Intelligence.";
 "This page is longer than 14.1 in (36 cm), the most the DR-C225 can read in one pass. The part that fit was kept. Open the scanner's front unit and pull the rest out." = "This page is longer than 14.1 in (36 cm), the most the DR-C225 can read in one pass. The part that fit was kept. Open the scanner's front unit and pull the rest out.";
 "This scanner has no flatbed (it offers: %@)." = "This scanner has no flatbed (it offers: %@).";
@@ -410,6 +428,7 @@
 "Vibe coded: written with AI (Claude by Anthropic, in Claude Code), directed, reviewed and tested on real scanners by Carlos" = "Vibe coded: written with AI (Claude by Anthropic, in Claude Code), directed, reviewed and tested on real scanners by Carlos";
 "Wait a moment: some imported pages are still being finished." = "Wait a moment: some imported pages are still being finished.";
 "Waiting for the scan to finish…" = "Waiting for the scan to finish…";
+"Where" = "Where";
 "White paper: removes the grey cast, wrinkle shadows and most show-through, keeps the ink." = "White paper: removes the grey cast, wrinkle shadows and most show-through, keeps the ink.";
 "Who issued the document (store, supplier), read from the page. Corrections are remembered per RNC." = "Who issued the document (store, supplier), read from the page. Corrections are remembered per RNC.";
 "Who the document is addressed to." = "Who the document is addressed to.";

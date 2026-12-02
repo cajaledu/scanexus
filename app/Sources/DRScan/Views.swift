@@ -276,6 +276,12 @@ struct SettingsSidebar: View {
                             .scaledFont(.caption).foregroundStyle(.secondary)
                     }
                 }
+                if model.scan.kind == .document {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Date").foregroundStyle(.secondary)
+                        DocumentDateControl(compact: true)
+                    }
+                }
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
                         Text("File name").foregroundStyle(.secondary)

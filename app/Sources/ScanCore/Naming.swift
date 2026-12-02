@@ -127,6 +127,8 @@ public struct NamingContext: Sendable {
     public var pages: Int?
     /// Details read from the document of this file (nil: none detected / not analysed).
     public var doc: DocDetails?
+    /// A date the user chose for this document: used by {docdate} instead of the date read from the page.
+    public var docDateOverride: Date?
     public init(date: Date = Date(), title: String = "", location: String = "", source: String = "DR-C225",
                 preset: String = "", sequence: Int? = nil, pages: Int? = nil, doc: DocDetails? = nil) {
         self.date = date; self.title = title; self.location = location; self.source = source
@@ -186,7 +188,7 @@ public enum Naming {
             return String(format: "%0\(w)d", n)
         case .pages: return c.pages.map(String.init) ?? ""
         case .supplier: return sanitize(c.doc?.supplier ?? "")
-        case .docdate: return c.doc?.date.map { date($0, fmt ?? "yyyy-MM-dd") } ?? ""
+        case .docdate: return (c.docDateOverride ?? c.doc?.date).map { date($0, fmt ?? "yyyy-MM-dd") } ?? ""
         case .doctype: return sanitize(c.doc?.docType ?? "")
         case .docnumber: return sanitize(c.doc?.number ?? "")
         case .total: return sanitize(c.doc?.total ?? "")

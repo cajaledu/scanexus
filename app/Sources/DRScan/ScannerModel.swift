@@ -38,6 +38,10 @@ final class ScannerModel: ObservableObject {
     @Published var title: String { didSet { UserDefaults.standard.set(title, forKey: "title") } }
     @Published var location: String { didSet { UserDefaults.standard.set(location, forKey: "location") } }
     @Published var usePhotoDate = false
+    /// Date for the file name of the current document (see DocumentDate.swift); not part of the preset.
+    @Published var documentDateMode: DocumentDateMode = .today
+    @Published var customDocumentDate = Date()
+    @Published var dateRead: DateReadState = .idle
     @Published var photoDate = Date()
 
     // Presets
@@ -181,8 +185,11 @@ final class ScannerModel: ObservableObject {
     static var todayKey: String { Naming.date(Date(), "yyyy-MM-dd") }
 
     var namingContext: NamingContext {
-        NamingContext(date: (scan.kind == .photo && usePhotoDate) ? photoDate : Date(), title: title, location: location,
-                      source: output.source, preset: selectedPreset?.name ?? "")
+        var c = NamingContext(date: namingDate, title: title, location: location,
+                              source: output.source, preset: selectedPreset?.name ?? "")
+        // {docdate} follows the same choice: a date chosen by hand replaces the one read from the page.
+        if documentDateMode == .custom { c.docDateOverride = customDocumentDate }
+        return c
     }
 
     var firstSequence: Int {
@@ -692,6 +699,7 @@ final class ScannerModel: ObservableObject {
                         self.presets[i].location = self.location
                     }
                     self.lastSaved = r.urls
+                    self.resetDocumentDate()
                     self.pages.removeAll()
                     self.flatbedOriginals.removeAll()
                     self.state = prev == .saving ? .ready : (self.session == nil ? .searching : .ready)

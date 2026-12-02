@@ -40,12 +40,16 @@ extension ScannerModel {
               let page = pages.first(where: { $0.id == id })?.page {
             detailsAttempted.insert(page.id)
             let langs = scan.ocrLanguages
-            let d: DocDetails = await Task.detached(priority: .utility) {
+            let (d, hadText): (DocDetails, Bool) = await Task.detached(priority: .utility) {
                 let lines = page.text.isEmpty ? PageProcessor.readText(page.image, languages: langs) : page.text
-                return await DocAnalyzer.analyze(lines: lines)
+                return (await DocAnalyzer.analyze(lines: lines), !lines.isEmpty)
             }.value
             if let i = pages.firstIndex(where: { $0.id == id }), pages[i].page.details == nil {
                 pages[i].page.details = d
+                // The name uses {docdate}: say what was found for the document being named, and never leave it empty.
+                if id == firstDocumentLead, usesDocDate, dateRead == .idle {
+                    reportDate(d, hadText: hadText, switchToDocument: false)
+                }
             }
         }
     }

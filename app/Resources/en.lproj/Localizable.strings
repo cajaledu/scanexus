@@ -68,6 +68,7 @@
 "Changes apply instantly from the original scan — no need to scan again." = "Changes apply instantly from the original scan — no need to scan again.";
 "Change…" = "Change…";
 "Check the corners, then Apply." = "Check the corners, then Apply.";
+"Choose" = "Choose";
 "Choose PDFs or photos. Each PDF page and each image becomes a page, like a scan." = "Choose PDFs or photos. Each PDF page and each image becomes a page, like a scan.";
 "Choose where this preset saves its files. Saved with the preset." = "Choose where this preset saves its files. Saved with the preset.";
 "Choose “All” above to see every page." = "Choose “All” above to see every page.";
@@ -160,6 +161,7 @@
 "Flatbed: %@. Place the page or photos on the glass, then click Scan." = "Flatbed: %@. Place the page or photos on the glass, then click Scan.";
 "Flatbed: after each scan you check the page corners (they snap to the edges; hold ⌘ to place freely). In Photo mode, several photos on the glass are split automatically." = "Flatbed: after each scan you check the page corners (they snap to the edges; hold ⌘ to place freely). In Photo mode, several photos on the glass are split automatically.";
 "Folder" = "Folder";
+"For this document only: “Date” and “Document date” both use it. Back to Today after saving; the preset doesn't change." = "For this document only: “Date” and “Document date” both use it. Back to Today after saving; the preset doesn't change.";
 "Format" = "Format";
 "Format and text recognition…" = "Format and text recognition…";
 "Format, folder and text recognition…" = "Format, folder and text recognition…";
@@ -167,6 +169,9 @@
 "Format, quality, searchable PDF and languages, folder, combining with an existing PDF and opening after saving are in Settings (⌘,)." = "Format, quality, searchable PDF and languages, folder, combining with an existing PDF and opening after saving are in Settings (⌘,).";
 "Found %lld documents — each becomes its own page. Check the outlines, then click Add Pages." = "Found %lld documents — each becomes its own page. Check the outlines, then click Add Pages.";
 "Found %lld photos — each becomes its own page. Right-click one → Adjust Corners… to fine-tune." = "Found %lld photos — each becomes its own page. Right-click one → Adjust Corners… to fine-tune.";
+"Found “%@” → %@" = "Found “%@” → %@";
+"Found “%@”: only month and year, using the 1st. Adjust it with Choose if needed." = "Found “%@”: only month and year, using the 1st. Adjust it with Choose if needed.";
+"From document" = "From document";
 "From the document — read on this Mac with Apple Intelligence" = "From the document — read on this Mac with Apple Intelligence";
 "Front" = "Front";
 "Full Image" = "Full Image";
@@ -239,10 +244,12 @@
 "No blank pages" = "No blank pages";
 "No blocks yet — add some below" = "No blocks yet — add some below";
 "No date" = "No date";
+"No date found in the document. Pick it with Choose." = "No date found in the document. Pick it with Choose.";
 "No edges found: drag the corners, or use Full image." = "No edges found: drag the corners, or use Full image.";
 "No page edges found — drag the corners to the page." = "No page edges found — drag the corners to the page.";
 "No pages yet" = "No pages yet";
 "No sheet was scanned." = "No sheet was scanned.";
+"No text could be read on the page. Pick the date with Choose." = "No text could be read on the page. Pick the date with Choose.";
 "None" = "None";
 "None recognised" = "None recognised";
 "Not calibrated" = "Not calibrated";
@@ -297,9 +304,13 @@
 "Re-cropping…" = "Re-cropping…";
 "Read Again" = "Read Again";
 "Read by Apple Intelligence on this Mac — check before saving." = "Read by Apple Intelligence on this Mac — check before saving.";
+"Read from document" = "Read from document";
 "Read with rules only (Apple Intelligence unavailable)." = "Read with rules only (Apple Intelligence unavailable).";
+"Read: %@" = "Read: %@";
 "Reading the document…" = "Reading the document…";
 "Reading the text of page %lld: part %lld of %lld…" = "Reading the text of page %lld: part %lld of %lld…";
+"Reading…" = "Reading…";
+"Reads the text of the first page (Apple Vision, handwriting included) and looks for its date." = "Reads the text of the first page (Apple Vision, handwriting included) and looks for its date.";
 "Ready." = "Ready.";
 "Ready. Load the pages top edge up." = "Ready. Load the pages top edge up.";
 "Receipts and reports" = "Receipts and reports";
@@ -346,6 +357,7 @@
 "Scan cancelled." = "Scan cancelled.";
 "Scan date (or the photo date when set). Format: {date:yyyy-MM-dd}, {date:dd-MM-yyyy}, {date:yyyyMMdd}." = "Scan date (or the photo date when set). Format: {date:yyyy-MM-dd}, {date:dd-MM-yyyy}, {date:yyyyMMdd}.";
 "Scan everything in the feeder with the active preset (⌘R, or the scanner's Start button)" = "Scan everything in the feeder with the active preset (⌘R, or the scanner's Start button)";
+"Scan or import a page first." = "Scan or import a page first.";
 "Scanexus can't write to the destination folder. Choose another with Change." = "Scanexus can't write to the destination folder. Choose another with Change.";
 "Scanned in %lld s. Finding the edges…" = "Scanned in %lld s. Finding the edges…";
 "Scanner" = "Scanner";
@@ -427,6 +439,7 @@
 "Time of the save, 143205. Format: {time:HH.mm}." = "Time of the save, 143205. Format: {time:HH.mm}.";
 "Title" = "Title";
 "Title – Date" = "Title – Date";
+"Today" = "Today";
 "Top edge into the feeder first" = "Top edge into the feeder first";
 "Top edge up (as you load them)" = "Top edge up (as you load them)";
 "Total" = "Total";

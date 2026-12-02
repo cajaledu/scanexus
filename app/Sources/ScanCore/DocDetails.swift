@@ -13,6 +13,10 @@ public struct DocDetails: Codable, Sendable, Equatable {
     /// Issuer tax ID (RNC / cédula). Used to remember supplier names the user corrects.
     public var taxID = ""
     public var date: Date?
+    /// The text the date was read from (e.g. "29 de noviembre del 2026"), shown to the user.
+    public var dateText: String?
+    /// True when only the month and year were found (the day is set to 1).
+    public var dateIsMonthOnly: Bool?
     public var origin: Origin = .detected
     /// True when the on-device model was used (false: rules only, e.g. Apple Intelligence off).
     public var usedModel = false
@@ -82,7 +86,7 @@ public enum DocAnalyzer {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return d }
         d.taxID = issuerTaxID(text)
         let dates = dateCandidates(text, now: now)
-        d.date = dates.first(where: { $0.score > 0 })?.date
+        if let best = dates.first(where: { $0.score > 0 }) { d.date = best.date; d.dateText = best.text; d.dateIsMonthOnly = best.monthOnly }
 
         if modelAvailable {
             let session = LanguageModelSession(instructions: """
@@ -109,7 +113,7 @@ public enum DocAnalyzer {
                 d.total = cleanAmount(clean(m.total, in: text))
                 // The model only chooses among candidates; a keyword-backed candidate ("Fecha:") wins.
                 if !(dates.first?.keyword ?? false), let pick = dates.first(where: { $0.text == m.date.trimmingCharacters(in: .whitespaces) && $0.score > 0 }) {
-                    d.date = pick.date
+                    d.date = pick.date; d.dateText = pick.text; d.dateIsMonthOnly = pick.monthOnly
                 }
             }
         }
@@ -183,7 +187,11 @@ public enum DocAnalyzer {
         return ""
     }
 
-    public struct DateCandidate: Sendable { public var text: String; public var date: Date; public var score: Int; public var keyword: Bool }
+    public struct DateCandidate: Sendable {
+        public var text: String; public var date: Date; public var score: Int; public var keyword: Bool
+        /// Only month and year were written ("noviembre del 2026", "nov. 2026"); the date is the 1st of the month.
+        public var monthOnly = false
+    }
 
     static let months = ["ene": 1, "feb": 2, "mar": 3, "abr": 4, "may": 5, "jun": 6, "jul": 7, "ago": 8, "sep": 9, "set": 9, "oct": 10, "nov": 11, "dic": 12,
                          "jan": 1, "apr": 4, "aug": 8, "dec": 12,
@@ -209,6 +217,7 @@ public enum DocAnalyzer {
                 make(Int(ns.substring(with: m.range(at: 1)))!, months[ns.substring(with: m.range(at: 2)).lowercased()] ?? 0, Int(ns.substring(with: m.range(at: 3)))!) }),
         ]
         var out: [(DateCandidate, Int)] = []
+        var fullRanges: [NSRange] = []
         for (p, build) in pats {
             let re = try! NSRegularExpression(pattern: p)
             for m in re.matches(in: text, range: NSRange(location: 0, length: ns.length)) {
@@ -226,7 +235,20 @@ public enum DocAnalyzer {
                 if date > now.addingTimeInterval(2 * 86400) { score = min(score, -1) }
                 let shown = ns.substring(with: m.range).replacingOccurrences(of: "\n", with: " ")
                 out.append((DateCandidate(text: shown, date: date, score: score, keyword: keyword), m.range.location))
+                fullRanges.append(m.range)
             }
+        }
+        // Month and year only ("de noviembre del 2026", "nov. 2026"), common on handwritten receipts. Used when no
+        // full date is found; the day is the 1st. Skipped where a full date already covers the text.
+        let monthYear = try! NSRegularExpression(pattern: #"(?i)\b(ene|feb|mar|abr|may|jun|jul|ago|sep|set|oct|nov|dic|jan|apr|aug|dec|nor|nou|dlc|oet|seb)[a-z]*\.?\s*(?:de|del|,)?\s*(\d{4})\b"#)
+        for m in monthYear.matches(in: text, range: NSRange(location: 0, length: ns.length)) {
+            guard !fullRanges.contains(where: { NSIntersectionRange($0, m.range).length > 0 }),
+                  let month = months[ns.substring(with: m.range(at: 1)).lowercased()],
+                  let y = Int(ns.substring(with: m.range(at: 2))), let date = make(1, month, y) else { continue }
+            var score = 1
+            if date > now.addingTimeInterval(2 * 86400) { score = -1 }
+            let shown = ns.substring(with: m.range).replacingOccurrences(of: "\n", with: " ")
+            out.append((DateCandidate(text: shown, date: date, score: score, keyword: false, monthOnly: true), m.range.location + 1_000_000))
         }
         // Best score first; ties keep reading order.
         return out.sorted { $0.0.score != $1.0.score ? $0.0.score > $1.0.score : $0.1 < $1.1 }.map(\.0)

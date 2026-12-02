@@ -1,6 +1,20 @@
 # Spanish translations for Folio. Keys are the English source strings exactly as they appear in the code
 # (interpolations become %@ for text and %lld for integers). Run `python3 l10n/gen.py` after editing.
 ES = {
+# Document date (per document)
+"Today": "Hoy",
+"From document": "Del documento",
+"Choose": "Elegir",
+"Read from document": "Leer del documento",
+"Reading…": "Leyendo…",
+"Read: %@": "Leído: %@",
+"Found “%@” → %@": "Leído «%1$@» → %2$@",
+"Found “%@”: only month and year, using the 1st. Adjust it with Choose if needed.": "Leído «%@»: solo mes y año, se usa el día 1. Ajústalo con Elegir si hace falta.",
+"No date found in the document. Pick it with Choose.": "No se encontró fecha en el documento. Elígela con Elegir.",
+"No text could be read on the page. Pick the date with Choose.": "No se pudo leer texto en la página. Elige la fecha con Elegir.",
+"Reads the text of the first page (Apple Vision, handwriting included) and looks for its date.": "Lee el texto de la primera página (Apple Vision, también manuscrito) y busca su fecha.",
+"Scan or import a page first.": "Primero escanea o importa una página.",
+"For this document only: “Date” and “Document date” both use it. Back to Today after saving; the preset doesn't change.": "Solo para este documento: «Fecha» y «Fecha del documento» la usan. Vuelve a Hoy después de guardar; el preajuste no cambia.",
 "%@ calibrated from the white sheet (front and back sensors).": "%@ calibrado con la hoja blanca (sensores delantero y trasero).",
 "%@ calibrated from the white sheet (front sensor).": "%@ calibrado con la hoja blanca (sensor delantero).",
 "%@ copy": "%@ copia",

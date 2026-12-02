@@ -68,6 +68,7 @@
 "Changes apply instantly from the original scan — no need to scan again." = "Los cambios se aplican al instante sobre el escaneo original; no hace falta volver a escanear.";
 "Change…" = "Cambiar…";
 "Check the corners, then Apply." = "Revisa las esquinas y luego pulsa Aplicar.";
+"Choose" = "Elegir";
 "Choose PDFs or photos. Each PDF page and each image becomes a page, like a scan." = "Elige PDF o fotos. Cada página del PDF y cada imagen se convierte en una página, como un escaneo.";
 "Choose where this preset saves its files. Saved with the preset." = "Elige dónde guarda sus archivos este preajuste. Se guarda con el preajuste.";
 "Choose “All” above to see every page." = "Elige «Todas» arriba para ver todas las páginas.";
@@ -160,6 +161,7 @@
 "Flatbed: %@. Place the page or photos on the glass, then click Scan." = "Cama plana: %@. Coloca la página o las fotos sobre el cristal y haz clic en Escanear.";
 "Flatbed: after each scan you check the page corners (they snap to the edges; hold ⌘ to place freely). In Photo mode, several photos on the glass are split automatically." = "Cama plana: después de cada escaneo revisas las esquinas de la página (se ajustan a los bordes; mantén ⌘ para colocarlas libremente). En modo Foto, varias fotos sobre el cristal se separan automáticamente.";
 "Folder" = "Carpeta";
+"For this document only: “Date” and “Document date” both use it. Back to Today after saving; the preset doesn't change." = "Solo para este documento: «Fecha» y «Fecha del documento» la usan. Vuelve a Hoy después de guardar; el preajuste no cambia.";
 "Format" = "Formato";
 "Format and text recognition…" = "Formato y reconocimiento de texto…";
 "Format, folder and text recognition…" = "Formato, carpeta y reconocimiento de texto…";
@@ -167,6 +169,9 @@
 "Format, quality, searchable PDF and languages, folder, combining with an existing PDF and opening after saving are in Settings (⌘,)." = "Formato, calidad, PDF con texto e idiomas, carpeta, combinar con un PDF existente y abrir al guardar están en Ajustes (⌘,).";
 "Found %lld documents — each becomes its own page. Check the outlines, then click Add Pages." = "Se encontraron %lld documentos; cada uno será su propia página. Revisa los contornos y haz clic en Añadir páginas.";
 "Found %lld photos — each becomes its own page. Right-click one → Adjust Corners… to fine-tune." = "Se encontraron %lld fotos; cada una será su propia página. Clic derecho en una → Ajustar esquinas… para afinar.";
+"Found “%@” → %@" = "Leído «%1$@» → %2$@";
+"Found “%@”: only month and year, using the 1st. Adjust it with Choose if needed." = "Leído «%@»: solo mes y año, se usa el día 1. Ajústalo con Elegir si hace falta.";
+"From document" = "Del documento";
 "From the document — read on this Mac with Apple Intelligence" = "Del documento — leído en esta Mac con Apple Intelligence";
 "Front" = "Anverso";
 "Full Image" = "Imagen completa";
@@ -239,10 +244,12 @@
 "No blank pages" = "No hay páginas vacías";
 "No blocks yet — add some below" = "Aún no hay bloques; añade algunos abajo";
 "No date" = "Sin fecha";
+"No date found in the document. Pick it with Choose." = "No se encontró fecha en el documento. Elígela con Elegir.";
 "No edges found: drag the corners, or use Full image." = "No se encontraron bordes: arrastra las esquinas o usa Imagen completa.";
 "No page edges found — drag the corners to the page." = "No se encontraron los bordes de la página; arrastra las esquinas hasta la página.";
 "No pages yet" = "Aún no hay páginas";
 "No sheet was scanned." = "No se escaneó ninguna hoja.";
+"No text could be read on the page. Pick the date with Choose." = "No se pudo leer texto en la página. Elige la fecha con Elegir.";
 "None" = "Ninguno";
 "None recognised" = "No se reconoció texto";
 "Not calibrated" = "Sin calibrar";
@@ -297,9 +304,13 @@
 "Re-cropping…" = "Recortando de nuevo…";
 "Read Again" = "Leer de nuevo";
 "Read by Apple Intelligence on this Mac — check before saving." = "Leído por Apple Intelligence en esta Mac — revísalo antes de guardar.";
+"Read from document" = "Leer del documento";
 "Read with rules only (Apple Intelligence unavailable)." = "Leído solo con reglas (Apple Intelligence no disponible).";
+"Read: %@" = "Leído: %@";
 "Reading the document…" = "Leyendo el documento…";
 "Reading the text of page %lld: part %lld of %lld…" = "Leyendo el texto de la página %lld: parte %lld de %lld…";
+"Reading…" = "Leyendo…";
+"Reads the text of the first page (Apple Vision, handwriting included) and looks for its date." = "Lee el texto de la primera página (Apple Vision, también manuscrito) y busca su fecha.";
 "Ready." = "Listo.";
 "Ready. Load the pages top edge up." = "Listo. Carga las páginas con el borde superior hacia arriba.";
 "Receipts and reports" = "Recibos y reportes";
@@ -346,6 +357,7 @@
 "Scan cancelled." = "Escaneo cancelado.";
 "Scan date (or the photo date when set). Format: {date:yyyy-MM-dd}, {date:dd-MM-yyyy}, {date:yyyyMMdd}." = "Fecha del escaneo (o la fecha de la foto, si la pusiste). Formato: {date:yyyy-MM-dd}, {date:dd-MM-yyyy}, {date:yyyyMMdd}.";
 "Scan everything in the feeder with the active preset (⌘R, or the scanner's Start button)" = "Escanear todo lo que hay en el alimentador con el preajuste activo (⌘R, o el botón Start del escáner)";
+"Scan or import a page first." = "Primero escanea o importa una página.";
 "Scanexus can't write to the destination folder. Choose another with Change." = "Scanexus no puede escribir en la carpeta de destino. Elige otra con Cambiar.";
 "Scanned in %lld s. Finding the edges…" = "Escaneado en %lld s. Buscando los bordes…";
 "Scanner" = "Escáner";
@@ -427,6 +439,7 @@
 "Time of the save, 143205. Format: {time:HH.mm}." = "Hora del guardado, 143205. Formato: {time:HH.mm}.";
 "Title" = "Título";
 "Title – Date" = "Título – Fecha";
+"Today" = "Hoy";
 "Top edge into the feeder first" = "Borde superior primero hacia el alimentador";
 "Top edge up (as you load them)" = "Borde superior hacia arriba (como las cargas)";
 "Total" = "Total";

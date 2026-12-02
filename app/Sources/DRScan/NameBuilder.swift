@@ -83,6 +83,17 @@ struct NameBuilderSheet: View {
                 }
             }
 
+            if model.scan.kind == .document {
+                Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12) {
+                    GridRow {
+                        Text("Date").foregroundStyle(.secondary)
+                        DocumentDateControl()
+                    }
+                }
+                Text("For this document only: “Date” and “Document date” both use it. Back to Today after saving; the preset doesn't change.")
+                    .scaledFont(.caption).foregroundStyle(.secondary)
+            }
+
             GroupBox {
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(Array(model.previewNames.prefix(4).enumerated()), id: \.offset) { _, n in

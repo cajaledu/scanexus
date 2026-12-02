@@ -253,6 +253,7 @@
 "None" = "None";
 "None recognised" = "None recognised";
 "Not calibrated" = "Not calibrated";
+"Not imported (not a PDF or image): %@" = "Not imported (not a PDF or image): %@";
 "Nothing to paste. Copy a PDF, a photo, a screenshot or files in Finder first." = "Nothing to paste. Copy a PDF, a photo, a screenshot or files in Finder first.";
 "Number" = "Number";
 "Number of pages in the file." = "Number of pages in the file.";

@@ -17,6 +17,10 @@ struct DRScanApp: App {
                 .frame(minWidth: 860, minHeight: 540)
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in model.shutdown() }
         }
+        // Files opened from the Dock/Finder go to AppDelegate.application(_:open:). The window that is already open
+        // takes the event (see ContentView), so SwiftUI does not open a new window (a tab) for every file; on a cold
+        // launch it opens the usual one.
+        .handlesExternalEvents(matching: ["*"])
         .commands {
             // Edit menu: ⌘V pastes text into the field being typed in, otherwise adds the clipboard (files, PDF,
             // images) as pages. Cut/Copy/Select All keep their normal behaviour.
@@ -88,6 +92,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate(ignoringOtherApps: true)
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+
+    /// Files dropped on the Dock or Finder icon, or opened with "Open With": same import as a drop on the window.
+    /// On a cold launch they wait in OpenQueue until the window is up.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        NSApp.activate(ignoringOtherApps: true)
+        NSApp.windows.first { $0.isVisible && $0.canBecomeMain }?.makeKeyAndOrderFront(nil)
+        OpenQueue.shared.open(urls.sorted { $0.lastPathComponent < $1.lastPathComponent })
+    }
 }
 
 struct ContentView: View {
@@ -160,8 +172,10 @@ struct ContentView: View {
                     .padding(8).allowsHitTesting(false)
             }
         }
+        .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
         .onReceive(NotificationCenter.default.publisher(for: .editName)) { _ in editingName = true }
         .onAppear {
+            OpenQueue.shared.attach { [weak model] urls in model?.importImages(urls) }
             if let dir = ProcessInfo.processInfo.environment["DRSCAN_REPLAY"],
                let files = try? FileManager.default.contentsOfDirectory(at: URL(fileURLWithPath: dir), includingPropertiesForKeys: nil) {
                 model.replay(files.filter { $0.lastPathComponent.hasPrefix("raw-") && $0.pathExtension == "png" }

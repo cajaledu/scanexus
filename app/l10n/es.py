@@ -1,6 +1,7 @@
 # Spanish translations for Folio. Keys are the English source strings exactly as they appear in the code
 # (interpolations become %@ for text and %lld for integers). Run `python3 l10n/gen.py` after editing.
 ES = {
+"Not imported (not a PDF or image): %@": "No se importó (no es PDF ni imagen): %@",
 # Document date (per document)
 "Today": "Hoy",
 "From document": "Del documento",

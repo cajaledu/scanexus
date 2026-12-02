@@ -56,6 +56,18 @@ cat > "$APP/Contents/Info.plist" <<PL
 <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSPrincipalClass</key><string>NSApplication</string>
+<key>CFBundleDocumentTypes</key><array>
+  <dict>
+    <key>CFBundleTypeName</key><string>PDF or image to import as pages</string>
+    <key>CFBundleTypeRole</key><string>Viewer</string>
+    <key>LSHandlerRank</key><string>Alternate</string>
+    <key>LSItemContentTypes</key><array>
+      <string>com.adobe.pdf</string><string>public.image</string><string>public.jpeg</string><string>public.png</string>
+      <string>public.heic</string><string>public.heif</string><string>public.tiff</string><string>org.webmproject.webp</string>
+      <string>com.compuserve.gif</string><string>com.microsoft.bmp</string><string>public.camera-raw-image</string>
+    </array>
+  </dict>
+</array>
 <key>FolioDonationURL</key><string>${FOLIO_DONATION_URL:-}</string>
 <key>FolioEdition</key><string>${FOLIO_EDITION:-}</string>
 </dict></plist>

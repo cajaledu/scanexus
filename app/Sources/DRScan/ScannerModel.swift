@@ -459,6 +459,10 @@ final class ScannerModel: ObservableObject {
             if !urls.isEmpty { errorMessage = String(localized: "\(Brand.name) can import PDFs and images (JPEG, PNG, HEIC, TIFF, WEBP…).") }
             return
         }
+        let skipped = urls.filter { !Importer.canImport($0) }
+        if !skipped.isEmpty {
+            errorMessage = String(localized: "Not imported (not a PDF or image): \(skipped.map(\.lastPathComponent).joined(separator: ", "))")
+        }
         let settings = scan
         let detect = importDetectEdges
         message = String(localized: "Importing \(files.count) files…")

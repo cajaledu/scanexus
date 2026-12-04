@@ -529,6 +529,9 @@ ES = {
 "On: when you save, new pages are added to the end of the PDF that already has this name. Off: a new copy is saved with a number, e.g. “name (2).pdf”. Saved with the preset.": "Activado: al guardar, las páginas nuevas se añaden al final del PDF que ya tiene ese nombre. Desactivado: se guarda una copia nueva con número, p. ej. «nombre (2).pdf». Se guarda con el preajuste.",
 "Format, quality, searchable PDF and languages, and opening after saving are in Settings (⌘,).": "El formato, la calidad, el PDF con texto buscable, los idiomas y abrir después de guardar están en Ajustes (⌘,).",
 "Each preset has its own destination, subfolders and “Combine with an existing PDF”: change them in the main window, under Destination.": "Cada preajuste tiene su propio destino, subcarpetas y «Combinar con un PDF existente»: cámbialos en la ventana principal, en Destino.",
+"Doc. date": "Fecha doc.",
+"Doc. number": "N.º doc.",
+"Doc. type": "Tipo doc.",
 }
 
 # Plural keys (go to Localizable.stringsdict): key -> (en one, en other, es one, es other). Each uses a single %lld.

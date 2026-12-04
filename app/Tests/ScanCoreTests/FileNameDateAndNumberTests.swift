@@ -142,8 +142,15 @@ final class DateBlockSpecTests: XCTestCase {
         var c = NamingContext(date: d(2026, 12, 4), title: "PASTELITOS")
         c.placeholders = true; c.dateFollowsDocument = true
         let t = NamingTemplate(segments: ["{docdate:yyyy.MM.dd}", "{title}", "{docnumber:NCF}"], separator: " – ")
-        XCTAssertEqual(t.render(c), "‹Document date› – PASTELITOS – ‹Document number›")
-        XCTAssertEqual(NamingTemplate(segments: ["{year}.{month}"]).render(c), "‹Document date›.‹Document date›")
+        XCTAssertEqual(t.render(c), "‹Doc. date (yyyy.MM.dd)› – PASTELITOS – ‹Doc. number (NCF)›")
+        XCTAssertEqual(NamingTemplate(segments: ["{year}.{month}"]).render(c), "‹Doc. date (yyyy)›.‹Doc. date (MM)›")
+        XCTAssertEqual(NamingTemplate.renderPath("{docdate:MM}/{docdate:dd}", c), "‹Doc. date (MM)›/‹Doc. date (dd)›")
+        XCTAssertEqual(NamingTemplate(segments: ["{docdate}", "{docnumber}", "{doctype}"]).render(c), "‹Doc. date (yyyy-MM-dd)› – ‹Doc. number› – ‹Doc. type›")
+        // With a scanned document the real values show, not markers.
+        var d = DocDetails(); d.date = Calendar(identifier: .gregorian).date(from: DateComponents(year: 2026, month: 11, day: 30, hour: 12)); d.number = "E31"
+        var real = c; real.doc = d; real.date = d.date!
+        XCTAssertEqual(NamingTemplate.renderPath("{docdate:MM}/{docdate:dd}", real), "11/30")
+        XCTAssertEqual(NamingTemplate(segments: ["{docnumber:NCF}"]).render(real), "E31")
         c.dateFollowsDocument = false
         XCTAssertEqual(NamingTemplate(segments: ["{year}"]).render(c), "2026")   // Today: a real date, no marker
         c.placeholders = false

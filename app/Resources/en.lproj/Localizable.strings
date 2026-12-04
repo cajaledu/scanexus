@@ -128,6 +128,9 @@
 "Detect Document Edges in Imported Photos" = "Detect Document Edges in Imported Photos";
 "Discard" = "Discard";
 "Discard this batch" = "Discard this batch";
+"Doc. date" = "Doc. date";
+"Doc. number" = "Doc. number";
+"Doc. type" = "Doc. type";
 "Document" = "Document";
 "Document date" = "Document date";
 "Document details" = "Document details";

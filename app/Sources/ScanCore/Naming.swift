@@ -83,6 +83,15 @@ public enum NamingToken: String, CaseIterable, Sendable {
         case .total: String(localized: "Total", bundle: .main); case .customer: String(localized: "Customer", bundle: .main)
         }
     }
+    /// Short name for ‹…› markers in previews.
+    public var placeholderTitle: String {
+        switch self {
+        case .docdate: String(localized: "Doc. date", bundle: .main)
+        case .docnumber: String(localized: "Doc. number", bundle: .main)
+        case .doctype: String(localized: "Doc. type", bundle: .main)
+        default: title
+        }
+    }
     public var help: String {
         switch self {
         case .date: String(localized: "The date chosen in Date (Today, From document or Choose; the photo date for photos). Format: {date:yyyy-MM-dd}, {date:dd-MM-yyyy}, {date:yyyyMMdd}.", bundle: .main)
@@ -234,10 +243,17 @@ public enum Naming {
     static func resolve(_ name: String, _ fmt: String?, _ c: NamingContext, digits: Int) -> String {
         if c.placeholders, let t = NamingToken(rawValue: name) {
             let noDocDate = c.docDateOverride == nil && c.doc?.date == nil
-            if t == .docdate, noDocDate { return "‹\(t.title)›" }
-            if c.dateFollowsDocument, noDocDate, [.date, .year, .month, .day].contains(t) { return "‹\(NamingToken.docdate.title)›" }
+            /// ‹Doc. date (MM)›: what will fill in, and in which format, abbreviated like the editor's blocks.
+            func marker(_ t: NamingToken, _ f: String?) -> String {
+                "‹\(t.placeholderTitle)" + (f.flatMap { $0.isEmpty ? nil : " (\($0))" } ?? "") + "›"
+            }
+            if t == .docdate, noDocDate { return marker(t, fmt ?? "yyyy-MM-dd") }
+            if c.dateFollowsDocument, noDocDate, [.date, .year, .month, .day].contains(t) {
+                let def = switch t { case .year: "yyyy"; case .month: "MM"; case .day: "dd"; default: "yyyy-MM-dd" }
+                return marker(.docdate, fmt ?? def)
+            }
             let v = value(name, fmt, c, digits: digits)
-            return v.isEmpty && t.isDocumentDetail ? "‹\(t.title)›" : v
+            return v.isEmpty && t.isDocumentDetail ? marker(t, t == .docnumber ? fmt : nil) : v
         }
         return value(name, fmt, c, digits: digits)
     }

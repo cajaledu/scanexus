@@ -23,10 +23,12 @@
 "Add %lld Pages" = "Add %lld Pages";
 "Add Document" = "Add Document";
 "Add a block" = "Add a block";
+"Add a block — click or drag it into the name" = "Add a block — click or drag it into the name";
 "Added page %lld. Scan again for more, or Save." = "Added page %lld. Scan again for more, or Save.";
 "Added to the existing PDF with the same name." = "Added to the existing PDF with the same name.";
 "Adjust Corners" = "Adjust Corners";
 "Adjust Edges…" = "Adjust Edges…";
+"Advanced: type the text" = "Advanced: type the text";
 "After saving" = "After saving";
 "All" = "All";
 "Always the day of the scan, whatever Date says. Format: {scandate:yyyy-MM-dd}." = "Always the day of the scan, whatever Date says. Format: {scandate:yyyy-MM-dd}.";
@@ -110,11 +112,13 @@
 "Dash ( – )" = "Dash ( – )";
 "Date" = "Date";
 "Date + time" = "Date + time";
+"Date follows the Date choice (Today, From document, Choose); Document date is the one printed on the page; Scan date is always the scan day." = "Date follows the Date choice (Today, From document, Choose); Document date is the one printed on the page; Scan date is always the scan day.";
 "Date – Title" = "Date – Title";
 "Date_Title_Number" = "Date_Title_Number";
 "Dates and RNC are still read without it; other details stay empty until you type them." = "Dates and RNC are still read without it; other details stay empty until you type them.";
 "Day" = "Day";
 "Day of the chosen Date, 17." = "Day of the chosen Date, 17.";
+"Day, month, year" = "Day, month, year";
 "Delete Preset" = "Delete Preset";
 "Detect Document Edges in Imported Photos" = "Detect Document Edges in Imported Photos";
 "Discard" = "Discard";
@@ -129,6 +133,7 @@
 "Double-click to use this preset and scan" = "Double-click to use this preset and scan";
 "Double-feed detection" = "Double-feed detection";
 "Double-sided" = "Double-sided";
+"Drag a block from the name onto this area to remove it." = "Drag a block from the name onto this area to remove it.";
 "Drag the new outline's corners onto the document" = "Drag the new outline's corners onto the document";
 "Drag to move this corner. Hold ⌘ to turn snapping off. Arrow keys nudge (Shift: 10 px)." = "Drag to move this corner. Hold ⌘ to turn snapping off. Arrow keys nudge (Shift: 10 px).";
 "Drop PDFs or photos to add them as pages" = "Drop PDFs or photos to add them as pages";
@@ -144,6 +149,7 @@
 "Enhance" = "Enhance";
 "Event" = "Event";
 "Every save starts at 1." = "Every save starts at 1.";
+"Example: nothing is scanned yet. ‹…› marks what will be read from the page; scan or import a document to see the real name." = "Example: nothing is scanned yet. ‹…› marks what will be read from the page; scan or import a document to see the real name.";
 "Exclude" = "Exclude";
 "Exclude All Blank Pages" = "Exclude All Blank Pages";
 "Excluded" = "Excluded";
@@ -226,15 +232,19 @@
 "Mix text and blocks, e.g. Invoice {date:dd-MM-yyyy}. Date formats: yyyy-MM-dd, dd-MM-yyyy, yyyyMMdd, MMMM (month name)." = "Mix text and blocks, e.g. Invoice {date:dd-MM-yyyy}. Date formats: yyyy-MM-dd, dd-MM-yyyy, yyyyMMdd, MMMM (month name).";
 "Month" = "Month";
 "Month of the chosen Date, 11. {month:MMMM} gives the name (noviembre)." = "Month of the chosen Date, 11. {month:MMMM} gives the name (noviembre).";
+"Month, day, year" = "Month, day, year";
 "More" = "More";
 "Move Down" = "Move Down";
 "Move Left" = "Move Left";
 "Move Page" = "Move Page";
 "Move Right" = "Move Right";
 "Move Up" = "Move Up";
+"Move the block left" = "Move the block left";
+"Move the block right" = "Move the block right";
 "Move the corners of the crop on the original scan" = "Move the corners of the crop on the original scan";
 "Move to End" = "Move to End";
 "Move to Start" = "Move to Start";
+"Name" = "Name";
 "Native document and photo scanning for Mac" = "Native document and photo scanning for Mac";
 "Natural" = "Natural";
 "Network scanner (searching…)" = "Network scanner (searching…)";
@@ -267,6 +277,7 @@
 "Only blank pages in this batch" = "Only blank pages in this batch";
 "Open after saving" = "Open after saving";
 "Opens the maintainer's GitHub Sponsors page in your browser. %@ never handles payments." = "Opens the maintainer's GitHub Sponsors page in your browser. %@ never handles payments.";
+"Order" = "Order";
 "Order: left to right, row by row · drag to reorder · Space = big view" = "Order: left to right, row by row · drag to reorder · Space = big view";
 "Out of memory while scanning." = "Out of memory while scanning.";
 "Outline every detected document" = "Outline every detected document";
@@ -296,6 +307,7 @@
 "Preset: %@" = "Preset: %@";
 "Preset: %@ (modified)" = "Preset: %@ (modified)";
 "Presets" = "Presets";
+"Preview" = "Preview";
 "Previous" = "Previous";
 "Product, design and layout" = "Product, design and layout";
 "Public edition" = "Public edition";
@@ -381,6 +393,7 @@
 "Separator" = "Separator";
 "Set date" = "Set date";
 "Sharpen" = "Sharpen";
+"Short" = "Short";
 "Show" = "Show";
 "Show all presets" = "Show all presets";
 "Show by default" = "Show by default";
@@ -471,6 +484,7 @@
 "With content" = "With content";
 "Year" = "Year";
 "Year of the chosen Date, 2026." = "Year of the chosen Date, 2026.";
+"Year, month, day" = "Year, month, day";
 "You can also drop PDFs and photos here (or File → Import, ⌘I)." = "You can also drop PDFs and photos here (or File → Import, ⌘I).";
 "Zoom In" = "Zoom In";
 "Zoom In " = "Zoom In ";

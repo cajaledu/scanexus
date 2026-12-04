@@ -31,7 +31,7 @@ struct NameBuilderSheet: View {
             }
 
             GroupBox {
-                TemplateEditor(template: $model.output.naming)
+                TemplateEditor(template: $model.output.naming, sampleDate: model.namingDate)
                     .padding(6)
                     .frame(maxWidth: .infinity, alignment: .leading)
             } label: { Text("Blocks — click one to edit it, mix text and blocks freely") }
@@ -95,6 +95,7 @@ struct NameBuilderSheet: View {
             }
 
             GroupBox {
+              VStack(alignment: .leading, spacing: 4) {
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(Array(model.previewNames.prefix(4).enumerated()), id: \.offset) { _, n in
                         Text(n).scaledFont(.body, design: .monospaced).textSelection(.enabled).lineLimit(2)
@@ -102,6 +103,11 @@ struct NameBuilderSheet: View {
                     if model.previewNames.count > 4 { Text("… \(model.previewNames.count) files").foregroundStyle(.secondary) }
                     Text("in \(model.destinationPath)").scaledFont(.caption).foregroundStyle(.secondary)
                 }.frame(maxWidth: .infinity, alignment: .leading).padding(4)
+                if model.includedPages.isEmpty {
+                    Text("Example: nothing is scanned yet. ‹…› marks what will be read from the page; scan or import a document to see the real name.")
+                        .scaledFont(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4)
+                }
+              }
             } label: { Label("Next save", systemImage: "eye") }
         }
         .padding(22)
@@ -110,11 +116,30 @@ struct NameBuilderSheet: View {
     }
 }
 
+/// What a block drag carries: an existing block (by position) or a new block from the palette.
+struct BlockDrag: Codable, Transferable {
+    var from: Int?
+    var add: String?
+    static var transferRepresentation: some TransferRepresentation {
+        DataRepresentation(contentType: .data) { try JSONEncoder().encode($0) } importing: { try JSONDecoder().decode(BlockDrag.self, from: $0) }
+    }
+}
+
+private struct ChipFrames: PreferenceKey {
+    static var defaultValue: [Int: CGRect] = [:]
+    static func reduce(value: inout [Int: CGRect], nextValue: () -> [Int: CGRect]) { value.merge(nextValue()) { $1 } }
+}
+
 /// Edits a template as a row of segment chips plus a palette of blocks.
+/// Drag a chip to reorder it, drag a palette block into the row to add it, drag a chip onto the palette to remove it.
 struct TemplateEditor: View {
     @Binding var template: NamingTemplate
+    var sampleDate: Date = Date()
     @State private var editing: Int?
     @State private var draft = ""
+    @State private var frames: [Int: CGRect] = [:]
+    /// Where the popover points. Fixed when it opens, so the arrows can move the block without the popover following it.
+    @State private var anchor = CGRect(x: 0, y: 0, width: 1, height: 1)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -124,81 +149,122 @@ struct TemplateEditor: View {
                         Text(template.separator.trimmingCharacters(in: .whitespaces).isEmpty ? "␣" : template.separator.trimmingCharacters(in: .whitespaces))
                             .scaledFont(.callout, design: .monospaced).foregroundStyle(.tertiary)
                     }
-                    SegmentChip(segment: segment, selected: editing == index)
-                        .onTapGesture { editing = index; draft = segment }
-                        .popover(isPresented: Binding(get: { editing == index }, set: { if !$0 { commit() } }), arrowEdge: .bottom) {
-                            SegmentPopover(draft: $draft, canMoveLeft: index > 0, canMoveRight: index < template.segments.count - 1,
-                                           onMove: { move(index, by: $0) }, onDelete: { delete(index) }, onDone: commit)
+                    SegmentChip(segment: editing == index ? draft : segment, selected: editing == index)
+                        .background(GeometryReader { g in Color.clear.preference(key: ChipFrames.self, value: [index: g.frame(in: .named("chips"))]) })
+                        .onTapGesture { open(index) }
+                        .draggable(BlockDrag(from: index))
+                        .dropDestination(for: BlockDrag.self) { items, loc in
+                            let w = frames[index]?.width ?? 0
+                            return drop(items.first, before: loc.x > w / 2 ? index + 1 : index)
                         }
                         .contextMenu {
-                            Button("Edit") { editing = index; draft = segment }
+                            Button("Edit") { open(index) }
                             Button("Move Left") { move(index, by: -1) }.disabled(index == 0)
                             Button("Move Right") { move(index, by: 1) }.disabled(index == template.segments.count - 1)
                             Divider()
                             Button("Remove", role: .destructive) { delete(index) }
                         }
                 }
+                Color.clear.frame(width: 36, height: 26)   // drop here to put a block last
+                    .dropDestination(for: BlockDrag.self) { items, _ in drop(items.first, before: template.segments.count) }
                 if template.segments.isEmpty { Text("No blocks yet — add some below").foregroundStyle(.secondary) }
             }
+            .coordinateSpace(name: "chips")
+            .onPreferenceChange(ChipFrames.self) { frames = $0 }
             .animation(.spring(duration: 0.3), value: template.segments)
-
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Add a block").scaledFont(.caption).foregroundStyle(.secondary)
-                FlowLayout(spacing: 6) {
-                    ForEach(NamingToken.palette, id: \.self) { token in
-                        Button { withAnimation(.spring(duration: 0.3)) { template.segments.append(token.placeholder) } } label: {
-                            Label(token.title, systemImage: token.systemImage).labelStyle(.titleAndIcon).scaledFont(.callout).lineLimit(1)
-                        }
-                        .buttonStyle(.bordered).controlSize(.small).fixedSize()
-                        .help(token.help)
-                    }
-                    Button {
-                        template.segments.append("text"); editing = template.segments.count - 1; draft = "text"
-                    } label: {
-                        Label("Text", systemImage: "character.cursor.ibeam").labelStyle(.titleAndIcon).scaledFont(.callout).lineLimit(1)
-                    }
-                    .buttonStyle(.bordered).controlSize(.small).fixedSize()
-                    .help("Fixed text, like a prefix or a client name")
+            .popover(isPresented: Binding(get: { editing != nil }, set: { if !$0 { commit() } }),
+                     attachmentAnchor: .rect(.rect(anchor)), arrowEdge: .bottom) {
+                if let i = editing {
+                    SegmentPopover(draft: $draft, sampleDate: sampleDate,
+                                   canMoveLeft: i > 0, canMoveRight: i < template.segments.count - 1,
+                                   onMove: { move(i, by: $0) }, onDelete: { delete(i) }, onDone: commit)
                 }
             }
+            .onChange(of: draft) { _, v in
+                // Edits show in the row and in "Next save" as you make them.
+                if let i = editing, template.segments.indices.contains(i), !v.trimmingCharacters(in: .whitespaces).isEmpty { template.segments[i] = v }
+            }
 
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 4) {
-                    Image(systemName: "apple.intelligence")
-                    Text("From the document — read on this Mac with Apple Intelligence")
-                }.scaledFont(.caption).foregroundStyle(.secondary)
-                FlowLayout(spacing: 6) {
-                    ForEach(NamingToken.documentTokens, id: \.self) { token in
-                        Button { withAnimation(.spring(duration: 0.3)) { template.segments.append(token.placeholder) } } label: {
-                            Label(token.title, systemImage: token.systemImage).labelStyle(.titleAndIcon).scaledFont(.callout).lineLimit(1)
+            VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Add a block — click or drag it into the name").scaledFont(.caption).foregroundStyle(.secondary)
+                    FlowLayout(spacing: 6) {
+                        ForEach(NamingToken.palette, id: \.self) { token in paletteButton(token) }
+                        Button {
+                            template.segments.append("text"); open(template.segments.count - 1)
+                        } label: {
+                            Label("Text", systemImage: "character.cursor.ibeam").labelStyle(.titleAndIcon).scaledFont(.callout).lineLimit(1)
                         }
                         .buttonStyle(.bordered).controlSize(.small).fixedSize()
-                        .help(token.help)
+                        .draggable(BlockDrag(add: "text"))
+                        .help("Fixed text, like a prefix or a client name")
                     }
                 }
-                if let why = DocAnalyzer.unavailableReason {
-                    Text(why + " " + String(localized: "Dates and RNC are still read without it; other details stay empty until you type them."))
-                        .scaledFont(.caption2).foregroundStyle(.orange)
+
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "apple.intelligence")
+                        Text("From the document — read on this Mac with Apple Intelligence")
+                    }.scaledFont(.caption).foregroundStyle(.secondary)
+                    FlowLayout(spacing: 6) {
+                        ForEach(NamingToken.documentTokens, id: \.self) { token in paletteButton(token) }
+                    }
+                    if let why = DocAnalyzer.unavailableReason {
+                        Text(why + " " + String(localized: "Dates and RNC are still read without it; other details stay empty until you type them."))
+                            .scaledFont(.caption2).foregroundStyle(.orange)
+                    }
                 }
+                if !template.segments.isEmpty {
+                    Text("Drag a block from the name onto this area to remove it.").scaledFont(.caption2).foregroundStyle(.tertiary)
+                }
+            }
+            .contentShape(.rect)
+            .dropDestination(for: BlockDrag.self) { items, _ in
+                guard let from = items.first?.from, template.segments.indices.contains(from) else { return false }
+                delete(from); return true
             }
         }
     }
 
+    func paletteButton(_ token: NamingToken) -> some View {
+        Button { withAnimation(.spring(duration: 0.3)) { template.insertSegment(token.placeholder) } } label: {
+            Label(token.title, systemImage: token.systemImage).labelStyle(.titleAndIcon).scaledFont(.callout).lineLimit(1)
+        }
+        .buttonStyle(.bordered).controlSize(.small).fixedSize()
+        .draggable(BlockDrag(add: token.placeholder))
+        .help(token.help)
+    }
+
+    func open(_ index: Int) {
+        guard template.segments.indices.contains(index) else { return }
+        if let f = frames[index] { anchor = f }
+        draft = template.segments[index]; editing = index
+    }
     func commit() {
         guard let i = editing, template.segments.indices.contains(i) else { editing = nil; return }
         let v = draft.trimmingCharacters(in: .whitespaces)
         if v.isEmpty { template.segments.remove(at: i) } else { template.segments[i] = v }
         editing = nil
     }
+    /// Arrow buttons: the block moves, the popover stays open where it is and follows the block's new position.
     func move(_ i: Int, by d: Int) {
         let j = i + d
         guard template.segments.indices.contains(i), template.segments.indices.contains(j) else { return }
-        if editing == i { template.segments[i] = draft }
-        template.segments.swapAt(i, j); editing = nil
+        withAnimation(.spring(duration: 0.3)) { template.segments.swapAt(i, j) }
+        if editing == i { editing = j }
     }
     func delete(_ i: Int) {
         guard template.segments.indices.contains(i) else { return }
         editing = nil; template.segments.remove(at: i)
+    }
+    func drop(_ item: BlockDrag?, before: Int) -> Bool {
+        guard let item else { return false }
+        editing = nil
+        withAnimation(.spring(duration: 0.3)) {
+            if let from = item.from { template.moveSegment(from: from, before: before) }
+            else if let add = item.add { template.insertSegment(add, at: before) }
+        }
+        return true
     }
 }
 
@@ -241,44 +307,140 @@ struct SegmentChip: View {
 
 struct SegmentPopover: View {
     @Binding var draft: String
+    var sampleDate: Date = Date()
     var canMoveLeft: Bool, canMoveRight: Bool
     var onMove: (Int) -> Void, onDelete: () -> Void, onDone: () -> Void
+    @State private var showCode = false
+
+    var isDate: Bool { DateBlockSpec(segment: draft) != nil }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Block").scaledFont(.headline)
-            TextField("Block", text: $draft).textFieldStyle(.roundedBorder).scaledFont(.body, design: .monospaced).frame(width: 320).onSubmit(onDone)
-            Text("Mix text and blocks, e.g. Invoice {date:dd-MM-yyyy}. Date formats: yyyy-MM-dd, dd-MM-yyyy, yyyyMMdd, MMMM (month name).")
-                .scaledFont(.caption).foregroundStyle(.secondary).frame(width: 320, alignment: .leading)
-            if NamingTemplate.docNumberLabel(in: draft) != nil || draft.contains("{docnumber") {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Field name on the invoice").scaledFont(.caption, weight: .medium)
-                    TextField("e.g. NCF, e-NCF, No. Factura, Conduce", text: Binding(
-                        get: { NamingTemplate.docNumberLabel(in: draft) ?? "" },
-                        set: { draft = NamingTemplate.settingDocNumberLabel($0, in: draft) }))
-                        .textFieldStyle(.roundedBorder).frame(width: 320)
-                    FlowLayout(spacing: 4) {
-                        ForEach(["NCF", "e-NCF", "No. Factura", "Factura No.", "Conduce"], id: \.self) { l in
-                            Button(l) { draft = NamingTemplate.settingDocNumberLabel(l, in: draft) }.controlSize(.small)
-                        }
-                        Button("Automatic") { draft = NamingTemplate.settingDocNumberLabel("", in: draft) }.controlSize(.small)
-                    }.frame(width: 320, alignment: .leading)
-                    Text("Looks for this name in the recognized text and takes the value next to it. If it isn't found, the number read automatically is used.")
-                        .scaledFont(.caption).foregroundStyle(.secondary).frame(width: 320, alignment: .leading)
-                }
+            if isDate {
+                DateBlockControls(draft: $draft, sample: sampleDate).frame(width: 320, alignment: .leading)
+                DisclosureGroup("Advanced: type the text", isExpanded: $showCode) { codeField }.frame(width: 320)
+            } else {
+                codeField
             }
-            FlowLayout(spacing: 4) {
-                ForEach(NamingToken.palette, id: \.self) { t in Button(t.title) { draft += t.placeholder }.controlSize(.small) }
-                Button("dd-MM-yyyy") { draft += "{date:dd-MM-yyyy}" }.controlSize(.small)
-                Button("yyyyMMdd") { draft += "{date:yyyyMMdd}" }.controlSize(.small)
-            }.frame(width: 320)
+            if draft.contains("{docnumber") { docNumberField }
+            if !isDate {
+                FlowLayout(spacing: 4) {
+                    ForEach(NamingToken.palette, id: \.self) { t in Button(t.title) { draft += t.placeholder }.controlSize(.small) }
+                    Button("dd-MM-yyyy") { draft += "{date:dd-MM-yyyy}" }.controlSize(.small)
+                    Button("yyyyMMdd") { draft += "{date:yyyyMMdd}" }.controlSize(.small)
+                }.frame(width: 320)
+            }
             HStack {
-                Button { onMove(-1) } label: { Image(systemName: "arrow.left") }.disabled(!canMoveLeft)
-                Button { onMove(1) } label: { Image(systemName: "arrow.right") }.disabled(!canMoveRight)
+                Button { onMove(-1) } label: { Image(systemName: "arrow.left") }.disabled(!canMoveLeft).help("Move the block left")
+                Button { onMove(1) } label: { Image(systemName: "arrow.right") }.disabled(!canMoveRight).help("Move the block right")
                 Spacer()
                 Button("Remove", role: .destructive, action: onDelete)
                 Button("Done", action: onDone).keyboardShortcut(.defaultAction)
             }
         }.padding(16)
+    }
+
+    var codeField: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            TextField("Block", text: $draft).textFieldStyle(.roundedBorder).scaledFont(.body, design: .monospaced).frame(width: 320).onSubmit(onDone)
+            Text("Mix text and blocks, e.g. Invoice {date:dd-MM-yyyy}. Date formats: yyyy-MM-dd, dd-MM-yyyy, yyyyMMdd, MMMM (month name).")
+                .scaledFont(.caption).foregroundStyle(.secondary).frame(width: 320, alignment: .leading)
+        }
+    }
+
+    var docNumberField: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Field name on the invoice").scaledFont(.caption, weight: .medium)
+            TextField("e.g. NCF, e-NCF, No. Factura, Conduce", text: Binding(
+                get: { NamingTemplate.docNumberLabel(in: draft) ?? "" },
+                set: { draft = NamingTemplate.settingDocNumberLabel($0, in: draft) }))
+                .textFieldStyle(.roundedBorder).frame(width: 320)
+            FlowLayout(spacing: 4) {
+                ForEach(["NCF", "e-NCF", "No. Factura", "Factura No.", "Conduce"], id: \.self) { l in
+                    Button(l) { draft = NamingTemplate.settingDocNumberLabel(l, in: draft) }.controlSize(.small)
+                }
+                Button("Automatic") { draft = NamingTemplate.settingDocNumberLabel("", in: draft) }.controlSize(.small)
+            }.frame(width: 320, alignment: .leading)
+            Text("Looks for this name in the recognized text and takes the value next to it. If it isn't found, the number read automatically is used.")
+                .scaledFont(.caption).foregroundStyle(.secondary).frame(width: 320, alignment: .leading)
+        }
+    }
+}
+
+/// Pick which date, which parts, their order and separator; see the result. No format codes to learn.
+struct DateBlockControls: View {
+    @Binding var draft: String
+    var sample: Date
+
+    private var spec: DateBlockSpec { DateBlockSpec(segment: draft) ?? DateBlockSpec() }
+    private func edit(_ f: (inout DateBlockSpec) -> Void) { var s = spec; f(&s); draft = s.segment }
+    private func binding<T>(_ kp: WritableKeyPath<DateBlockSpec, T>) -> Binding<T> {
+        Binding(get: { spec[keyPath: kp] }, set: { v in edit { $0[keyPath: kp] = v } })
+    }
+    private static func kindTitle(_ k: DateBlockSpec.Kind) -> String {
+        switch k { case .date: String(localized: "Date"); case .docdate: String(localized: "Document date"); case .scandate: String(localized: "Scan date") }
+    }
+    private static func sepTitle(_ s: String) -> String {
+        switch s { case ".": String(localized: "Dot ( . )"); case "-": String(localized: "Hyphen ( - )"); case "_": String(localized: "Underscore ( _ )")
+        case " ": String(localized: "Space"); default: String(localized: "None") }
+    }
+    private func orderTitle(_ o: DateBlockSpec.Order) -> String {
+        switch o { case .ymd: String(localized: "Year, month, day"); case .dmy: String(localized: "Day, month, year"); case .mdy: String(localized: "Month, day, year") }
+    }
+    private func monthTitle(_ m: DateBlockSpec.MonthStyle) -> String {
+        switch m { case .number: String(localized: "Number") + " (\(Naming.date(sample, "MM")))"
+        case .name: String(localized: "Name") + " (\(Naming.date(sample, "MMMM")))"
+        case .short: String(localized: "Short") + " (\(Naming.date(sample, "MMM")))" }
+    }
+
+    var body: some View {
+        Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 8) {
+            GridRow {
+                Text("Date").foregroundStyle(.secondary)
+                Picker("", selection: binding(\.kind)) { ForEach(DateBlockSpec.Kind.allCases, id: \.self) { Text(Self.kindTitle($0)).tag($0) } }
+                    .labelsHidden().pickerStyle(.menu).fixedSize()
+                    .help("Date follows the Date choice (Today, From document, Choose); Document date is the one printed on the page; Scan date is always the scan day.")
+            }
+            GridRow {
+                Text("Show").foregroundStyle(.secondary)
+                HStack(spacing: 6) {
+                    partToggle("Year", \.year); partToggle("Month", \.month); partToggle("Day", \.day)
+                }
+            }
+            GridRow {
+                Text("Order").foregroundStyle(.secondary)
+                Picker("", selection: binding(\.order)) { ForEach(DateBlockSpec.Order.allCases, id: \.self) { Text(orderTitle($0)).tag($0) } }
+                    .labelsHidden().pickerStyle(.menu).fixedSize()
+            }
+            GridRow {
+                Text("Month").foregroundStyle(.secondary)
+                Picker("", selection: binding(\.monthStyle)) { ForEach(DateBlockSpec.MonthStyle.allCases, id: \.self) { Text(monthTitle($0)).tag($0) } }
+                    .labelsHidden().pickerStyle(.menu).fixedSize().disabled(!spec.month)
+            }
+            GridRow {
+                Text("Year").foregroundStyle(.secondary)
+                Picker("", selection: binding(\.shortYear)) {
+                    Text(Naming.date(sample, "yyyy")).tag(false); Text(Naming.date(sample, "yy")).tag(true)
+                }.labelsHidden().pickerStyle(.segmented).fixedSize().disabled(!spec.year)
+            }
+            GridRow {
+                Text("Separator").foregroundStyle(.secondary)
+                Picker("", selection: binding(\.separator)) { ForEach(DateBlockSpec.separators, id: \.self) { Text(Self.sepTitle($0)).tag($0) } }
+                    .labelsHidden().pickerStyle(.menu).fixedSize()
+            }
+            GridRow {
+                Text("Preview").foregroundStyle(.secondary)
+                Text(Naming.date(sample, spec.format)).scaledFont(.body, weight: .semibold, design: .monospaced)
+            }
+        }
+    }
+
+    private func partToggle(_ title: LocalizedStringKey, _ kp: WritableKeyPath<DateBlockSpec, Bool>) -> some View {
+        Toggle(title, isOn: Binding(get: { spec[keyPath: kp] }, set: { on in
+            // At least one part stays on.
+            edit { if !on, [$0.year, $0.month, $0.day].filter({ $0 }).count == 1 { return }; $0[keyPath: kp] = on }
+        })).toggleStyle(.button).controlSize(.small)
     }
 }
 

@@ -439,7 +439,6 @@ ES = {
 "Vibe coded: written with AI (Claude by Anthropic, in Claude Code), directed, reviewed and tested on real scanners by Carlos": "Vibe coded: escrito con IA (Claude de Anthropic, en Claude Code), dirigido, revisado y probado con escáneres reales por Carlos",
 "%@ is free and open source": "%@ es libre y de código abierto",
 "Sponsor on GitHub…": "Patrocinar en GitHub…",
-"Later": "Más tarde",
 "If %@ is useful to you, you can support its development through GitHub Sponsors. This message is shown only once. You can always find it in the Help menu and at the bottom of the settings.": "Si %@ te resulta útil, puedes apoyar su desarrollo a través de GitHub Sponsors. Este mensaje se muestra una sola vez. Siempre lo encontrarás en el menú Ayuda y al final de los ajustes.",
 "Sponsor %@ on GitHub…": "Patrocina %@ en GitHub…",
 "Sponsor %@ on GitHub": "Patrocina %@ en GitHub",
@@ -497,6 +496,20 @@ ES = {
 "Field name on the invoice": "Nombre del campo en la factura",
 "e.g. NCF, e-NCF, No. Factura, Conduce": "p. ej. NCF, e-NCF, No. Factura, Conduce",
 "Looks for this name in the recognized text and takes the value next to it. If it isn't found, the number read automatically is used.": "Busca este nombre en el texto reconocido y toma el valor que está al lado. Si no lo encuentra, usa el número leído automáticamente.",
+"Add a block — click or drag it into the name": "Agrega un bloque: haz clic o arrástralo al nombre",
+"Drag a block from the name onto this area to remove it.": "Arrastra un bloque del nombre a esta zona para quitarlo.",
+"Move the block left": "Mover el bloque a la izquierda",
+"Move the block right": "Mover el bloque a la derecha",
+"Advanced: type the text": "Avanzado: escribir el texto",
+"Date follows the Date choice (Today, From document, Choose); Document date is the one printed on the page; Scan date is always the scan day.": "Fecha sigue lo elegido en Fecha (Hoy, Del documento, Elegir); Fecha del documento es la impresa en la página; Fecha de escaneo es siempre el día del escaneo.",
+"Order": "Orden",
+"Year, month, day": "Año, mes, día",
+"Day, month, year": "Día, mes, año",
+"Month, day, year": "Mes, día, año",
+"Name": "Nombre",
+"Short": "Abreviado",
+"Preview": "Vista previa",
+"Example: nothing is scanned yet. ‹…› marks what will be read from the page; scan or import a document to see the real name.": "Ejemplo: aún no hay nada escaneado. ‹…› marca lo que se leerá de la página; escanea o importa un documento para ver el nombre real.",
 }
 
 # Plural keys (go to Localizable.stringsdict): key -> (en one, en other, es one, es other). Each uses a single %lld.

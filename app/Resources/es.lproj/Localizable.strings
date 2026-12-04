@@ -23,10 +23,12 @@
 "Add %lld Pages" = "Añadir %lld páginas";
 "Add Document" = "Añadir documento";
 "Add a block" = "Añadir un bloque";
+"Add a block — click or drag it into the name" = "Agrega un bloque: haz clic o arrástralo al nombre";
 "Added page %lld. Scan again for more, or Save." = "Página %lld añadida. Escanea de nuevo para añadir más, o guarda.";
 "Added to the existing PDF with the same name." = "Añadido al PDF existente con el mismo nombre.";
 "Adjust Corners" = "Ajustar esquinas";
 "Adjust Edges…" = "Ajustar bordes…";
+"Advanced: type the text" = "Avanzado: escribir el texto";
 "After saving" = "Al guardar";
 "All" = "Todas";
 "Always the day of the scan, whatever Date says. Format: {scandate:yyyy-MM-dd}." = "Siempre el día del escaneo, diga lo que diga Fecha. Formato: {scandate:yyyy-MM-dd}.";
@@ -110,11 +112,13 @@
 "Dash ( – )" = "Raya ( – )";
 "Date" = "Fecha";
 "Date + time" = "Fecha + hora";
+"Date follows the Date choice (Today, From document, Choose); Document date is the one printed on the page; Scan date is always the scan day." = "Fecha sigue lo elegido en Fecha (Hoy, Del documento, Elegir); Fecha del documento es la impresa en la página; Fecha de escaneo es siempre el día del escaneo.";
 "Date – Title" = "Fecha – Título";
 "Date_Title_Number" = "Fecha_Título_Número";
 "Dates and RNC are still read without it; other details stay empty until you type them." = "Sin él igual se leen las fechas y el RNC; los demás datos quedan vacíos hasta que los escribas.";
 "Day" = "Día";
 "Day of the chosen Date, 17." = "Día de la Fecha elegida, 17.";
+"Day, month, year" = "Día, mes, año";
 "Delete Preset" = "Eliminar preajuste";
 "Detect Document Edges in Imported Photos" = "Detectar bordes del documento en fotos importadas";
 "Discard" = "Descartar";
@@ -129,6 +133,7 @@
 "Double-click to use this preset and scan" = "Doble clic para usar este preajuste y escanear";
 "Double-feed detection" = "Detección de doble alimentación";
 "Double-sided" = "Doble cara";
+"Drag a block from the name onto this area to remove it." = "Arrastra un bloque del nombre a esta zona para quitarlo.";
 "Drag the new outline's corners onto the document" = "Arrastra las esquinas del nuevo contorno sobre el documento";
 "Drag to move this corner. Hold ⌘ to turn snapping off. Arrow keys nudge (Shift: 10 px)." = "Arrastra para mover esta esquina. Mantén ⌘ para desactivar el ajuste. Las flechas la mueven poco a poco (Mayúsculas: 10 px).";
 "Drop PDFs or photos to add them as pages" = "Suelta PDF o fotos para añadirlos como páginas";
@@ -144,6 +149,7 @@
 "Enhance" = "Mejora";
 "Event" = "Evento";
 "Every save starts at 1." = "Cada guardado empieza en 1.";
+"Example: nothing is scanned yet. ‹…› marks what will be read from the page; scan or import a document to see the real name." = "Ejemplo: aún no hay nada escaneado. ‹…› marca lo que se leerá de la página; escanea o importa un documento para ver el nombre real.";
 "Exclude" = "Excluir";
 "Exclude All Blank Pages" = "Excluir todas las páginas en blanco";
 "Excluded" = "Excluida";
@@ -226,15 +232,19 @@
 "Mix text and blocks, e.g. Invoice {date:dd-MM-yyyy}. Date formats: yyyy-MM-dd, dd-MM-yyyy, yyyyMMdd, MMMM (month name)." = "Combina texto y bloques, p. ej. Factura {date:dd-MM-yyyy}. Formatos de fecha: yyyy-MM-dd, dd-MM-yyyy, yyyyMMdd, MMMM (nombre del mes).";
 "Month" = "Mes";
 "Month of the chosen Date, 11. {month:MMMM} gives the name (noviembre)." = "Mes de la Fecha elegida, 11. {month:MMMM} da el nombre (noviembre).";
+"Month, day, year" = "Mes, día, año";
 "More" = "Más";
 "Move Down" = "Bajar";
 "Move Left" = "Mover a la izquierda";
 "Move Page" = "Mover página";
 "Move Right" = "Mover a la derecha";
 "Move Up" = "Subir";
+"Move the block left" = "Mover el bloque a la izquierda";
+"Move the block right" = "Mover el bloque a la derecha";
 "Move the corners of the crop on the original scan" = "Mueve las esquinas del recorte sobre el escaneo original";
 "Move to End" = "Mover al final";
 "Move to Start" = "Mover al principio";
+"Name" = "Nombre";
 "Native document and photo scanning for Mac" = "Escaneo nativo de documentos y fotos para Mac";
 "Natural" = "Natural";
 "Network scanner (searching…)" = "Escáner de red (buscando…)";
@@ -267,6 +277,7 @@
 "Only blank pages in this batch" = "En este lote solo hay páginas vacías";
 "Open after saving" = "Abrir después de guardar";
 "Opens the maintainer's GitHub Sponsors page in your browser. %@ never handles payments." = "Abre la página de GitHub Sponsors del mantenedor en tu navegador. %@ nunca maneja pagos.";
+"Order" = "Orden";
 "Order: left to right, row by row · drag to reorder · Space = big view" = "Orden: de izquierda a derecha, fila por fila · arrastra para reordenar · Espacio = vista grande";
 "Out of memory while scanning." = "Sin memoria durante el escaneo.";
 "Outline every detected document" = "Marcar el contorno de cada documento detectado";
@@ -296,6 +307,7 @@
 "Preset: %@" = "Preajuste: %@";
 "Preset: %@ (modified)" = "Preajuste: %@ (modificado)";
 "Presets" = "Preajustes";
+"Preview" = "Vista previa";
 "Previous" = "Anterior";
 "Product, design and layout" = "Producto, diseño y maquetación";
 "Public edition" = "Edición pública";
@@ -381,6 +393,7 @@
 "Separator" = "Separador";
 "Set date" = "Poner fecha";
 "Sharpen" = "Enfocar";
+"Short" = "Abreviado";
 "Show" = "Mostrar";
 "Show all presets" = "Mostrar todos los preajustes";
 "Show by default" = "Mostrar por defecto";
@@ -471,6 +484,7 @@
 "With content" = "Con contenido";
 "Year" = "Año";
 "Year of the chosen Date, 2026." = "Año de la Fecha elegida, 2026.";
+"Year, month, day" = "Año, mes, día";
 "You can also drop PDFs and photos here (or File → Import, ⌘I)." = "También puedes soltar PDF y fotos aquí (o Archivo → Importar, ⌘I).";
 "Zoom In" = "Ampliar";
 "Zoom In " = "Ampliar ";

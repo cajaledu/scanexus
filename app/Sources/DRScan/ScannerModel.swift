@@ -213,8 +213,10 @@ final class ScannerModel: ObservableObject {
 
     /// File names the next save will produce.
     var previewNames: [String] {
-        OutputWriter.previewNames(groups: OutputWriter.groups(includedPages, format: output.format), output: output,
-                                  context: namingContext, firstSequence: firstSequence)
+        var ctx = namingContext
+        ctx.placeholders = includedPages.isEmpty   // nothing scanned yet: show ‹…› where the page will fill in a detail
+        return OutputWriter.previewNames(groups: OutputWriter.groups(includedPages, format: output.format), output: output,
+                                  context: ctx, firstSequence: firstSequence)
     }
 
     var destinationPath: String {

@@ -87,3 +87,66 @@ final class FileNameDateAndNumberTests: XCTestCase {
         XCTAssertEqual(names, ["2026.10.03 F.pdf", "2026.11.20 F.pdf"])
     }
 }
+
+final class DateBlockSpecTests: XCTestCase {
+    func d(_ y: Int, _ m: Int, _ dd: Int) -> Date { Calendar(identifier: .gregorian).date(from: DateComponents(year: y, month: m, day: dd, hour: 12))! }
+
+    func testSpecBuildsFormats() {
+        var s = DateBlockSpec(kind: .docdate); s.separator = "."
+        XCTAssertEqual(s.segment, "{docdate:yyyy.MM.dd}")
+        s.order = .dmy; s.separator = "-"; XCTAssertEqual(s.format, "dd-MM-yyyy")
+        s.order = .mdy; s.separator = "_"; s.monthStyle = .name; XCTAssertEqual(s.format, "MMMM_dd_yyyy")
+        s.year = false; s.separator = " "; s.order = .ymd; XCTAssertEqual(s.format, "MMMM dd")
+        s.month = false; s.day = false; s.year = true; s.shortYear = true; XCTAssertEqual(s.format, "yy")
+        var n = DateBlockSpec(); n.separator = ""; XCTAssertEqual(n.format, "yyyyMMdd")
+    }
+
+    func testSpecReadsExistingBlocks() throws {
+        let a = try XCTUnwrap(DateBlockSpec(segment: "{docdate:yyyy.MM.dd}"))
+        XCTAssertEqual(a.kind, .docdate); XCTAssertEqual(a.separator, "."); XCTAssertEqual(a.order, .ymd)
+        XCTAssertTrue(a.year && a.month && a.day)
+    }
+
+    func testSpecRoundTrips() throws {
+        for seg in ["{docdate:yyyy.MM.dd}", "{date:dd-MM-yyyy}", "{scandate:yyyyMMdd}", "{date:MMMM yyyy}", "{date:yyyy-MM}", "{date:MMM_dd}"] {
+            XCTAssertEqual(DateBlockSpec(segment: seg)?.segment, seg, seg)
+        }
+        XCTAssertEqual(DateBlockSpec(segment: "{docdate}")?.segment, "{docdate:yyyy-MM-dd}")
+        XCTAssertEqual(DateBlockSpec(segment: "{year}.{month}.{day}")?.segment, "{date:yyyy.MM.dd}")
+        XCTAssertEqual(DateBlockSpec(segment: "{day}-{month:MMMM}-{year}")?.segment, "{date:dd-MMMM-yyyy}")
+        XCTAssertNil(DateBlockSpec(segment: "Invoice {date:dd-MM-yyyy}"))   // free text stays in the advanced field
+        XCTAssertNil(DateBlockSpec(segment: "{date:yyyy.MM-dd}"))           // mixed separators
+        XCTAssertNil(DateBlockSpec(segment: "{title}"))
+        XCTAssertNil(DateBlockSpec(segment: "{date:HH:mm}"))
+    }
+
+    func testPreviewMatchesRender() {
+        var s = DateBlockSpec(kind: .date); s.order = .dmy; s.separator = "_"; s.monthStyle = .name
+        let c = NamingContext(date: d(2026, 11, 20))
+        XCTAssertEqual(NamingTemplate(segments: [s.segment]).render(c), Naming.date(c.date, s.format))
+        XCTAssertEqual(NamingTemplate(segments: ["{date:yyyy.MM.dd}"]).render(c), "2026.11.20")
+    }
+
+    func testMoveAndInsertBlocks() {
+        var t = NamingTemplate(segments: ["a", "b", "c", "d"])
+        t.moveSegment(from: 0, before: 3); XCTAssertEqual(t.segments, ["b", "c", "a", "d"])
+        t.moveSegment(from: 3, before: 0); XCTAssertEqual(t.segments, ["d", "b", "c", "a"])
+        t.moveSegment(from: 1, before: 2); XCTAssertEqual(t.segments, ["d", "b", "c", "a"])   // dropped on itself: no change
+        t.moveSegment(from: 1, before: 4); XCTAssertEqual(t.segments, ["d", "c", "a", "b"])   // to the end
+        t.insertSegment("{date}", at: 1); XCTAssertEqual(t.segments, ["d", "{date}", "c", "a", "b"])
+        t.insertSegment("{title}"); XCTAssertEqual(t.segments.last, "{title}")
+        t.moveSegment(from: 9, before: 0); XCTAssertEqual(t.segments.count, 6)                   // out of range ignored
+    }
+
+    func testPlaceholdersBeforeAnyDocument() {
+        var c = NamingContext(date: d(2026, 12, 4), title: "PASTELITOS")
+        c.placeholders = true; c.dateFollowsDocument = true
+        let t = NamingTemplate(segments: ["{docdate:yyyy.MM.dd}", "{title}", "{docnumber:NCF}"], separator: " – ")
+        XCTAssertEqual(t.render(c), "‹Document date› – PASTELITOS – ‹Document number›")
+        XCTAssertEqual(NamingTemplate(segments: ["{year}.{month}"]).render(c), "‹Document date›.‹Document date›")
+        c.dateFollowsDocument = false
+        XCTAssertEqual(NamingTemplate(segments: ["{year}"]).render(c), "2026")   // Today: a real date, no marker
+        c.placeholders = false
+        XCTAssertEqual(t.render(c), "PASTELITOS")                                  // real saves still drop missing details
+    }
+}

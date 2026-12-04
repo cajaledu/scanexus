@@ -137,6 +137,8 @@ public struct NamingContext: Sendable {
     public var dateFollowsDocument = false
     /// Recognized text of the file's pages, for {docnumber:Label}.
     public var docText: [String] = []
+    /// Preview before any document exists: details read from a page show as ‹Supplier›, ‹Document date›… instead of vanishing.
+    public var placeholders = false
     public init(date: Date = Date(), title: String = "", location: String = "", source: String = "DR-C225",
                 preset: String = "", sequence: Int? = nil, pages: Int? = nil, doc: DocDetails? = nil) {
         self.date = date; self.scanDate = date; self.title = title; self.location = location; self.source = source
@@ -216,6 +218,17 @@ public enum Naming {
     }
 
     static func resolve(_ name: String, _ fmt: String?, _ c: NamingContext, digits: Int) -> String {
+        if c.placeholders, let t = NamingToken(rawValue: name) {
+            let noDocDate = c.docDateOverride == nil && c.doc?.date == nil
+            if t == .docdate, noDocDate { return "‹\(t.title)›" }
+            if c.dateFollowsDocument, noDocDate, [.date, .year, .month, .day].contains(t) { return "‹\(NamingToken.docdate.title)›" }
+            let v = value(name, fmt, c, digits: digits)
+            return v.isEmpty && t.isDocumentDetail ? "‹\(t.title)›" : v
+        }
+        return value(name, fmt, c, digits: digits)
+    }
+
+    static func value(_ name: String, _ fmt: String?, _ c: NamingContext, digits: Int) -> String {
         switch NamingToken(rawValue: name) {
         case .date: return date(c.date, fmt ?? "yyyy-MM-dd")
         case .scandate: return date(c.scanDate, fmt ?? "yyyy-MM-dd")

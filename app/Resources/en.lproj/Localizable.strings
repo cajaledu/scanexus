@@ -23,6 +23,7 @@
 "Add %lld Pages" = "Add %lld Pages";
 "Add Document" = "Add Document";
 "Add a block" = "Add a block";
+"Add a block — click or drag it into the folders; “/” starts a new folder level" = "Add a block — click or drag it into the folders; “/” starts a new folder level";
 "Add a block — click or drag it into the name" = "Add a block — click or drag it into the name";
 "Added page %lld. Scan again for more, or Save." = "Added page %lld. Scan again for more, or Save.";
 "Added to the existing PDF with the same name." = "Added to the existing PDF with the same name.";
@@ -133,10 +134,12 @@
 "Double-click to use this preset and scan" = "Double-click to use this preset and scan";
 "Double-feed detection" = "Double-feed detection";
 "Double-sided" = "Double-sided";
+"Drag a block from above onto this area to remove it." = "Drag a block from above onto this area to remove it.";
 "Drag a block from the name onto this area to remove it." = "Drag a block from the name onto this area to remove it.";
 "Drag the new outline's corners onto the document" = "Drag the new outline's corners onto the document";
 "Drag to move this corner. Hold ⌘ to turn snapping off. Arrow keys nudge (Shift: 10 px)." = "Drag to move this corner. Hold ⌘ to turn snapping off. Arrow keys nudge (Shift: 10 px).";
 "Drop PDFs or photos to add them as pages" = "Drop PDFs or photos to add them as pages";
+"Drop here to remove" = "Drop here to remove";
 "Duplex" = "Duplex";
 "Duplicate" = "Duplicate";
 "EXCLUDED" = "EXCLUDED";
@@ -169,6 +172,7 @@
 "Flatbed: %@. Place the page or photos on the glass, then click Scan." = "Flatbed: %@. Place the page or photos on the glass, then click Scan.";
 "Flatbed: after each scan you check the page corners (they snap to the edges; hold ⌘ to place freely). In Photo mode, several photos on the glass are split automatically." = "Flatbed: after each scan you check the page corners (they snap to the edges; hold ⌘ to place freely). In Photo mode, several photos on the glass are split automatically.";
 "Folder" = "Folder";
+"Folder level  /" = "Folder level  /";
 "For this document only: “Date” and “Document date” both use it. Back to Today after saving; the preset doesn't change." = "For this document only: “Date” and “Document date” both use it. Back to Today after saving; the preset doesn't change.";
 "Format" = "Format";
 "Format and text recognition…" = "Format and text recognition…";
@@ -250,6 +254,7 @@
 "Network scanner (searching…)" = "Network scanner (searching…)";
 "Never restart" = "Never restart";
 "New Preset" = "New Preset";
+"New folder level" = "New folder level";
 "New preset" = "New preset";
 "New preset from current settings" = "New preset from current settings";
 "Next" = "Next";
@@ -262,6 +267,7 @@
 "No page edges found — drag the corners to the page." = "No page edges found — drag the corners to the page.";
 "No pages yet" = "No pages yet";
 "No sheet was scanned." = "No sheet was scanned.";
+"No subfolder: files go straight into the folder" = "No subfolder: files go straight into the folder";
 "No text could be read on the page. Pick the date with Choose." = "No text could be read on the page. Pick the date with Choose.";
 "None" = "None";
 "None recognised" = "None recognised";
@@ -414,6 +420,7 @@
 "Start from" = "Start from";
 "Start scanning with the scanner's button" = "Start scanning with the scanner's button";
 "Start with the scanner's button" = "Start with the scanner's button";
+"Starts a new folder level: [Year] / [Month]" = "Starts a new folder level: [Year] / [Month]";
 "Stop" = "Stop";
 "Stop scanning" = "Stop scanning";
 "Stopping…" = "Stopping…";

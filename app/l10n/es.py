@@ -510,6 +510,13 @@ ES = {
 "Short": "Abreviado",
 "Preview": "Vista previa",
 "Example: nothing is scanned yet. ‹…› marks what will be read from the page; scan or import a document to see the real name.": "Ejemplo: aún no hay nada escaneado. ‹…› marca lo que se leerá de la página; escanea o importa un documento para ver el nombre real.",
+"Add a block — click or drag it into the folders; “/” starts a new folder level": "Agrega un bloque: haz clic o arrástralo a las carpetas; «/» empieza un nuevo nivel de carpeta",
+"Folder level  /": "Nivel de carpeta  /",
+"Starts a new folder level: [Year] / [Month]": "Empieza un nuevo nivel de carpeta: [Año] / [Mes]",
+"No subfolder: files go straight into the folder": "Sin subcarpeta: los archivos van directo a la carpeta",
+"Drag a block from above onto this area to remove it.": "Arrastra un bloque de arriba a esta zona para quitarlo.",
+"Drop here to remove": "Suelta aquí para quitar",
+"New folder level": "Nuevo nivel de carpeta",
 }
 
 # Plural keys (go to Localizable.stringsdict): key -> (en one, en other, es one, es other). Each uses a single %lld.

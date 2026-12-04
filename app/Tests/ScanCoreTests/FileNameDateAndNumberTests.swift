@@ -150,3 +150,53 @@ final class DateBlockSpecTests: XCTestCase {
         XCTAssertEqual(t.render(c), "PASTELITOS")                                  // real saves still drop missing details
     }
 }
+
+final class SubfolderBlocksTests: XCTestCase {
+    func d(_ y: Int, _ m: Int, _ dd: Int) -> Date { Calendar(identifier: .gregorian).date(from: DateComponents(year: y, month: m, day: dd, hour: 12))! }
+
+    func testPlainWordFormatsGiveTheRightPart() {
+        let day = d(2026, 11, 30)
+        for (fmt, want) in [("month", "11"), ("Month", "11"), ("year", "2026"), ("day", "30"), ("mes", "11"), ("monthname", Naming.date(day, "MMMM")), ("MM", "11")] {
+            XCTAssertEqual(Naming.date(day, fmt), want, fmt)
+        }
+        var c = NamingContext(date: day); c.docDateOverride = day
+        XCTAssertEqual(NamingTemplate.renderPath("Facturas 2026/{docdate:month}", c), "Facturas 2026/11")
+        XCTAssertEqual(NamingTemplate.renderPath("{docdate:year}/{docdate:month}/{docdate:day}", c), "2026/11/30")
+        XCTAssertEqual(DateBlockSpec(segment: "{docdate:month}")?.segment, "{docdate:MM}")
+    }
+
+    func testPathBlocksRoundTrip() {
+        XCTAssertEqual(NamingTemplate.pathBlocks("Facturas 2026/{docdate:yyyyMM}/{docdate:dd}"),
+                       ["Facturas 2026", "/", "{docdate:yyyyMM}", "/", "{docdate:dd}"])
+        XCTAssertEqual(NamingTemplate.pathBlocks("{year}/{month}"), ["{year}", "/", "{month}"])
+        XCTAssertEqual(NamingTemplate.pathBlocks("{a}{b}x"), ["{a}", "{b}", "x"])
+        XCTAssertEqual(NamingTemplate.pathBlocks(""), [])
+        for p in ["", "a", "/a/", "{year}/{month}", "Facturas 2026/{docdate:yyyyMM}/{docdate:dd}", "pre{supplier}post/x"] {
+            XCTAssertEqual(NamingTemplate.pathString(NamingTemplate.pathBlocks(p)), p)
+        }
+    }
+
+    func testFolderBlocksRenderAsLevels() {
+        var c = NamingContext(date: d(2026, 11, 30))
+        c.docDateOverride = d(2026, 11, 30)
+        let blocks = ["Facturas 2026", "/", "{docdate:yyyyMM}", "/", "{docdate:dd}"]
+        XCTAssertEqual(NamingTemplate.renderPath(NamingTemplate.pathString(blocks), c), "Facturas 2026/202611/30")
+    }
+
+    func testDropIndexFromPointerPosition() {
+        let f: [Int: CGRect] = [0: CGRect(x: 0, y: 0, width: 100, height: 30), 1: CGRect(x: 120, y: 0, width: 100, height: 30),
+                                2: CGRect(x: 0, y: 40, width: 80, height: 30)]
+        XCTAssertEqual(BlockDropIndex.at(CGPoint(x: 10, y: 10), frames: f, count: 3), 0)
+        XCTAssertEqual(BlockDropIndex.at(CGPoint(x: 90, y: 10), frames: f, count: 3), 1)    // right half of the first: after it
+        XCTAssertEqual(BlockDropIndex.at(CGPoint(x: 230, y: 10), frames: f, count: 3), 2)   // past the end of row one
+        XCTAssertEqual(BlockDropIndex.at(CGPoint(x: 300, y: 55), frames: f, count: 3), 3)   // end of the last row
+        XCTAssertEqual(BlockDropIndex.at(CGPoint(x: 5, y: 55), frames: f, count: 3), 2)
+        XCTAssertEqual(BlockDropIndex.at(CGPoint(x: 5, y: 5), frames: [:], count: 0), 0)
+    }
+
+    func testArrayBlockHelpers() {
+        var a = ["a", "b", "c"]
+        a.moveBlock(from: 0, before: 3); XCTAssertEqual(a, ["b", "c", "a"])
+        a.insertBlock("/", at: 1); XCTAssertEqual(a, ["b", "/", "c", "a"])
+    }
+}

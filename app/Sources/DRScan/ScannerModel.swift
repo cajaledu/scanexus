@@ -220,7 +220,8 @@ final class ScannerModel: ObservableObject {
     }
 
     var destinationPath: String {
-        let c = namingContext.forFile(OutputWriter.groups(includedPages, format: output.format).first ?? [])
+        var c = namingContext.forFile(OutputWriter.groups(includedPages, format: output.format).first ?? [])
+        c.placeholders = includedPages.isEmpty
         return OutputWriter.destination(output, c).path.replacingOccurrences(of: NSHomeDirectory(), with: "~")
     }
 

@@ -23,6 +23,7 @@
 "Add %lld Pages" = "Añadir %lld páginas";
 "Add Document" = "Añadir documento";
 "Add a block" = "Añadir un bloque";
+"Add a block — click or drag it into the folders; “/” starts a new folder level" = "Agrega un bloque: haz clic o arrástralo a las carpetas; «/» empieza un nuevo nivel de carpeta";
 "Add a block — click or drag it into the name" = "Agrega un bloque: haz clic o arrástralo al nombre";
 "Added page %lld. Scan again for more, or Save." = "Página %lld añadida. Escanea de nuevo para añadir más, o guarda.";
 "Added to the existing PDF with the same name." = "Añadido al PDF existente con el mismo nombre.";
@@ -133,10 +134,12 @@
 "Double-click to use this preset and scan" = "Doble clic para usar este preajuste y escanear";
 "Double-feed detection" = "Detección de doble alimentación";
 "Double-sided" = "Doble cara";
+"Drag a block from above onto this area to remove it." = "Arrastra un bloque de arriba a esta zona para quitarlo.";
 "Drag a block from the name onto this area to remove it." = "Arrastra un bloque del nombre a esta zona para quitarlo.";
 "Drag the new outline's corners onto the document" = "Arrastra las esquinas del nuevo contorno sobre el documento";
 "Drag to move this corner. Hold ⌘ to turn snapping off. Arrow keys nudge (Shift: 10 px)." = "Arrastra para mover esta esquina. Mantén ⌘ para desactivar el ajuste. Las flechas la mueven poco a poco (Mayúsculas: 10 px).";
 "Drop PDFs or photos to add them as pages" = "Suelta PDF o fotos para añadirlos como páginas";
+"Drop here to remove" = "Suelta aquí para quitar";
 "Duplex" = "Doble cara";
 "Duplicate" = "Duplicar";
 "EXCLUDED" = "EXCLUIDA";
@@ -169,6 +172,7 @@
 "Flatbed: %@. Place the page or photos on the glass, then click Scan." = "Cama plana: %@. Coloca la página o las fotos sobre el cristal y haz clic en Escanear.";
 "Flatbed: after each scan you check the page corners (they snap to the edges; hold ⌘ to place freely). In Photo mode, several photos on the glass are split automatically." = "Cama plana: después de cada escaneo revisas las esquinas de la página (se ajustan a los bordes; mantén ⌘ para colocarlas libremente). En modo Foto, varias fotos sobre el cristal se separan automáticamente.";
 "Folder" = "Carpeta";
+"Folder level  /" = "Nivel de carpeta  /";
 "For this document only: “Date” and “Document date” both use it. Back to Today after saving; the preset doesn't change." = "Solo para este documento: «Fecha» y «Fecha del documento» la usan. Vuelve a Hoy después de guardar; el preajuste no cambia.";
 "Format" = "Formato";
 "Format and text recognition…" = "Formato y reconocimiento de texto…";
@@ -250,6 +254,7 @@
 "Network scanner (searching…)" = "Escáner de red (buscando…)";
 "Never restart" = "No reiniciar nunca";
 "New Preset" = "Nuevo preajuste";
+"New folder level" = "Nuevo nivel de carpeta";
 "New preset" = "Nuevo preajuste";
 "New preset from current settings" = "Nuevo preajuste con los ajustes actuales";
 "Next" = "Siguiente";
@@ -262,6 +267,7 @@
 "No page edges found — drag the corners to the page." = "No se encontraron los bordes de la página; arrastra las esquinas hasta la página.";
 "No pages yet" = "Aún no hay páginas";
 "No sheet was scanned." = "No se escaneó ninguna hoja.";
+"No subfolder: files go straight into the folder" = "Sin subcarpeta: los archivos van directo a la carpeta";
 "No text could be read on the page. Pick the date with Choose." = "No se pudo leer texto en la página. Elige la fecha con Elegir.";
 "None" = "Ninguno";
 "None recognised" = "No se reconoció texto";
@@ -414,6 +420,7 @@
 "Start from" = "Empezar desde";
 "Start scanning with the scanner's button" = "Empezar a escanear con el botón del escáner";
 "Start with the scanner's button" = "Empezar con el botón del escáner";
+"Starts a new folder level: [Year] / [Month]" = "Empieza un nuevo nivel de carpeta: [Año] / [Mes]";
 "Stop" = "Detener";
 "Stop scanning" = "Detener el escaneo";
 "Stopping…" = "Deteniendo…";

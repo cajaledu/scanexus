@@ -210,7 +210,21 @@ public enum Naming {
         return out
     }
 
+    /// Plain words people type as a date format: {docdate:month} means MM, not DateFormatter's "m-o-n-t-h".
+    public static func normalizedFormat(_ pattern: String) -> String {
+        switch pattern.trimmingCharacters(in: .whitespaces).lowercased() {
+        case "year", "año", "ano": return "yyyy"
+        case "yearshort", "shortyear": return "yy"
+        case "month", "mes": return "MM"
+        case "monthname", "nombremes", "mesnombre": return "MMMM"
+        case "monthshort", "shortmonth": return "MMM"
+        case "day", "dia", "día": return "dd"
+        default: return pattern
+        }
+    }
+
     public static func date(_ d: Date, _ pattern: String) -> String {
+        let pattern = normalizedFormat(pattern)
         let f = DateFormatter()
         f.locale = Locale(identifier: Locale.current.language.languageCode?.identifier == "es" ? "es_DO" : "en_US_POSIX")
         f.calendar = Calendar(identifier: .gregorian); f.dateFormat = pattern

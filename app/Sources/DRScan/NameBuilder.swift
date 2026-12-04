@@ -31,7 +31,7 @@ struct NameBuilderSheet: View {
             }
 
             GroupBox {
-                TemplateEditor(template: $model.output.naming, sampleDate: model.namingDate)
+                TemplateEditor(segments: $model.output.naming.segments, separator: model.output.naming.separator, sampleDate: model.namingDate)
                     .padding(6)
                     .frame(maxWidth: .infinity, alignment: .leading)
             } label: { Text("Blocks — click one to edit it, mix text and blocks freely") }
@@ -77,9 +77,16 @@ struct NameBuilderSheet: View {
                     Text("Source").foregroundStyle(.secondary)
                     TextField("DR-C225", text: $model.output.source).frame(maxWidth: 360)
                 }
-                GridRow {
+                GridRow(alignment: .firstTextBaseline) {
                     Text("Subfolder").foregroundStyle(.secondary)
-                    TextField("none, or e.g. {year}/{month} or {supplier}/{docdate:yyyy}", text: $model.output.subfolder).frame(maxWidth: 360)
+                    VStack(alignment: .leading, spacing: 4) {
+                        TemplateEditor(segments: Binding(get: { NamingTemplate.pathBlocks(model.output.subfolder) },
+                                                         set: { model.output.subfolder = NamingTemplate.pathString($0) }),
+                                       sampleDate: model.namingDate,
+                                       palette: [.year, .month, .day, .date, .title, .preset],
+                                       documentPalette: [.docdate, .supplier, .doctype, .customer],
+                                       folderBlock: true, emptyText: "No subfolder: files go straight into the folder")
+                    }.frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
 
@@ -116,155 +123,253 @@ struct NameBuilderSheet: View {
     }
 }
 
-/// What a block drag carries: an existing block (by position) or a new block from the palette.
-struct BlockDrag: Codable, Transferable {
-    var from: Int?
-    var add: String?
-    static var transferRepresentation: some TransferRepresentation {
-        DataRepresentation(contentType: .data) { try JSONEncoder().encode($0) } importing: { try JSONDecoder().decode(BlockDrag.self, from: $0) }
-    }
-}
+/// What is being dragged: a block of the row (by position) or a new block from the palette.
+enum BlockDragSource: Equatable { case from(Int), add(String) }
 
 private struct ChipFrames: PreferenceKey {
     static var defaultValue: [Int: CGRect] = [:]
     static func reduce(value: inout [Int: CGRect], nextValue: () -> [Int: CGRect]) { value.merge(nextValue()) { $1 } }
 }
 
-/// Edits a template as a row of segment chips plus a palette of blocks.
+/// Drop target of the row of blocks: shows where the block lands, "+" only when a new block is added.
+private struct BlockRowDrop: DropDelegate {
+    let frames: [Int: CGRect], count: Int
+    @Binding var drag: BlockDragSource?
+    @Binding var dropIndex: Int?
+    @Binding var targeted: Bool
+    let perform: (BlockDragSource, Int) -> Void
+    func validateDrop(info: DropInfo) -> Bool { drag != nil }
+    func dropEntered(info: DropInfo) { targeted = true; dropIndex = BlockDropIndex.at(info.location, frames: frames, count: count) }
+    func dropUpdated(info: DropInfo) -> DropProposal? {
+        dropIndex = BlockDropIndex.at(info.location, frames: frames, count: count)
+        if case .add = drag { return DropProposal(operation: .copy) }
+        return DropProposal(operation: .move)
+    }
+    func dropExited(info: DropInfo) { targeted = false; dropIndex = nil }
+    func performDrop(info: DropInfo) -> Bool {
+        defer { targeted = false; dropIndex = nil; drag = nil }
+        guard let d = drag else { return false }
+        perform(d, BlockDropIndex.at(info.location, frames: frames, count: count)); return true
+    }
+}
+
+/// Drop target of the palette: only a block taken from the row is accepted there, and it is removed.
+private struct BlockRemoveDrop: DropDelegate {
+    @Binding var drag: BlockDragSource?
+    @Binding var targeted: Bool
+    let remove: (Int) -> Void
+    func validateDrop(info: DropInfo) -> Bool { if case .from = drag { return true }; return false }
+    func dropEntered(info: DropInfo) { if validateDrop(info: info) { targeted = true } }
+    func dropUpdated(info: DropInfo) -> DropProposal? { validateDrop(info: info) ? DropProposal(operation: .move) : DropProposal(operation: .forbidden) }
+    func dropExited(info: DropInfo) { targeted = false }
+    func performDrop(info: DropInfo) -> Bool {
+        defer { targeted = false; drag = nil }
+        guard case .from(let i) = drag else { return false }
+        remove(i); return true
+    }
+}
+
+/// Edits a list of blocks (the file name, or the subfolder) as a row of chips plus a palette of blocks.
 /// Drag a chip to reorder it, drag a palette block into the row to add it, drag a chip onto the palette to remove it.
 struct TemplateEditor: View {
-    @Binding var template: NamingTemplate
+    @Binding var segments: [String]
+    var separator = ""                        // drawn between chips (the name's separator; none for folders)
     var sampleDate: Date = Date()
+    var palette: [NamingToken] = NamingToken.palette
+    var documentPalette: [NamingToken] = NamingToken.documentTokens
+    var folderBlock = false                   // offers the "/" block: a new folder level
+    var emptyText: LocalizedStringKey = "No blocks yet — add some below"
     @State private var editing: Int?
     @State private var draft = ""
     @State private var frames: [Int: CGRect] = [:]
     /// Where the popover points. Fixed when it opens, so the arrows can move the block without the popover following it.
     @State private var anchor = CGRect(x: 0, y: 0, width: 1, height: 1)
+    @State private var drag: BlockDragSource?
+    @State private var dropIndex: Int?
+    @State private var rowTargeted = false
+    @State private var paletteTargeted = false
+
+    private var dragFromRow: Bool { if case .from = drag { return true }; return false }
+    private static let blockProvider: () -> NSItemProvider = { NSItemProvider(object: "scanexus-block" as NSString) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            FlowLayout(spacing: 6) {
-                ForEach(Array(template.segments.enumerated()), id: \.offset) { index, segment in
-                    if index > 0 && !template.separator.isEmpty {
-                        Text(template.separator.trimmingCharacters(in: .whitespaces).isEmpty ? "␣" : template.separator.trimmingCharacters(in: .whitespaces))
-                            .scaledFont(.callout, design: .monospaced).foregroundStyle(.tertiary)
-                    }
-                    SegmentChip(segment: editing == index ? draft : segment, selected: editing == index)
-                        .background(GeometryReader { g in Color.clear.preference(key: ChipFrames.self, value: [index: g.frame(in: .named("chips"))]) })
-                        .onTapGesture { open(index) }
-                        .draggable(BlockDrag(from: index))
-                        .dropDestination(for: BlockDrag.self) { items, loc in
-                            let w = frames[index]?.width ?? 0
-                            return drop(items.first, before: loc.x > w / 2 ? index + 1 : index)
-                        }
-                        .contextMenu {
-                            Button("Edit") { open(index) }
-                            Button("Move Left") { move(index, by: -1) }.disabled(index == 0)
-                            Button("Move Right") { move(index, by: 1) }.disabled(index == template.segments.count - 1)
-                            Divider()
-                            Button("Remove", role: .destructive) { delete(index) }
-                        }
-                }
-                Color.clear.frame(width: 36, height: 26)   // drop here to put a block last
-                    .dropDestination(for: BlockDrag.self) { items, _ in drop(items.first, before: template.segments.count) }
-                if template.segments.isEmpty { Text("No blocks yet — add some below").foregroundStyle(.secondary) }
-            }
-            .coordinateSpace(name: "chips")
-            .onPreferenceChange(ChipFrames.self) { frames = $0 }
-            .animation(.spring(duration: 0.3), value: template.segments)
-            .popover(isPresented: Binding(get: { editing != nil }, set: { if !$0 { commit() } }),
-                     attachmentAnchor: .rect(.rect(anchor)), arrowEdge: .bottom) {
-                if let i = editing {
-                    SegmentPopover(draft: $draft, sampleDate: sampleDate,
-                                   canMoveLeft: i > 0, canMoveRight: i < template.segments.count - 1,
-                                   onMove: { move(i, by: $0) }, onDelete: { delete(i) }, onDone: commit)
-                }
-            }
-            .onChange(of: draft) { _, v in
-                // Edits show in the row and in "Next save" as you make them.
-                if let i = editing, template.segments.indices.contains(i), !v.trimmingCharacters(in: .whitespaces).isEmpty { template.segments[i] = v }
-            }
+        VStack(alignment: .leading, spacing: 10) {
+            row
+            palettes
+        }
+    }
 
-            VStack(alignment: .leading, spacing: 12) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Add a block — click or drag it into the name").scaledFont(.caption).foregroundStyle(.secondary)
-                    FlowLayout(spacing: 6) {
-                        ForEach(NamingToken.palette, id: \.self) { token in paletteButton(token) }
-                        Button {
-                            template.segments.append("text"); open(template.segments.count - 1)
-                        } label: {
-                            Label("Text", systemImage: "character.cursor.ibeam").labelStyle(.titleAndIcon).scaledFont(.callout).lineLimit(1)
-                        }
-                        .buttonStyle(.bordered).controlSize(.small).fixedSize()
-                        .draggable(BlockDrag(add: "text"))
-                        .help("Fixed text, like a prefix or a client name")
-                    }
-                }
+    // MARK: Row of blocks (the drop zone for adding and reordering)
 
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 4) {
-                        Image(systemName: "apple.intelligence")
-                        Text("From the document — read on this Mac with Apple Intelligence")
-                    }.scaledFont(.caption).foregroundStyle(.secondary)
-                    FlowLayout(spacing: 6) {
-                        ForEach(NamingToken.documentTokens, id: \.self) { token in paletteButton(token) }
-                    }
-                    if let why = DocAnalyzer.unavailableReason {
-                        Text(why + " " + String(localized: "Dates and RNC are still read without it; other details stay empty until you type them."))
-                            .scaledFont(.caption2).foregroundStyle(.orange)
-                    }
+    var row: some View {
+        FlowLayout(spacing: 6) {
+            ForEach(Array(segments.enumerated()), id: \.offset) { index, segment in
+                if index > 0 && !separator.isEmpty {
+                    Text(separator.trimmingCharacters(in: .whitespaces).isEmpty ? "␣" : separator.trimmingCharacters(in: .whitespaces))
+                        .scaledFont(.callout, design: .monospaced).foregroundStyle(.tertiary)
                 }
-                if !template.segments.isEmpty {
-                    Text("Drag a block from the name onto this area to remove it.").scaledFont(.caption2).foregroundStyle(.tertiary)
+                SegmentChip(segment: editing == index ? draft : segment, selected: editing == index)
+                    .background(GeometryReader { g in Color.clear.preference(key: ChipFrames.self, value: [index: g.frame(in: .named("zone"))]) })
+                    .onTapGesture { open(index) }
+                    .onDrag { drag = .from(index); return Self.blockProvider() } preview: { SegmentChip(segment: segment, selected: false) }
+                    .contextMenu {
+                        if segment != "/" { Button("Edit") { open(index) } }
+                        Button("Move Left") { move(index, by: -1) }.disabled(index == 0)
+                        Button("Move Right") { move(index, by: 1) }.disabled(index == segments.count - 1)
+                        Divider()
+                        Button("Remove", role: .destructive) { delete(index) }
+                    }
+            }
+            if segments.isEmpty { Text(emptyText).foregroundStyle(.secondary) }
+        }
+        .frame(maxWidth: .infinity, minHeight: 30, alignment: .leading)
+        .padding(10)
+        .background {
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(rowTargeted ? Color.accentColor.opacity(0.14) : Color.primary.opacity(0.04))
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(rowTargeted ? Color.accentColor : Color.secondary.opacity(0.45),
+                              style: StrokeStyle(lineWidth: rowTargeted ? 2 : 1, dash: rowTargeted ? [] : [5, 3]))
+        }
+        .coordinateSpace(name: "zone")
+        .overlay { insertionLine }
+        .onPreferenceChange(ChipFrames.self) { frames = $0 }
+        .animation(.spring(duration: 0.3), value: segments)
+        .animation(.easeOut(duration: 0.1), value: rowTargeted)
+        .onDrop(of: [.text], delegate: BlockRowDrop(frames: frames, count: segments.count, drag: $drag, dropIndex: $dropIndex, targeted: $rowTargeted) { src, at in
+            editing = nil
+            withAnimation(.spring(duration: 0.3)) {
+                switch src {
+                case .from(let from): segments.moveBlock(from: from, before: at)
+                case .add(let s): segments.insertBlock(s, at: at)
                 }
             }
-            .contentShape(.rect)
-            .dropDestination(for: BlockDrag.self) { items, _ in
-                guard let from = items.first?.from, template.segments.indices.contains(from) else { return false }
-                delete(from); return true
+        })
+        .popover(isPresented: Binding(get: { editing != nil }, set: { if !$0 { commit() } }),
+                 attachmentAnchor: .rect(.rect(anchor)), arrowEdge: .bottom) {
+            if let i = editing {
+                SegmentPopover(draft: $draft, sampleDate: sampleDate,
+                               canMoveLeft: i > 0, canMoveRight: i < segments.count - 1,
+                               onMove: { move(i, by: $0) }, onDelete: { delete(i) }, onDone: commit)
             }
         }
+        .onChange(of: draft) { _, v in
+            // Edits show in the row and in "Next save" as you make them.
+            if let i = editing, segments.indices.contains(i), !v.trimmingCharacters(in: .whitespaces).isEmpty { segments[i] = v }
+        }
+    }
+
+    /// The accent line between two blocks where the dragged block will land (same look as reordering scanned pages).
+    @ViewBuilder var insertionLine: some View {
+        if let at = dropIndex, !segments.isEmpty, drag != .from(at), drag != .from(at - 1) {
+            GeometryReader { _ in
+                let last = frames.keys.max() ?? 0
+                if let f = frames[min(at, last)] {
+                    Capsule().fill(Color.accentColor)
+                        .frame(width: 4, height: f.height + 10)
+                        .shadow(color: Color.accentColor.opacity(0.6), radius: 4)
+                        .position(x: at > last ? f.maxX + 5 : f.minX - 5, y: f.midY)
+                }
+            }.allowsHitTesting(false)
+        }
+    }
+
+    // MARK: Palette (the drop zone for removing)
+
+    var palettes: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(folderBlock ? "Add a block — click or drag it into the folders; “/” starts a new folder level"
+                                 : "Add a block — click or drag it into the name").scaledFont(.caption).foregroundStyle(.secondary)
+                FlowLayout(spacing: 6) {
+                    ForEach(palette, id: \.self) { token in paletteButton(token) }
+                    if folderBlock {
+                        Button { withAnimation(.spring(duration: 0.3)) { segments.insertBlock("/") } } label: {
+                            Label("Folder level  /", systemImage: "folder").labelStyle(.titleAndIcon).scaledFont(.callout).lineLimit(1)
+                        }
+                        .buttonStyle(.bordered).controlSize(.small).fixedSize()
+                        .onDrag { drag = .add("/"); return Self.blockProvider() }
+                        .help("Starts a new folder level: [Year] / [Month]")
+                    }
+                    Button {
+                        segments.insertBlock("text"); open(segments.count - 1)
+                    } label: {
+                        Label("Text", systemImage: "character.cursor.ibeam").labelStyle(.titleAndIcon).scaledFont(.callout).lineLimit(1)
+                    }
+                    .buttonStyle(.bordered).controlSize(.small).fixedSize()
+                    .onDrag { drag = .add("text"); return Self.blockProvider() }
+                    .help("Fixed text, like a prefix or a client name")
+                }
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 4) {
+                    Image(systemName: "apple.intelligence")
+                    Text("From the document — read on this Mac with Apple Intelligence")
+                }.scaledFont(.caption).foregroundStyle(.secondary)
+                FlowLayout(spacing: 6) { ForEach(documentPalette, id: \.self) { token in paletteButton(token) } }
+                if let why = DocAnalyzer.unavailableReason {
+                    Text(why + " " + String(localized: "Dates and RNC are still read without it; other details stay empty until you type them."))
+                        .scaledFont(.caption2).foregroundStyle(.orange)
+                }
+            }
+            if !segments.isEmpty {
+                Text("Drag a block from above onto this area to remove it.").scaledFont(.caption2).foregroundStyle(.tertiary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(10)
+        .background {
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(paletteTargeted ? Color.red.opacity(0.10) : Color.clear)
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(paletteTargeted ? Color.red : (dragFromRow ? Color.red.opacity(0.45) : Color.clear),
+                              style: StrokeStyle(lineWidth: paletteTargeted ? 2 : 1, dash: paletteTargeted ? [] : [5, 3]))
+        }
+        .overlay {
+            if paletteTargeted {
+                Label("Drop here to remove", systemImage: "minus.circle.fill")
+                    .scaledFont(.callout, weight: .semibold).foregroundStyle(.white)
+                    .padding(.horizontal, 12).padding(.vertical, 6).background(Color.red, in: .capsule)
+                    .allowsHitTesting(false)
+            }
+        }
+        .animation(.easeOut(duration: 0.1), value: paletteTargeted)
+        .onDrop(of: [.text], delegate: BlockRemoveDrop(drag: $drag, targeted: $paletteTargeted) { i in delete(i) })
     }
 
     func paletteButton(_ token: NamingToken) -> some View {
-        Button { withAnimation(.spring(duration: 0.3)) { template.insertSegment(token.placeholder) } } label: {
+        Button { withAnimation(.spring(duration: 0.3)) { segments.insertBlock(token.placeholder) } } label: {
             Label(token.title, systemImage: token.systemImage).labelStyle(.titleAndIcon).scaledFont(.callout).lineLimit(1)
         }
         .buttonStyle(.bordered).controlSize(.small).fixedSize()
-        .draggable(BlockDrag(add: token.placeholder))
+        .onDrag { drag = .add(token.placeholder); return Self.blockProvider() }
         .help(token.help)
     }
 
+    // MARK: Editing
+
     func open(_ index: Int) {
-        guard template.segments.indices.contains(index) else { return }
+        guard segments.indices.contains(index), segments[index] != "/" else { return }
         if let f = frames[index] { anchor = f }
-        draft = template.segments[index]; editing = index
+        draft = segments[index]; editing = index
     }
     func commit() {
-        guard let i = editing, template.segments.indices.contains(i) else { editing = nil; return }
+        guard let i = editing, segments.indices.contains(i) else { editing = nil; return }
         let v = draft.trimmingCharacters(in: .whitespaces)
-        if v.isEmpty { template.segments.remove(at: i) } else { template.segments[i] = v }
+        if v.isEmpty { segments.remove(at: i) } else { segments[i] = v }
         editing = nil
     }
     /// Arrow buttons: the block moves, the popover stays open where it is and follows the block's new position.
     func move(_ i: Int, by d: Int) {
         let j = i + d
-        guard template.segments.indices.contains(i), template.segments.indices.contains(j) else { return }
-        withAnimation(.spring(duration: 0.3)) { template.segments.swapAt(i, j) }
+        guard segments.indices.contains(i), segments.indices.contains(j) else { return }
+        withAnimation(.spring(duration: 0.3)) { segments.swapAt(i, j) }
         if editing == i { editing = j }
     }
     func delete(_ i: Int) {
-        guard template.segments.indices.contains(i) else { return }
-        editing = nil; template.segments.remove(at: i)
-    }
-    func drop(_ item: BlockDrag?, before: Int) -> Bool {
-        guard let item else { return false }
+        guard segments.indices.contains(i) else { return }
         editing = nil
-        withAnimation(.spring(duration: 0.3)) {
-            if let from = item.from { template.moveSegment(from: from, before: before) }
-            else if let add = item.add { template.insertSegment(add, at: before) }
-        }
-        return true
+        withAnimation(.spring(duration: 0.3)) { _ = segments.remove(at: i) }
     }
 }
 
@@ -272,6 +377,15 @@ struct SegmentChip: View {
     var segment: String
     var selected: Bool
     var body: some View {
+        if segment == "/" {
+            Label("/", systemImage: "folder").labelStyle(.titleAndIcon).scaledFont(.callout, weight: .semibold).foregroundStyle(.secondary)
+                .padding(.horizontal, 10).padding(.vertical, 6)
+                .background(Color.secondary.opacity(0.14), in: .capsule)
+                .help("New folder level")
+        } else { chipBody }
+    }
+
+    var chipBody: some View {
         HStack(spacing: 2) {
             ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
                 if part.isToken, let token = NamingToken(rawValue: part.name) {

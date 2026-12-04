@@ -135,6 +135,37 @@ public enum DocAnalyzer {
         return t
     }
 
+    /// Value printed next to a field name ("NCF: B0100000001", or the label alone on a line and the value on the next).
+    /// Case, accents, spacing and the dots/colons of the label don't matter. Returns nil when the label isn't found.
+    public static func labelledValue(_ label: String, in lines: [String]) -> String? {
+        func fold(_ s: String) -> String { s.folding(options: .diacriticInsensitive, locale: nil) }
+        let words = fold(label).split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init)
+        guard !words.isEmpty else { return nil }
+        let gap = #"[\s.:#°º_-]*"#
+        let labelPattern = words.map(NSRegularExpression.escapedPattern(for:)).joined(separator: #"[\s.-]*"#)
+        // Not inside a longer word ("e-NCF" is not "NCF"), then the label, then the value: a code with a digit in it.
+        guard let find = try? NSRegularExpression(pattern: #"(?<![A-Za-z0-9-])"# + labelPattern + #"(?![A-Za-z])"# + gap + #"([A-Za-z0-9][A-Za-z0-9/_-]*)?"#,
+                                                  options: [.caseInsensitive]) else { return nil }
+        func code(_ s: String) -> String? {
+            let t = s.trimmingCharacters(in: CharacterSet(charactersIn: "-/_"))
+            return t.contains(where: \.isNumber) ? t : nil
+        }
+        let folded = lines.map(fold)
+        for (i, line) in folded.enumerated() {
+            let ns = line as NSString
+            for m in find.matches(in: line, range: NSRange(location: 0, length: ns.length)) {
+                let r = m.range(at: 1)
+                if r.location != NSNotFound, let v = code(ns.substring(with: r)) { return v }
+                if r.location == NSNotFound, m.range.location + m.range.length >= ns.length, i + 1 < folded.count {
+                    // Label alone at the end of its line: the value is the first word of the next line.
+                    let first = folded[i + 1].split(whereSeparator: { $0.isWhitespace }).first.map(String.init) ?? ""
+                    if let v = code(first) { return v }
+                }
+            }
+        }
+        return nil
+    }
+
     static func looksLikeAddress(_ v: String) -> Bool {
         let n = " " + v.lowercased().folding(options: .diacriticInsensitive, locale: nil) + " "
         return [" autopista", " calle ", " c/", " av ", " av.", " avenida", " carretera", " carr.", " km", " esq", " sector ",

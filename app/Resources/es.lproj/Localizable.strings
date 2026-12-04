@@ -29,6 +29,7 @@
 "Adjust Edges…" = "Ajustar bordes…";
 "After saving" = "Al guardar";
 "All" = "Todas";
+"Always the day of the scan, whatever Date says. Format: {scandate:yyyy-MM-dd}." = "Siempre el día del escaneo, diga lo que diga Fecha. Formato: {scandate:yyyy-MM-dd}.";
 "Appearance" = "Apariencia";
 "Apple Intelligence is still downloading its model. Try again in a few minutes." = "Apple Intelligence todavía está descargando su modelo. Inténtalo de nuevo en unos minutos.";
 "Apple Intelligence is turned off. Turn it on in System Settings → Apple Intelligence & Siri." = "Apple Intelligence está desactivado. Actívalo en Ajustes del Sistema → Apple Intelligence y Siri.";
@@ -113,7 +114,7 @@
 "Date_Title_Number" = "Fecha_Título_Número";
 "Dates and RNC are still read without it; other details stay empty until you type them." = "Sin él igual se leen las fechas y el RNC; los demás datos quedan vacíos hasta que los escribas.";
 "Day" = "Día";
-"Day, 17." = "Día, 17.";
+"Day of the chosen Date, 17." = "Día de la Fecha elegida, 17.";
 "Delete Preset" = "Eliminar preajuste";
 "Detect Document Edges in Imported Photos" = "Detectar bordes del documento en fotos importadas";
 "Discard" = "Descartar";
@@ -148,6 +149,7 @@
 "Excluded" = "Excluida";
 "Excluded — click to include" = "Excluida: haz clic para incluirla";
 "Feeder" = "Alimentador";
+"Field name on the invoice" = "Nombre del campo en la factura";
 "File" = "Archivo";
 "File name" = "Nombre de archivo";
 "Fills the {title} block of the file name. Remembered per preset." = "Rellena el bloque {title} del nombre de archivo. Se recuerda por preajuste.";
@@ -199,7 +201,7 @@
 "Inspector" = "Inspector";
 "Invalid scanner setting (%@)." = "Ajuste del escáner no válido (%@).";
 "Invert" = "Invertir";
-"Invoice, NCF or receipt number." = "Número de factura, NCF o recibo.";
+"Invoice, NCF or receipt number. Click the block to type the field name to look for, e.g. {docnumber:NCF}." = "Número de factura, NCF o recibo. Toca el bloque para escribir el nombre del campo que se busca, p. ej. {docnumber:NCF}.";
 "It disappeared from the network." = "Desapareció de la red.";
 "JPEG – one per page" = "JPEG – uno por página";
 "Keep the scan as it comes from the scanner." = "Deja el escaneo tal como sale del escáner.";
@@ -218,11 +220,12 @@
 "Look for network scanners again" = "Buscar escáneres en la red otra vez";
 "Looking for it on the network…" = "Buscándolo en la red…";
 "Looking for the scanner…" = "Buscando el escáner…";
+"Looks for this name in the recognized text and takes the value next to it. If it isn't found, the number read automatically is used." = "Busca este nombre en el texto reconocido y toma el valor que está al lado. Si no lo encuentra, usa el número leído automáticamente.";
 "MIT — free to use, change and share" = "MIT: libre para usar, modificar y compartir";
 "Mass storage" = "Almacenamiento masivo";
 "Mix text and blocks, e.g. Invoice {date:dd-MM-yyyy}. Date formats: yyyy-MM-dd, dd-MM-yyyy, yyyyMMdd, MMMM (month name)." = "Combina texto y bloques, p. ej. Factura {date:dd-MM-yyyy}. Formatos de fecha: yyyy-MM-dd, dd-MM-yyyy, yyyyMMdd, MMMM (nombre del mes).";
 "Month" = "Mes";
-"Month, 11. {month:MMMM} gives the name (noviembre)." = "Mes, 11. {month:MMMM} da el nombre (noviembre).";
+"Month of the chosen Date, 11. {month:MMMM} gives the name (noviembre)." = "Mes de la Fecha elegida, 11. {month:MMMM} da el nombre (noviembre).";
 "More" = "Más";
 "Move Down" = "Bajar";
 "Move Left" = "Mover a la izquierda";
@@ -356,7 +359,7 @@
 "Scan Now" = "Escanear ahora";
 "Scan again to add more pages · click = include/exclude · Space = big view · drag = reorder" = "Escanea de nuevo para añadir páginas · clic = incluir/excluir · Espacio = vista grande · arrastrar = reordenar";
 "Scan cancelled." = "Escaneo cancelado.";
-"Scan date (or the photo date when set). Format: {date:yyyy-MM-dd}, {date:dd-MM-yyyy}, {date:yyyyMMdd}." = "Fecha del escaneo (o la fecha de la foto, si la pusiste). Formato: {date:yyyy-MM-dd}, {date:dd-MM-yyyy}, {date:yyyyMMdd}.";
+"Scan date" = "Fecha de escaneo";
 "Scan everything in the feeder with the active preset (⌘R, or the scanner's Start button)" = "Escanear todo lo que hay en el alimentador con el preajuste activo (⌘R, o el botón Start del escáner)";
 "Scan or import a page first." = "Primero escanea o importa una página.";
 "Scanexus can't write to the destination folder. Choose another with Change." = "Scanexus no puede escribir en la carpeta de destino. Elige otra con Cambiar.";
@@ -414,6 +417,7 @@
 "The DR-C225 pulls pages in from the bottom. Load them top edge up (normal) and every page comes out upright without guessing." = "El DR-C225 jala las páginas por abajo. Cárgalas con el borde superior hacia arriba (lo normal) y todas salen derechas sin adivinar.";
 "The Location field. Dropped when empty." = "El campo Lugar. Se omite si está vacío.";
 "The Title you type for this batch (remembered per preset)." = "El Título que escribes para este lote (se recuerda por preajuste).";
+"The date chosen in Date (Today, From document or Choose; the photo date for photos). Format: {date:yyyy-MM-dd}, {date:dd-MM-yyyy}, {date:yyyyMMdd}." = "La fecha elegida en Fecha (Hoy, Del documento o Elegir; la fecha de la foto en fotos). Formato: {date:yyyy-MM-dd}, {date:dd-MM-yyyy}, {date:yyyyMMdd}.";
 "The date printed on the document. Format: {docdate:yyyy-MM-dd}; {docdate:yyyy} for a yearly folder." = "La fecha impresa en el documento. Formato: {docdate:yyyy-MM-dd}; {docdate:yyyy} para una carpeta por año.";
 "The destination folder doesn't exist (a disconnected drive?). Choose another with Change." = "La carpeta de destino no existe (¿un disco desconectado?). Elige otra con Cambiar.";
 "The destination is not a folder. Choose another with Change." = "El destino no es una carpeta. Elige otra con Cambiar.";
@@ -466,7 +470,7 @@
 "Who the document is addressed to." = "A quién va dirigido el documento.";
 "With content" = "Con contenido";
 "Year" = "Año";
-"Year, 2026." = "Año, 2026.";
+"Year of the chosen Date, 2026." = "Año de la Fecha elegida, 2026.";
 "You can also drop PDFs and photos here (or File → Import, ⌘I)." = "También puedes soltar PDF y fotos aquí (o Archivo → Importar, ⌘I).";
 "Zoom In" = "Ampliar";
 "Zoom In " = "Ampliar ";
@@ -476,6 +480,7 @@
 "corner" = "esquina";
 "custom" = "otro";
 "dd-MM-yyyy" = "dd-MM-yyyy";
+"e.g. NCF, e-NCF, No. Factura, Conduce" = "p. ej. NCF, e-NCF, No. Factura, Conduce";
 "e.g. Reporte de ventas" = "p. ej. Reporte de ventas";
 "edge" = "borde";
 "in %@" = "en %@";

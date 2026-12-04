@@ -187,6 +187,9 @@ final class ScannerModel: ObservableObject {
     var namingContext: NamingContext {
         var c = NamingContext(date: namingDate, title: title, location: location,
                               source: output.source, preset: selectedPreset?.name ?? "")
+        c.scanDate = Date()
+        // {date}, {year}, {month}, {day} (and the Subfolder) follow the Date choice; each file uses its own document date.
+        c.dateFollowsDocument = documentDateMode == .document && !(scan.kind == .photo && usePhotoDate)
         // {docdate} follows the same choice: a date chosen by hand replaces the one read from the page.
         if documentDateMode == .custom { c.docDateOverride = customDocumentDate }
         return c
@@ -215,7 +218,7 @@ final class ScannerModel: ObservableObject {
     }
 
     var destinationPath: String {
-        var c = namingContext; c.doc = OutputWriter.details(of: OutputWriter.groups(includedPages, format: output.format).first ?? [])
+        let c = namingContext.forFile(OutputWriter.groups(includedPages, format: output.format).first ?? [])
         return OutputWriter.destination(output, c).path.replacingOccurrences(of: NSHomeDirectory(), with: "~")
     }
 

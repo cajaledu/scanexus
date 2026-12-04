@@ -29,6 +29,7 @@
 "Adjust Edges…" = "Adjust Edges…";
 "After saving" = "After saving";
 "All" = "All";
+"Always the day of the scan, whatever Date says. Format: {scandate:yyyy-MM-dd}." = "Always the day of the scan, whatever Date says. Format: {scandate:yyyy-MM-dd}.";
 "Appearance" = "Appearance";
 "Apple Intelligence is still downloading its model. Try again in a few minutes." = "Apple Intelligence is still downloading its model. Try again in a few minutes.";
 "Apple Intelligence is turned off. Turn it on in System Settings → Apple Intelligence & Siri." = "Apple Intelligence is turned off. Turn it on in System Settings → Apple Intelligence & Siri.";
@@ -113,7 +114,7 @@
 "Date_Title_Number" = "Date_Title_Number";
 "Dates and RNC are still read without it; other details stay empty until you type them." = "Dates and RNC are still read without it; other details stay empty until you type them.";
 "Day" = "Day";
-"Day, 17." = "Day, 17.";
+"Day of the chosen Date, 17." = "Day of the chosen Date, 17.";
 "Delete Preset" = "Delete Preset";
 "Detect Document Edges in Imported Photos" = "Detect Document Edges in Imported Photos";
 "Discard" = "Discard";
@@ -148,6 +149,7 @@
 "Excluded" = "Excluded";
 "Excluded — click to include" = "Excluded — click to include";
 "Feeder" = "Feeder";
+"Field name on the invoice" = "Field name on the invoice";
 "File" = "File";
 "File name" = "File name";
 "Fills the {title} block of the file name. Remembered per preset." = "Fills the {title} block of the file name. Remembered per preset.";
@@ -199,7 +201,7 @@
 "Inspector" = "Inspector";
 "Invalid scanner setting (%@)." = "Invalid scanner setting (%@).";
 "Invert" = "Invert";
-"Invoice, NCF or receipt number." = "Invoice, NCF or receipt number.";
+"Invoice, NCF or receipt number. Click the block to type the field name to look for, e.g. {docnumber:NCF}." = "Invoice, NCF or receipt number. Click the block to type the field name to look for, e.g. {docnumber:NCF}.";
 "It disappeared from the network." = "It disappeared from the network.";
 "JPEG – one per page" = "JPEG – one per page";
 "Keep the scan as it comes from the scanner." = "Keep the scan as it comes from the scanner.";
@@ -218,11 +220,12 @@
 "Look for network scanners again" = "Look for network scanners again";
 "Looking for it on the network…" = "Looking for it on the network…";
 "Looking for the scanner…" = "Looking for the scanner…";
+"Looks for this name in the recognized text and takes the value next to it. If it isn't found, the number read automatically is used." = "Looks for this name in the recognized text and takes the value next to it. If it isn't found, the number read automatically is used.";
 "MIT — free to use, change and share" = "MIT — free to use, change and share";
 "Mass storage" = "Mass storage";
 "Mix text and blocks, e.g. Invoice {date:dd-MM-yyyy}. Date formats: yyyy-MM-dd, dd-MM-yyyy, yyyyMMdd, MMMM (month name)." = "Mix text and blocks, e.g. Invoice {date:dd-MM-yyyy}. Date formats: yyyy-MM-dd, dd-MM-yyyy, yyyyMMdd, MMMM (month name).";
 "Month" = "Month";
-"Month, 11. {month:MMMM} gives the name (noviembre)." = "Month, 11. {month:MMMM} gives the name (noviembre).";
+"Month of the chosen Date, 11. {month:MMMM} gives the name (noviembre)." = "Month of the chosen Date, 11. {month:MMMM} gives the name (noviembre).";
 "More" = "More";
 "Move Down" = "Move Down";
 "Move Left" = "Move Left";
@@ -356,7 +359,7 @@
 "Scan Now" = "Scan Now";
 "Scan again to add more pages · click = include/exclude · Space = big view · drag = reorder" = "Scan again to add more pages · click = include/exclude · Space = big view · drag = reorder";
 "Scan cancelled." = "Scan cancelled.";
-"Scan date (or the photo date when set). Format: {date:yyyy-MM-dd}, {date:dd-MM-yyyy}, {date:yyyyMMdd}." = "Scan date (or the photo date when set). Format: {date:yyyy-MM-dd}, {date:dd-MM-yyyy}, {date:yyyyMMdd}.";
+"Scan date" = "Scan date";
 "Scan everything in the feeder with the active preset (⌘R, or the scanner's Start button)" = "Scan everything in the feeder with the active preset (⌘R, or the scanner's Start button)";
 "Scan or import a page first." = "Scan or import a page first.";
 "Scanexus can't write to the destination folder. Choose another with Change." = "Scanexus can't write to the destination folder. Choose another with Change.";
@@ -414,6 +417,7 @@
 "The DR-C225 pulls pages in from the bottom. Load them top edge up (normal) and every page comes out upright without guessing." = "The DR-C225 pulls pages in from the bottom. Load them top edge up (normal) and every page comes out upright without guessing.";
 "The Location field. Dropped when empty." = "The Location field. Dropped when empty.";
 "The Title you type for this batch (remembered per preset)." = "The Title you type for this batch (remembered per preset).";
+"The date chosen in Date (Today, From document or Choose; the photo date for photos). Format: {date:yyyy-MM-dd}, {date:dd-MM-yyyy}, {date:yyyyMMdd}." = "The date chosen in Date (Today, From document or Choose; the photo date for photos). Format: {date:yyyy-MM-dd}, {date:dd-MM-yyyy}, {date:yyyyMMdd}.";
 "The date printed on the document. Format: {docdate:yyyy-MM-dd}; {docdate:yyyy} for a yearly folder." = "The date printed on the document. Format: {docdate:yyyy-MM-dd}; {docdate:yyyy} for a yearly folder.";
 "The destination folder doesn't exist (a disconnected drive?). Choose another with Change." = "The destination folder doesn't exist (a disconnected drive?). Choose another with Change.";
 "The destination is not a folder. Choose another with Change." = "The destination is not a folder. Choose another with Change.";
@@ -466,7 +470,7 @@
 "Who the document is addressed to." = "Who the document is addressed to.";
 "With content" = "With content";
 "Year" = "Year";
-"Year, 2026." = "Year, 2026.";
+"Year of the chosen Date, 2026." = "Year of the chosen Date, 2026.";
 "You can also drop PDFs and photos here (or File → Import, ⌘I)." = "You can also drop PDFs and photos here (or File → Import, ⌘I).";
 "Zoom In" = "Zoom In";
 "Zoom In " = "Zoom In ";
@@ -476,6 +480,7 @@
 "corner" = "corner";
 "custom" = "custom";
 "dd-MM-yyyy" = "dd-MM-yyyy";
+"e.g. NCF, e-NCF, No. Factura, Conduce" = "e.g. NCF, e-NCF, No. Factura, Conduce";
 "e.g. Reporte de ventas" = "e.g. Reporte de ventas";
 "edge" = "edge";
 "in %@" = "in %@";

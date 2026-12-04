@@ -33,8 +33,7 @@ public enum OutputWriter {
     public static func previewNames(groups: [[ScannedPage]], output: OutputSettings, context: NamingContext, firstSequence: Int) -> [String] {
         let gs = groups.isEmpty ? [[]] : groups
         return gs.enumerated().map { i, g in
-            var c = context; c.sequence = firstSequence + i; c.doc = details(of: g)
-            if !g.isEmpty { c.pages = g.count }
+            let c = context.forFile(g, sequence: firstSequence + i)
             return output.naming.render(c) + "." + output.format.fileExtension
         }
     }
@@ -54,7 +53,7 @@ public enum OutputWriter {
         var urls: [URL] = [], appended: [URL] = [], appendFailed: [URL] = []
         var seq = firstSequence
         for group in groups(pages, format: output.format) {
-            var c = context; c.sequence = seq; c.pages = group.count; c.doc = details(of: group)
+            let c = context.forFile(group, sequence: seq)
             // The subfolder may use document details ({supplier}, {docdate:yyyy}), so it is resolved per file.
             let dir = destination(output, c)
             try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)

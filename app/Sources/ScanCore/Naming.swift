@@ -62,7 +62,7 @@ public struct NamingTemplate: Codable, Sendable, Hashable {
 }
 
 public enum NamingToken: String, CaseIterable, Sendable {
-    case date, time, year, month, day, title, event, location, source, preset, seq, pages
+    case date, scandate, time, year, month, day, title, event, location, source, preset, seq, pages
     // Read from the document (Apple Intelligence + rules), per file.
     case supplier, docdate, doctype, docnumber, total, customer
 
@@ -75,7 +75,7 @@ public enum NamingToken: String, CaseIterable, Sendable {
     public var placeholder: String { "{\(rawValue)}" }
     public var title: String {
         switch self {
-        case .date: String(localized: "Date", bundle: .main); case .time: String(localized: "Time", bundle: .main); case .year: String(localized: "Year", bundle: .main); case .month: String(localized: "Month", bundle: .main); case .day: String(localized: "Day", bundle: .main)
+        case .date: String(localized: "Date", bundle: .main); case .scandate: String(localized: "Scan date", bundle: .main); case .time: String(localized: "Time", bundle: .main); case .year: String(localized: "Year", bundle: .main); case .month: String(localized: "Month", bundle: .main); case .day: String(localized: "Day", bundle: .main)
         case .title: String(localized: "Title", bundle: .main); case .event: String(localized: "Event", bundle: .main); case .location: String(localized: "Location", bundle: .main); case .source: String(localized: "Source", bundle: .main)
         case .preset: String(localized: "Preset", bundle: .main); case .seq: String(localized: "Number", bundle: .main); case .pages: String(localized: "Pages", bundle: .main)
         case .supplier: String(localized: "Supplier", bundle: .main); case .docdate: String(localized: "Document date", bundle: .main)
@@ -85,11 +85,12 @@ public enum NamingToken: String, CaseIterable, Sendable {
     }
     public var help: String {
         switch self {
-        case .date: String(localized: "Scan date (or the photo date when set). Format: {date:yyyy-MM-dd}, {date:dd-MM-yyyy}, {date:yyyyMMdd}.", bundle: .main)
+        case .date: String(localized: "The date chosen in Date (Today, From document or Choose; the photo date for photos). Format: {date:yyyy-MM-dd}, {date:dd-MM-yyyy}, {date:yyyyMMdd}.", bundle: .main)
+        case .scandate: String(localized: "Always the day of the scan, whatever Date says. Format: {scandate:yyyy-MM-dd}.", bundle: .main)
         case .time: String(localized: "Time of the save, 143205. Format: {time:HH.mm}.", bundle: .main)
-        case .year: String(localized: "Year, 2026.", bundle: .main)
-        case .month: String(localized: "Month, 11. {month:MMMM} gives the name (noviembre).", bundle: .main)
-        case .day: String(localized: "Day, 17.", bundle: .main)
+        case .year: String(localized: "Year of the chosen Date, 2026.", bundle: .main)
+        case .month: String(localized: "Month of the chosen Date, 11. {month:MMMM} gives the name (noviembre).", bundle: .main)
+        case .day: String(localized: "Day of the chosen Date, 17.", bundle: .main)
         case .title: String(localized: "The Title you type for this batch (remembered per preset).", bundle: .main)
         case .event: String(localized: "Same as Title (ImmiFlow's name for it).", bundle: .main)
         case .location: String(localized: "The Location field. Dropped when empty.", bundle: .main)
@@ -100,7 +101,7 @@ public enum NamingToken: String, CaseIterable, Sendable {
         case .supplier: String(localized: "Who issued the document (store, supplier), read from the page. Corrections are remembered per RNC.", bundle: .main)
         case .docdate: String(localized: "The date printed on the document. Format: {docdate:yyyy-MM-dd}; {docdate:yyyy} for a yearly folder.", bundle: .main)
         case .doctype: String(localized: "Kind of document, e.g. Factura, Recibo.", bundle: .main)
-        case .docnumber: String(localized: "Invoice, NCF or receipt number.", bundle: .main)
+        case .docnumber: String(localized: "Invoice, NCF or receipt number. Click the block to type the field name to look for, e.g. {docnumber:NCF}.", bundle: .main)
         case .total: String(localized: "Grand total as printed.", bundle: .main)
         case .customer: String(localized: "Who the document is addressed to.", bundle: .main)
         }
@@ -108,13 +109,14 @@ public enum NamingToken: String, CaseIterable, Sendable {
     public var systemImage: String {
         switch self {
         case .date, .year, .month, .day: "calendar"
+        case .scandate: "calendar.badge.checkmark"
         case .time: "clock"; case .title, .event: "character.cursor.ibeam"; case .location: "mappin.and.ellipse"
         case .source: "scanner"; case .preset: "slider.horizontal.3"; case .seq: "number"; case .pages: "doc.on.doc"
         case .supplier: "storefront"; case .docdate: "calendar.badge.clock"; case .doctype: "doc.text.magnifyingglass"
         case .docnumber: "number.square"; case .total: "dollarsign.circle"; case .customer: "person"
         }
     }
-    public static let palette: [NamingToken] = [.date, .title, .seq, .time, .year, .month, .day, .location, .source, .preset, .pages]
+    public static let palette: [NamingToken] = [.date, .scandate, .title, .seq, .time, .year, .month, .day, .location, .source, .preset, .pages]
 }
 
 public struct NamingContext: Sendable {
@@ -129,10 +131,52 @@ public struct NamingContext: Sendable {
     public var doc: DocDetails?
     /// A date the user chose for this document: used by {docdate} instead of the date read from the page.
     public var docDateOverride: Date?
+    /// The day and time of the scan/save. {scandate} and {time} always use it. Defaults to `date`.
+    public var scanDate: Date
+    /// True when Date is "From document": each file takes the date read from its own page (see `forFile`).
+    public var dateFollowsDocument = false
+    /// Recognized text of the file's pages, for {docnumber:Label}.
+    public var docText: [String] = []
     public init(date: Date = Date(), title: String = "", location: String = "", source: String = "DR-C225",
                 preset: String = "", sequence: Int? = nil, pages: Int? = nil, doc: DocDetails? = nil) {
-        self.date = date; self.title = title; self.location = location; self.source = source
+        self.date = date; self.scanDate = date; self.title = title; self.location = location; self.source = source
         self.preset = preset; self.sequence = sequence; self.pages = pages; self.doc = doc
+    }
+}
+
+extension NamingContext {
+    /// The context for one file: its details and text, and (Date = From document) its own date.
+    public func forFile(_ group: [ScannedPage], sequence: Int? = nil) -> NamingContext {
+        var c = self
+        if let sequence { c.sequence = sequence }
+        c.pages = group.isEmpty ? pages : group.count
+        c.doc = OutputWriter.details(of: group)
+        c.docText = group.flatMap { $0.text.map(\.text) }
+        if dateFollowsDocument, docDateOverride == nil, let d = c.doc?.date { c.date = d }
+        return c
+    }
+}
+
+extension NamingTemplate {
+    /// The field name typed in a {docnumber:Label} block, if the segment has one.
+    public static func docNumberLabel(in segment: String) -> String? {
+        for case .token(let n, let f) in Naming.pieces(segment) where n == NamingToken.docnumber.rawValue { return f }
+        return nil
+    }
+
+    /// The segment with its {docnumber} block pointing at `label` (empty label: plain {docnumber}).
+    public static func settingDocNumberLabel(_ label: String, in segment: String) -> String {
+        let clean = label.replacingOccurrences(of: "}", with: "").trimmingCharacters(in: .whitespaces)
+        var out = ""
+        for p in Naming.pieces(segment) {
+            switch p {
+            case .text(let t): out += t
+            case .token(let n, let f):
+                if n == NamingToken.docnumber.rawValue { out += clean.isEmpty ? "{docnumber}" : "{docnumber:\(clean)}" }
+                else { out += "{\(n)" + (f.map { ":\($0)" } ?? "") + "}" }
+            }
+        }
+        return out
     }
 }
 
@@ -174,7 +218,8 @@ public enum Naming {
     static func resolve(_ name: String, _ fmt: String?, _ c: NamingContext, digits: Int) -> String {
         switch NamingToken(rawValue: name) {
         case .date: return date(c.date, fmt ?? "yyyy-MM-dd")
-        case .time: return date(c.date, fmt ?? "HHmmss")
+        case .scandate: return date(c.scanDate, fmt ?? "yyyy-MM-dd")
+        case .time: return date(c.scanDate, fmt ?? "HHmmss")
         case .year: return date(c.date, fmt ?? "yyyy")
         case .month: return date(c.date, fmt ?? "MM")
         case .day: return date(c.date, fmt ?? "dd")
@@ -190,7 +235,11 @@ public enum Naming {
         case .supplier: return sanitize(c.doc?.supplier ?? "")
         case .docdate: return (c.docDateOverride ?? c.doc?.date).map { date($0, fmt ?? "yyyy-MM-dd") } ?? ""
         case .doctype: return sanitize(c.doc?.docType ?? "")
-        case .docnumber: return sanitize(c.doc?.number ?? "")
+        case .docnumber:
+            // A hand-typed number wins; otherwise look for the field name given in the block, then fall back.
+            if c.doc?.origin != .user, let label = fmt?.trimmingCharacters(in: .whitespaces), !label.isEmpty,
+               let v = DocAnalyzer.labelledValue(label, in: c.docText) { return sanitize(v) }
+            return sanitize(c.doc?.number ?? "")
         case .total: return sanitize(c.doc?.total ?? "")
         case .customer: return sanitize(c.doc?.customer ?? "")
         case nil: return ""

@@ -249,6 +249,23 @@ struct SegmentPopover: View {
             TextField("Block", text: $draft).textFieldStyle(.roundedBorder).scaledFont(.body, design: .monospaced).frame(width: 320).onSubmit(onDone)
             Text("Mix text and blocks, e.g. Invoice {date:dd-MM-yyyy}. Date formats: yyyy-MM-dd, dd-MM-yyyy, yyyyMMdd, MMMM (month name).")
                 .scaledFont(.caption).foregroundStyle(.secondary).frame(width: 320, alignment: .leading)
+            if NamingTemplate.docNumberLabel(in: draft) != nil || draft.contains("{docnumber") {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Field name on the invoice").scaledFont(.caption, weight: .medium)
+                    TextField("e.g. NCF, e-NCF, No. Factura, Conduce", text: Binding(
+                        get: { NamingTemplate.docNumberLabel(in: draft) ?? "" },
+                        set: { draft = NamingTemplate.settingDocNumberLabel($0, in: draft) }))
+                        .textFieldStyle(.roundedBorder).frame(width: 320)
+                    FlowLayout(spacing: 4) {
+                        ForEach(["NCF", "e-NCF", "No. Factura", "Factura No.", "Conduce"], id: \.self) { l in
+                            Button(l) { draft = NamingTemplate.settingDocNumberLabel(l, in: draft) }.controlSize(.small)
+                        }
+                        Button("Automatic") { draft = NamingTemplate.settingDocNumberLabel("", in: draft) }.controlSize(.small)
+                    }.frame(width: 320, alignment: .leading)
+                    Text("Looks for this name in the recognized text and takes the value next to it. If it isn't found, the number read automatically is used.")
+                        .scaledFont(.caption).foregroundStyle(.secondary).frame(width: 320, alignment: .leading)
+                }
+            }
             FlowLayout(spacing: 4) {
                 ForEach(NamingToken.palette, id: \.self) { t in Button(t.title) { draft += t.placeholder }.controlSize(.small) }
                 Button("dd-MM-yyyy") { draft += "{date:dd-MM-yyyy}" }.controlSize(.small)

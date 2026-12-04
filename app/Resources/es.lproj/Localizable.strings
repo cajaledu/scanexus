@@ -74,6 +74,9 @@
 "Check the corners, then Apply." = "Revisa las esquinas y luego pulsa Aplicar.";
 "Choose" = "Elegir";
 "Choose PDFs or photos. Each PDF page and each image becomes a page, like a scan." = "Elige PDF o fotos. Cada página del PDF y cada imagen se convierte en una página, como un escaneo.";
+"Choose folder…" = "Elegir carpeta…";
+"Choose the folder this preset saves into. Saved with the preset." = "Elige la carpeta donde guarda este preajuste. Se guarda con el preajuste.";
+"Choose the subfolders inside the folder, with blocks like the file name." = "Elige las subcarpetas dentro de la carpeta, con bloques como en el nombre del archivo.";
 "Choose where this preset saves its files. Saved with the preset." = "Elige dónde guarda sus archivos este preajuste. Se guarda con el preajuste.";
 "Choose “All” above to see every page." = "Elige «Todas» arriba para ver todas las páginas.";
 "Clean background" = "Limpiar fondo";
@@ -121,6 +124,7 @@
 "Day of the chosen Date, 17." = "Día de la Fecha elegida, 17.";
 "Day, month, year" = "Día, mes, año";
 "Delete Preset" = "Eliminar preajuste";
+"Destination" = "Destino";
 "Detect Document Edges in Imported Photos" = "Detectar bordes del documento en fotos importadas";
 "Discard" = "Descartar";
 "Discard this batch" = "Descartar este lote";
@@ -144,6 +148,7 @@
 "Duplicate" = "Duplicar";
 "EXCLUDED" = "EXCLUIDA";
 "Each preset has its own destination folder: change it in the main window, next to “Saves to”." = "Cada preajuste tiene su propia carpeta de destino: cámbiala en la ventana principal, junto a «Guarda en».";
+"Each preset has its own destination, subfolders and “Combine with an existing PDF”: change them in the main window, under Destination." = "Cada preajuste tiene su propio destino, subcarpetas y «Combinar con un PDF existente»: cámbialos en la ventana principal, en Destino.";
 "Edit" = "Editar";
 "Edit File Name…" = "Editar nombre de archivo…";
 "Edited by you." = "Editado por ti.";
@@ -173,10 +178,12 @@
 "Flatbed: after each scan you check the page corners (they snap to the edges; hold ⌘ to place freely). In Photo mode, several photos on the glass are split automatically." = "Cama plana: después de cada escaneo revisas las esquinas de la página (se ajustan a los bordes; mantén ⌘ para colocarlas libremente). En modo Foto, varias fotos sobre el cristal se separan automáticamente.";
 "Folder" = "Carpeta";
 "Folder level  /" = "Nivel de carpeta  /";
+"Folder: the parent folder, chosen above." = "Carpeta: la carpeta principal, elegida arriba.";
 "For this document only: “Date” and “Document date” both use it. Back to Today after saving; the preset doesn't change." = "Solo para este documento: «Fecha» y «Fecha del documento» la usan. Vuelve a Hoy después de guardar; el preajuste no cambia.";
 "Format" = "Formato";
 "Format and text recognition…" = "Formato y reconocimiento de texto…";
 "Format, folder and text recognition…" = "Formato, carpeta y reconocimiento de texto…";
+"Format, quality, searchable PDF and languages, and opening after saving are in Settings (⌘,)." = "El formato, la calidad, el PDF con texto buscable, los idiomas y abrir después de guardar están en Ajustes (⌘,).";
 "Format, quality, searchable PDF and languages, combining with an existing PDF and opening after saving are in Settings (⌘,)." = "Formato, calidad, PDF con texto e idiomas, combinar con un PDF existente y abrir al guardar están en Ajustes (⌘,).";
 "Format, quality, searchable PDF and languages, folder, combining with an existing PDF and opening after saving are in Settings (⌘,)." = "Formato, calidad, PDF con texto e idiomas, carpeta, combinar con un PDF existente y abrir al guardar están en Ajustes (⌘,).";
 "Found %lld documents — each becomes its own page. Check the outlines, then click Add Pages." = "Se encontraron %lld documentos; cada uno será su propia página. Revisa los contornos y haz clic en Añadir páginas.";
@@ -268,6 +275,8 @@
 "No pages yet" = "Aún no hay páginas";
 "No sheet was scanned." = "No se escaneó ninguna hoja.";
 "No subfolder: files go straight into the folder" = "Sin subcarpeta: los archivos van directo a la carpeta";
+"No subfolders" = "Sin subcarpetas";
+"No subfolders: files go straight into the folder" = "Sin subcarpetas: los archivos van directo a la carpeta";
 "No text could be read on the page. Pick the date with Choose." = "No se pudo leer texto en la página. Elige la fecha con Elegir.";
 "None" = "Ninguno";
 "None recognised" = "No se reconoció texto";
@@ -279,6 +288,7 @@
 "Numbers continue across saves made the same day with this preset; tomorrow starts at 1." = "La numeración continúa entre los guardados del mismo día con este preajuste; mañana empieza en 1.";
 "Object %lld of %lld" = "Objeto %1$lld de %2$lld";
 "On: new pages are added to the end of the PDF that already has this name. Off: a new copy is saved with a number, e.g. “name (2).pdf”. Saved with the preset." = "Activado: las páginas nuevas se añaden al final del PDF que ya tiene este nombre. Desactivado: se guarda una copia nueva con un número, p. ej. «nombre (2).pdf». Se guarda con el preajuste.";
+"On: when you save, new pages are added to the end of the PDF that already has this name. Off: a new copy is saved with a number, e.g. “name (2).pdf”. Saved with the preset." = "Activado: al guardar, las páginas nuevas se añaden al final del PDF que ya tiene ese nombre. Desactivado: se guarda una copia nueva con número, p. ej. «nombre (2).pdf». Se guarda con el preajuste.";
 "One running number for this preset forever (photo archives)." = "Una sola numeración continua para este preajuste, para siempre (archivos de fotos).";
 "Only blank pages in this batch" = "En este lote solo hay páginas vacías";
 "Open after saving" = "Abrir después de guardar";
@@ -426,6 +436,7 @@
 "Stopping…" = "Deteniendo…";
 "Straighten" = "Enderezar";
 "Subfolder" = "Subcarpeta";
+"Subfolders: created inside the folder, one level for each “/”." = "Subcarpetas: se crean dentro de la carpeta, un nivel por cada «/».";
 "Supplier" = "Proveedor";
 "System" = "Sistema";
 "TIFF – one per page" = "TIFF – uno por página";
@@ -442,6 +453,7 @@
 "The destination folder doesn't exist (a disconnected drive?). Choose another with Change." = "La carpeta de destino no existe (¿un disco desconectado?). Elige otra con Cambiar.";
 "The destination is not a folder. Choose another with Change." = "El destino no es una carpeta. Elige otra con Cambiar.";
 "The document feeder is empty. Load the pages top edge up and scan again." = "El alimentador está vacío. Carga las páginas con el borde superior hacia arriba y vuelve a escanear.";
+"The folder is already called “%@”: the first subfolder repeats it, so the path has it twice." = "La carpeta ya se llama «%@»: la primera subcarpeta la repite, así que la ruta la tiene dos veces.";
 "The new language is used the next time %@ opens. Scanned pages that are not saved yet will be lost." = "El nuevo idioma se usará la próxima vez que se abra %@. Las páginas escaneadas que aún no se hayan guardado se perderán.";
 "The preset's name." = "El nombre del preajuste.";
 "The scan failed: %@" = "Falló el escaneo: %@";

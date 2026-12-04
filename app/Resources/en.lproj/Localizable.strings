@@ -74,6 +74,9 @@
 "Check the corners, then Apply." = "Check the corners, then Apply.";
 "Choose" = "Choose";
 "Choose PDFs or photos. Each PDF page and each image becomes a page, like a scan." = "Choose PDFs or photos. Each PDF page and each image becomes a page, like a scan.";
+"Choose folder…" = "Choose folder…";
+"Choose the folder this preset saves into. Saved with the preset." = "Choose the folder this preset saves into. Saved with the preset.";
+"Choose the subfolders inside the folder, with blocks like the file name." = "Choose the subfolders inside the folder, with blocks like the file name.";
 "Choose where this preset saves its files. Saved with the preset." = "Choose where this preset saves its files. Saved with the preset.";
 "Choose “All” above to see every page." = "Choose “All” above to see every page.";
 "Clean background" = "Clean background";
@@ -121,6 +124,7 @@
 "Day of the chosen Date, 17." = "Day of the chosen Date, 17.";
 "Day, month, year" = "Day, month, year";
 "Delete Preset" = "Delete Preset";
+"Destination" = "Destination";
 "Detect Document Edges in Imported Photos" = "Detect Document Edges in Imported Photos";
 "Discard" = "Discard";
 "Discard this batch" = "Discard this batch";
@@ -144,6 +148,7 @@
 "Duplicate" = "Duplicate";
 "EXCLUDED" = "EXCLUDED";
 "Each preset has its own destination folder: change it in the main window, next to “Saves to”." = "Each preset has its own destination folder: change it in the main window, next to “Saves to”.";
+"Each preset has its own destination, subfolders and “Combine with an existing PDF”: change them in the main window, under Destination." = "Each preset has its own destination, subfolders and “Combine with an existing PDF”: change them in the main window, under Destination.";
 "Edit" = "Edit";
 "Edit File Name…" = "Edit File Name…";
 "Edited by you." = "Edited by you.";
@@ -173,10 +178,12 @@
 "Flatbed: after each scan you check the page corners (they snap to the edges; hold ⌘ to place freely). In Photo mode, several photos on the glass are split automatically." = "Flatbed: after each scan you check the page corners (they snap to the edges; hold ⌘ to place freely). In Photo mode, several photos on the glass are split automatically.";
 "Folder" = "Folder";
 "Folder level  /" = "Folder level  /";
+"Folder: the parent folder, chosen above." = "Folder: the parent folder, chosen above.";
 "For this document only: “Date” and “Document date” both use it. Back to Today after saving; the preset doesn't change." = "For this document only: “Date” and “Document date” both use it. Back to Today after saving; the preset doesn't change.";
 "Format" = "Format";
 "Format and text recognition…" = "Format and text recognition…";
 "Format, folder and text recognition…" = "Format, folder and text recognition…";
+"Format, quality, searchable PDF and languages, and opening after saving are in Settings (⌘,)." = "Format, quality, searchable PDF and languages, and opening after saving are in Settings (⌘,).";
 "Format, quality, searchable PDF and languages, combining with an existing PDF and opening after saving are in Settings (⌘,)." = "Format, quality, searchable PDF and languages, combining with an existing PDF and opening after saving are in Settings (⌘,).";
 "Format, quality, searchable PDF and languages, folder, combining with an existing PDF and opening after saving are in Settings (⌘,)." = "Format, quality, searchable PDF and languages, folder, combining with an existing PDF and opening after saving are in Settings (⌘,).";
 "Found %lld documents — each becomes its own page. Check the outlines, then click Add Pages." = "Found %lld documents — each becomes its own page. Check the outlines, then click Add Pages.";
@@ -268,6 +275,8 @@
 "No pages yet" = "No pages yet";
 "No sheet was scanned." = "No sheet was scanned.";
 "No subfolder: files go straight into the folder" = "No subfolder: files go straight into the folder";
+"No subfolders" = "No subfolders";
+"No subfolders: files go straight into the folder" = "No subfolders: files go straight into the folder";
 "No text could be read on the page. Pick the date with Choose." = "No text could be read on the page. Pick the date with Choose.";
 "None" = "None";
 "None recognised" = "None recognised";
@@ -279,6 +288,7 @@
 "Numbers continue across saves made the same day with this preset; tomorrow starts at 1." = "Numbers continue across saves made the same day with this preset; tomorrow starts at 1.";
 "Object %lld of %lld" = "Object %lld of %lld";
 "On: new pages are added to the end of the PDF that already has this name. Off: a new copy is saved with a number, e.g. “name (2).pdf”. Saved with the preset." = "On: new pages are added to the end of the PDF that already has this name. Off: a new copy is saved with a number, e.g. “name (2).pdf”. Saved with the preset.";
+"On: when you save, new pages are added to the end of the PDF that already has this name. Off: a new copy is saved with a number, e.g. “name (2).pdf”. Saved with the preset." = "On: when you save, new pages are added to the end of the PDF that already has this name. Off: a new copy is saved with a number, e.g. “name (2).pdf”. Saved with the preset.";
 "One running number for this preset forever (photo archives)." = "One running number for this preset forever (photo archives).";
 "Only blank pages in this batch" = "Only blank pages in this batch";
 "Open after saving" = "Open after saving";
@@ -426,6 +436,7 @@
 "Stopping…" = "Stopping…";
 "Straighten" = "Straighten";
 "Subfolder" = "Subfolder";
+"Subfolders: created inside the folder, one level for each “/”." = "Subfolders: created inside the folder, one level for each “/”.";
 "Supplier" = "Supplier";
 "System" = "System";
 "TIFF – one per page" = "TIFF – one per page";
@@ -442,6 +453,7 @@
 "The destination folder doesn't exist (a disconnected drive?). Choose another with Change." = "The destination folder doesn't exist (a disconnected drive?). Choose another with Change.";
 "The destination is not a folder. Choose another with Change." = "The destination is not a folder. Choose another with Change.";
 "The document feeder is empty. Load the pages top edge up and scan again." = "The document feeder is empty. Load the pages top edge up and scan again.";
+"The folder is already called “%@”: the first subfolder repeats it, so the path has it twice." = "The folder is already called “%@”: the first subfolder repeats it, so the path has it twice.";
 "The new language is used the next time %@ opens. Scanned pages that are not saved yet will be lost." = "The new language is used the next time %@ opens. Scanned pages that are not saved yet will be lost.";
 "The preset's name." = "The preset's name.";
 "The scan failed: %@" = "The scan failed: %@";

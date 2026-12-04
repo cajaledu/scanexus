@@ -219,6 +219,13 @@ final class ScannerModel: ObservableObject {
                                   context: ctx, firstSequence: firstSequence)
     }
 
+    /// The subfolder structure as the next save would write it (‹…› marks what a page will fill in).
+    var subfolderPreview: String {
+        var c = namingContext.forFile(OutputWriter.groups(includedPages, format: output.format).first ?? [])
+        c.placeholders = includedPages.isEmpty
+        return NamingTemplate.renderPath(output.subfolder, c)
+    }
+
     var destinationPath: String {
         var c = namingContext.forFile(OutputWriter.groups(includedPages, format: output.format).first ?? [])
         c.placeholders = includedPages.isEmpty

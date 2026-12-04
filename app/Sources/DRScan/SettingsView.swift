@@ -147,12 +147,8 @@ struct OutputSettingsView: View {
                 }
             }
             Section("After saving") {
-                Text("Each preset has its own destination folder: change it in the main window, next to “Saves to”.")
+                Text("Each preset has its own destination, subfolders and “Combine with an existing PDF”: change them in the main window, under Destination.")
                     .scaledFont(.caption).foregroundStyle(.secondary)
-                if model.output.format.isPDF {
-                    Toggle("Combine with an existing PDF of the same name", isOn: $model.output.appendToExistingPDF)
-                        .help("On: new pages are added to the end of the PDF that already has this name. Off: a new copy is saved with a number, e.g. “name (2).pdf”. Saved with the preset.")
-                }
                 Toggle("Open after saving", isOn: $model.output.openAfterSave)
             }
         }

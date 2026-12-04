@@ -123,6 +123,14 @@ extension NamingTemplate {
         flush()
         return out
     }
+    /// True when the first subfolder block is plain text equal to the last component of the parent folder
+    /// (the path would repeat it: «Facturas 2026/Facturas 2026/…»).
+    public static func subfolderRepeatsParent(folder: String, subfolder: String) -> Bool {
+        guard let first = pathBlocks(subfolder).first, first != "/", !first.contains("{") else { return false }
+        let last = (folder as NSString).lastPathComponent
+        return !last.isEmpty && first.trimmingCharacters(in: .whitespaces).lowercased() == last.lowercased()
+    }
+
     public static func pathString(_ blocks: [String]) -> String { blocks.joined() }
 }
 

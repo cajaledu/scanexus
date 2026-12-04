@@ -200,3 +200,22 @@ final class SubfolderBlocksTests: XCTestCase {
         a.insertBlock("/", at: 1); XCTAssertEqual(a, ["b", "/", "c", "a"])
     }
 }
+
+final class DestinationTests: XCTestCase {
+    func testRepeatedParentFolderIsDetected() {
+        let folder = "/Users/example/Work/Invoices/2026"
+        XCTAssertTrue(NamingTemplate.subfolderRepeatsParent(folder: folder, subfolder: "Facturas 2026/{docdate:yyyyMM}"))
+        XCTAssertTrue(NamingTemplate.subfolderRepeatsParent(folder: folder + "/", subfolder: "facturas 2026"))
+        XCTAssertFalse(NamingTemplate.subfolderRepeatsParent(folder: folder, subfolder: "{docdate:yyyyMM}/{docdate:dd}"))
+        XCTAssertFalse(NamingTemplate.subfolderRepeatsParent(folder: folder, subfolder: ""))
+        XCTAssertFalse(NamingTemplate.subfolderRepeatsParent(folder: folder, subfolder: "/Facturas 2026"))
+        XCTAssertFalse(NamingTemplate.subfolderRepeatsParent(folder: folder, subfolder: "Otro/Facturas 2026"))
+    }
+
+    func testPresetKeepsCombineOptionAndSubfolder() throws {
+        var o = OutputSettings(); o.appendToExistingPDF = true; o.subfolder = "{docdate:yyyyMM}/{docdate:dd}"
+        let back = try JSONDecoder().decode(OutputSettings.self, from: JSONEncoder().encode(o))
+        XCTAssertTrue(back.appendToExistingPDF)
+        XCTAssertEqual(back.subfolder, "{docdate:yyyyMM}/{docdate:dd}")
+    }
+}

@@ -517,6 +517,18 @@ ES = {
 "Drag a block from above onto this area to remove it.": "Arrastra un bloque de arriba a esta zona para quitarlo.",
 "Drop here to remove": "Suelta aquí para quitar",
 "New folder level": "Nuevo nivel de carpeta",
+"Destination": "Destino",
+"Choose folder…": "Elegir carpeta…",
+"Choose the folder this preset saves into. Saved with the preset.": "Elige la carpeta donde guarda este preajuste. Se guarda con el preajuste.",
+"Folder: the parent folder, chosen above.": "Carpeta: la carpeta principal, elegida arriba.",
+"No subfolders": "Sin subcarpetas",
+"Choose the subfolders inside the folder, with blocks like the file name.": "Elige las subcarpetas dentro de la carpeta, con bloques como en el nombre del archivo.",
+"Subfolders: created inside the folder, one level for each “/”.": "Subcarpetas: se crean dentro de la carpeta, un nivel por cada «/».",
+"The folder is already called “%@”: the first subfolder repeats it, so the path has it twice.": "La carpeta ya se llama «%@»: la primera subcarpeta la repite, así que la ruta la tiene dos veces.",
+"No subfolders: files go straight into the folder": "Sin subcarpetas: los archivos van directo a la carpeta",
+"On: when you save, new pages are added to the end of the PDF that already has this name. Off: a new copy is saved with a number, e.g. “name (2).pdf”. Saved with the preset.": "Activado: al guardar, las páginas nuevas se añaden al final del PDF que ya tiene ese nombre. Desactivado: se guarda una copia nueva con número, p. ej. «nombre (2).pdf». Se guarda con el preajuste.",
+"Format, quality, searchable PDF and languages, and opening after saving are in Settings (⌘,).": "El formato, la calidad, el PDF con texto buscable, los idiomas y abrir después de guardar están en Ajustes (⌘,).",
+"Each preset has its own destination, subfolders and “Combine with an existing PDF”: change them in the main window, under Destination.": "Cada preajuste tiene su propio destino, subcarpetas y «Combinar con un PDF existente»: cámbialos en la ventana principal, en Destino.",
 }
 
 # Plural keys (go to Localizable.stringsdict): key -> (en one, en other, es one, es other). Each uses a single %lld.

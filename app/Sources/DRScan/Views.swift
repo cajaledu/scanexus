@@ -310,24 +310,18 @@ struct SettingsSidebar: View {
                         Text("+ \(model.previewNames.count - 1) more, numbered").scaledFont(.caption).foregroundStyle(.secondary)
                     }
                 }
-                LabeledContent("Saves to") {
-                    HStack(spacing: 8) {
-                        Text(verbatim: "\(FileManager.default.displayName(atPath: model.output.folder))\(model.output.subfolder.isEmpty ? "" : "/" + model.output.subfolder)")
-                            .scaledFont(.callout).foregroundStyle(model.destinationWarning == nil ? .secondary : Color.orange)
-                            .lineLimit(1).truncationMode(.middle)
-                            .help(model.output.subfolder.isEmpty ? model.output.folder : model.output.folder + "/" + model.output.subfolder)
-                        Button("Change…") { chooseFolder() }
-                            .controlSize(.small).fixedSize()
-                            .help("Choose where this preset saves its files. Saved with the preset.")
-                    }
-                }
+                DestinationSection(chooseFolder: chooseFolder)
                 if let w = model.destinationWarning {
                     Label(w, systemImage: "exclamationmark.triangle.fill").scaledFont(.caption).foregroundStyle(.orange)
+                }
+                if model.output.format.isPDF {
+                    Toggle("Combine with an existing PDF of the same name", isOn: $model.output.appendToExistingPDF)
+                        .help("On: when you save, new pages are added to the end of the PDF that already has this name. Off: a new copy is saved with a number, e.g. “name (2).pdf”. Saved with the preset.")
                 }
                 SettingsLink {
                     Label("Format and text recognition…", systemImage: "slider.horizontal.3")
                 }
-                .help("Format, quality, searchable PDF and languages, combining with an existing PDF and opening after saving are in Settings (⌘,).")
+                .help("Format, quality, searchable PDF and languages, and opening after saving are in Settings (⌘,).")
             } header: { SectionHeader(title: "Output", systemImage: "tray.and.arrow.down") }
             if Donation.isAvailable {
                 Section { DonationRow() }

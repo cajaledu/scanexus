@@ -77,17 +77,6 @@ struct NameBuilderSheet: View {
                     Text("Source").foregroundStyle(.secondary)
                     TextField("DR-C225", text: $model.output.source).frame(maxWidth: 360)
                 }
-                GridRow(alignment: .firstTextBaseline) {
-                    Text("Subfolder").foregroundStyle(.secondary)
-                    VStack(alignment: .leading, spacing: 4) {
-                        TemplateEditor(segments: Binding(get: { NamingTemplate.pathBlocks(model.output.subfolder) },
-                                                         set: { model.output.subfolder = NamingTemplate.pathString($0) }),
-                                       sampleDate: model.namingDate,
-                                       palette: [.year, .month, .day, .date, .title, .preset],
-                                       documentPalette: [.docdate, .supplier, .doctype, .customer],
-                                       folderBlock: true, emptyText: "No subfolder: files go straight into the folder")
-                    }.frame(maxWidth: .infinity, alignment: .leading)
-                }
             }
 
             if model.scan.kind == .document {
@@ -184,6 +173,9 @@ struct TemplateEditor: View {
     @State private var frames: [Int: CGRect] = [:]
     /// Where the popover points. Fixed when it opens, so the arrows can move the block without the popover following it.
     @State private var anchor = CGRect(x: 0, y: 0, width: 1, height: 1)
+    /// One identity per block, kept in step with `segments`, so a moved block slides to its new place instead of
+    /// the chips changing text in place.
+    @State private var ids: [UUID] = []
     @State private var drag: BlockDragSource?
     @State private var dropIndex: Int?
     @State private var rowTargeted = false
@@ -197,13 +189,27 @@ struct TemplateEditor: View {
             row
             palettes
         }
+        .onChange(of: segments) { _, _ in if ids.count != segments.count { ids = segments.map { _ in UUID() } } }
+    }
+
+    private struct Row: Identifiable { let id: UUID; let index: Int; let segment: String }
+    private var rows: [Row] {
+        segments.enumerated().map { i, s in
+            Row(id: i < ids.count && ids.count == segments.count ? ids[i] : UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", i))!, index: i, segment: s)
+        }
+    }
+    /// Applies a change to the blocks and their identities together.
+    private func edit(_ f: (inout [String], inout [UUID]) -> Void) {
+        if ids.count != segments.count { ids = segments.map { _ in UUID() } }
+        f(&segments, &ids)
     }
 
     // MARK: Row of blocks (the drop zone for adding and reordering)
 
     var row: some View {
         FlowLayout(spacing: 6) {
-            ForEach(Array(segments.enumerated()), id: \.offset) { index, segment in
+            ForEach(rows) { r in
+                let index = r.index, segment = r.segment
                 if index > 0 && !separator.isEmpty {
                     Text(separator.trimmingCharacters(in: .whitespaces).isEmpty ? "␣" : separator.trimmingCharacters(in: .whitespaces))
                         .scaledFont(.callout, design: .monospaced).foregroundStyle(.tertiary)
@@ -240,8 +246,12 @@ struct TemplateEditor: View {
             editing = nil
             withAnimation(.spring(duration: 0.3)) {
                 switch src {
-                case .from(let from): segments.moveBlock(from: from, before: at)
-                case .add(let s): segments.insertBlock(s, at: at)
+                case .from(let from): edit { segs, ids in
+                    segs.moveBlock(from: from, before: at)
+                    guard ids.indices.contains(from), (0...ids.count).contains(at) else { return }
+                    let id = ids.remove(at: from); ids.insert(id, at: at > from ? at - 1 : at)
+                }
+                case .add(let s): edit { $0.insertBlock(s, at: at); $1.insert(UUID(), at: min(max(at, 0), $1.count)) }
                 }
             }
         })
@@ -284,7 +294,7 @@ struct TemplateEditor: View {
                 FlowLayout(spacing: 6) {
                     ForEach(palette, id: \.self) { token in paletteButton(token) }
                     if folderBlock {
-                        Button { withAnimation(.spring(duration: 0.3)) { segments.insertBlock("/") } } label: {
+                        Button { withAnimation(.spring(duration: 0.3)) { edit { $0.insertBlock("/"); $1.append(UUID()) } } } label: {
                             Label("Folder level  /", systemImage: "folder").labelStyle(.titleAndIcon).scaledFont(.callout).lineLimit(1)
                         }
                         .buttonStyle(.bordered).controlSize(.small).fixedSize()
@@ -292,7 +302,7 @@ struct TemplateEditor: View {
                         .help("Starts a new folder level: [Year] / [Month]")
                     }
                     Button {
-                        segments.insertBlock("text"); open(segments.count - 1)
+                        edit { $0.insertBlock("text"); $1.append(UUID()) }; open(segments.count - 1)
                     } label: {
                         Label("Text", systemImage: "character.cursor.ibeam").labelStyle(.titleAndIcon).scaledFont(.callout).lineLimit(1)
                     }
@@ -338,7 +348,7 @@ struct TemplateEditor: View {
     }
 
     func paletteButton(_ token: NamingToken) -> some View {
-        Button { withAnimation(.spring(duration: 0.3)) { segments.insertBlock(token.placeholder) } } label: {
+        Button { withAnimation(.spring(duration: 0.3)) { edit { $0.insertBlock(token.placeholder); $1.append(UUID()) } } } label: {
             Label(token.title, systemImage: token.systemImage).labelStyle(.titleAndIcon).scaledFont(.callout).lineLimit(1)
         }
         .buttonStyle(.bordered).controlSize(.small).fixedSize()
@@ -356,20 +366,21 @@ struct TemplateEditor: View {
     func commit() {
         guard let i = editing, segments.indices.contains(i) else { editing = nil; return }
         let v = draft.trimmingCharacters(in: .whitespaces)
-        if v.isEmpty { segments.remove(at: i) } else { segments[i] = v }
+        if v.isEmpty { edit { $0.remove(at: i); $1.remove(at: i) } } else { segments[i] = v }
         editing = nil
     }
     /// Arrow buttons: the block moves, the popover stays open where it is and follows the block's new position.
     func move(_ i: Int, by d: Int) {
         let j = i + d
         guard segments.indices.contains(i), segments.indices.contains(j) else { return }
-        withAnimation(.spring(duration: 0.3)) { segments.swapAt(i, j) }
+        // Same spring as dragging: the two blocks glide past each other.
+        withAnimation(.spring(duration: 0.3)) { edit { $0.swapAt(i, j); $1.swapAt(i, j) } }
         if editing == i { editing = j }
     }
     func delete(_ i: Int) {
         guard segments.indices.contains(i) else { return }
         editing = nil
-        withAnimation(.spring(duration: 0.3)) { _ = segments.remove(at: i) }
+        withAnimation(.spring(duration: 0.3)) { edit { $0.remove(at: i); $1.remove(at: i) } }
     }
 }
 

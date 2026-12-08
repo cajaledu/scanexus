@@ -12,7 +12,7 @@ final class DocReadReportTests: XCTestCase {
         return p
     }
 
-    /// Carlos's name: date — title — e-NCF. The e-NCF is reported next to the date, not only the date.
+    /// A name: date — title — e-NCF. The e-NCF is reported next to the date, not only the date.
     func testReportsEveryDocumentBlockOfTheName() {
         var d = DocDetails(); d.supplier = "FERRETERIA EJEMPLO"
         let p = page(["FERRETERIA EJEMPLO SRL", "Fecha: 07-12-2026", "e-NCF: E310000000789"], details: d)

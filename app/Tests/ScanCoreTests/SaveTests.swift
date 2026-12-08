@@ -33,7 +33,7 @@ final class SaveTests: XCTestCase {
         return o
     }
 
-    func context() -> NamingContext { NamingContext(title: "Ventas Ejemplo") }
+    func context() -> NamingContext { NamingContext(title: "Ventas Tienda Ejemplo") }
 
     func pdfText(_ url: URL) -> String { PDFDocument(url: url)?.string ?? "" }
 
@@ -41,8 +41,8 @@ final class SaveTests: XCTestCase {
         let o = output(append: false)
         let a = try OutputWriter.save([page("ALPHA")], output: o, context: context(), firstSequence: 1)
         let b = try OutputWriter.save([page("BRAVO")], output: o, context: context(), firstSequence: 1)
-        XCTAssertEqual(a.urls.first?.lastPathComponent, "Ventas Ejemplo.pdf")
-        XCTAssertEqual(b.urls.first?.lastPathComponent, "Ventas Ejemplo (2).pdf")
+        XCTAssertEqual(a.urls.first?.lastPathComponent, "Ventas Tienda Ejemplo.pdf")
+        XCTAssertEqual(b.urls.first?.lastPathComponent, "Ventas Tienda Ejemplo (2).pdf")
         XCTAssertTrue(b.appended.isEmpty)
         XCTAssertEqual(PDFDocument(url: a.urls[0])?.pageCount, 1, "the original is untouched")
     }
@@ -60,21 +60,21 @@ final class SaveTests: XCTestCase {
         XCTAssertTrue(doc.page(at: 1)?.string?.contains("BRAVO") == true)
         XCTAssertTrue(doc.page(at: 2)?.string?.contains("CHARLIE") == true)
         let files = try FileManager.default.contentsOfDirectory(atPath: dir.path).filter { $0.hasSuffix(".pdf") }
-        XCTAssertEqual(files, ["Ventas Ejemplo.pdf"], "no extra copies or temporary files are left")
+        XCTAssertEqual(files, ["Ventas Tienda Ejemplo.pdf"], "no extra copies or temporary files are left")
     }
 
     func testAppendWithNoExistingFileWritesNewFile() throws {
         let r = try OutputWriter.save([page("ALPHA")], output: output(append: true), context: context(), firstSequence: 1)
-        XCTAssertEqual(r.urls.first?.lastPathComponent, "Ventas Ejemplo.pdf")
+        XCTAssertEqual(r.urls.first?.lastPathComponent, "Ventas Tienda Ejemplo.pdf")
         XCTAssertTrue(r.appended.isEmpty)
     }
 
     func testDamagedExistingFileFallsBackToNewCopy() throws {
-        let bad = dir.appendingPathComponent("Ventas Ejemplo.pdf")
+        let bad = dir.appendingPathComponent("Ventas Tienda Ejemplo.pdf")
         try Data("not a pdf".utf8).write(to: bad)
         let r = try OutputWriter.save([page("ALPHA")], output: output(append: true), context: context(), firstSequence: 1)
         XCTAssertEqual(r.appendFailed, [bad])
-        XCTAssertEqual(r.urls.first?.lastPathComponent, "Ventas Ejemplo (2).pdf")
+        XCTAssertEqual(r.urls.first?.lastPathComponent, "Ventas Tienda Ejemplo (2).pdf")
         XCTAssertEqual(try Data(contentsOf: bad), Data("not a pdf".utf8), "the damaged file is left as it was")
     }
 

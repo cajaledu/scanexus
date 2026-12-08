@@ -29,20 +29,20 @@ struct DocDetailsTests {
     }
 
     @Test func customerLabelDetection() {
-        let lines = ["Factura", "Cliente", "PEREZ", "CONSULTORIA SRL)", "Productos"]
-        #expect(DocAnalyzer.isLabelledCustomer("PEREZ CONSULTORIA SRL", lines: lines))
+        let lines = ["Factura", "Cliente", "PEREZ", "SERVICIOS SRL)", "Productos"]
+        #expect(DocAnalyzer.isLabelledCustomer("PEREZ SERVICIOS SRL", lines: lines))
         #expect(!DocAnalyzer.isLabelledCustomer("Factura", lines: lines))
-        #expect(DocAnalyzer.looksLikeAddress("Hato Nuevo, Autopista Duarte"))
+        #expect(DocAnalyzer.looksLikeAddress("Km 9, Autopista Ejemplo"))
         #expect(DocAnalyzer.sentenceCase("RECIBO DE PAGO") == "Recibo de pago")
     }
 
     @Test func documentTokensRender() {
-        var d = DocDetails(); d.supplier = "Ferreteria Ejemplo"; d.date = now; d.docType = "Factura"
+        var d = DocDetails(); d.supplier = "Colmado Ejemplo"; d.date = now; d.docType = "Factura"
         let c = NamingContext(date: now, title: "x", doc: d)
         let t = NamingTemplate(segments: ["{docdate:yyyy-MM-dd}", "{supplier}", "{docnumber}"], separator: " – ")
-        #expect(t.render(c) == "2026-11-19 – Ferreteria Ejemplo")
+        #expect(t.render(c) == "2026-11-19 – Colmado Ejemplo")
         #expect(t.usesDocumentDetails)
-        #expect(NamingTemplate.renderPath("{supplier}/{docdate:yyyy}", c) == "Ferreteria Ejemplo/2026")
+        #expect(NamingTemplate.renderPath("{supplier}/{docdate:yyyy}", c) == "Colmado Ejemplo/2026")
         // Without details the document segments drop out.
         #expect(t.render(NamingContext(date: now)).hasPrefix("Scan "))
     }

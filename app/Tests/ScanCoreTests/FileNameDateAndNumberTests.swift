@@ -210,7 +210,7 @@ final class SubfolderBlocksTests: XCTestCase {
 
 final class DestinationTests: XCTestCase {
     func testRepeatedParentFolderIsDetected() {
-        let folder = "/Users/example/Work/Invoices/2026"
+        let folder = "/Volumes/Archive/Invoices/Facturas 2026"
         XCTAssertTrue(NamingTemplate.subfolderRepeatsParent(folder: folder, subfolder: "Facturas 2026/{docdate:yyyyMM}"))
         XCTAssertTrue(NamingTemplate.subfolderRepeatsParent(folder: folder + "/", subfolder: "facturas 2026"))
         XCTAssertFalse(NamingTemplate.subfolderRepeatsParent(folder: folder, subfolder: "{docdate:yyyyMM}/{docdate:dd}"))

@@ -36,30 +36,87 @@ extension ScannerModel {
         }
     }
 
-    /// Reads the date (and the other details) from the first document now, and reports what it found.
+    /// Reads the date and the other details from the first document now, and reports what it found.
     func readDocumentDate() {
         guard let id = firstDocumentLead, let page = pages.first(where: { $0.id == id })?.page else { return }
         dateRead = .reading
+        detailsAttempted.insert(page.id)   // the background reader doesn't read the same page twice
         let langs = scan.ocrLanguages
         Task {
-            let result: (DocDetails, Bool) = await Task.detached(priority: .userInitiated) {
+            let result: (DocDetails, [TextLine]) = await Task.detached(priority: .userInitiated) {
                 // Re-read the text with Vision (accurate, language correction: copes with handwriting) when the page
                 // has none or very little.
                 let lines = page.text.count >= 3 ? page.text : PageProcessor.readText(page.image, languages: langs)
-                let d = await DocAnalyzer.analyze(lines: lines)
-                return (d, !lines.isEmpty)
+                return (await DocAnalyzer.analyze(lines: lines), lines)
             }.value
-            let (d, hadText) = result
+            let (d, lines) = result
             if let i = pages.firstIndex(where: { $0.id == id }) {
-                var merged = pages[i].page.details ?? d
-                if pages[i].page.details?.origin != .user || merged.date == nil {
-                    merged.date = d.date; merged.dateText = d.dateText; merged.dateIsMonthOnly = d.dateIsMonthOnly
-                }
-                if pages[i].page.details == nil { merged = d }
-                pages[i].page.details = merged
-                detailsAttempted.insert(pages[i].page.id)
+                pages[i].page.details = Self.merge(read: d, into: pages[i].page.details)
+                // Keep the text read now, so blocks like {docnumber:e-NCF} find their field in it.
+                if pages[i].page.text.isEmpty, !lines.isEmpty { pages[i].page.text = lines }
             }
-            reportDate(d, hadText: hadText, switchToDocument: true)
+            reportDate(d, hadText: !lines.isEmpty, switchToDocument: true)
+        }
+    }
+
+    /// A fresh reading replaces what was detected before; values the user typed are kept, and only their empty
+    /// fields are filled in.
+    static func merge(read d: DocDetails, into old: DocDetails?) -> DocDetails {
+        guard let old else { return d }
+        let fields: [WritableKeyPath<DocDetails, String>] = [\.supplier, \.customer, \.docType, \.number, \.total, \.taxID]
+        if old.origin == .user {
+            var m = old
+            if m.date == nil { m.date = d.date; m.dateText = d.dateText; m.dateIsMonthOnly = d.dateIsMonthOnly }
+            for f in fields where m[keyPath: f].isEmpty { m[keyPath: f] = d[keyPath: f] }
+            return m
+        }
+        var m = d
+        for f in fields where m[keyPath: f].isEmpty { m[keyPath: f] = old[keyPath: f] }
+        return m
+    }
+
+    /// Date = From document chosen before the scan: as soon as the first document is on the canvas (scan over, page
+    /// finished), read it without waiting for a click. Only once per document; more pages added later don't change
+    /// it, since the date comes from the first (top) page.
+    func scheduleAutoRead() {
+        guard let lead = firstDocumentLead else {
+            if autoReadLead != nil { autoReadLead = nil; if dateRead != .reading { dateRead = .idle } }
+            return
+        }
+        guard documentDateMode == .document, state != .scanning, state != .saving, lead != autoReadLead, dateRead != .reading,
+              let item = pages.first(where: { $0.id == lead }), !item.processing else { return }
+        autoReadLead = lead
+        readDocumentDate()
+    }
+
+    /// Switching to From document. Before the scan (no page yet, or still scanning): the page is read on its own when
+    /// it arrives. After the scan: the Read button is offered instead of reading behind the user's back.
+    func chooseDocumentDate() {
+        if firstDocumentLead == nil || state == .scanning {
+            autoReadLead = nil
+        } else {
+            autoReadLead = firstDocumentLead
+        }
+        documentDateMode = .document
+    }
+
+    /// From document with nothing read yet for the page on the canvas: the Read button is the next step.
+    var offersManualRead: Bool {
+        documentDateMode == .document && dateRead == .idle && firstDocumentLead != nil && firstDocumentDate == nil
+    }
+
+    /// Each detail the file name takes from the first document, with what was read for it.
+    var readItems: [DocReadItem] {
+        guard let group = OutputWriter.groups(includedPages, format: output.format).first else { return [] }
+        return DocReadReport.items(pattern: output.naming.pattern, subfolder: output.subfolder, context: namingContext.forFile(group))
+    }
+
+    /// Whether the first document has been read (so the per-detail lines mean something).
+    var firstDocumentWasRead: Bool {
+        switch dateRead {
+        case .found, .notFound: return true
+        case .reading: return false
+        case .idle: return documentDateMode == .document && firstDocumentLead.flatMap { id in pages.first { $0.id == id }?.page.details } != nil
         }
     }
 
@@ -81,7 +138,7 @@ extension ScannerModel {
 
     /// Back to the default after a save: the next document starts with today's date.
     func resetDocumentDate() {
-        documentDateMode = .today; dateRead = .idle; customDocumentDate = Date()
+        documentDateMode = .today; dateRead = .idle; customDocumentDate = Date(); autoReadLead = nil
     }
 }
 
@@ -104,8 +161,7 @@ struct DocumentDateControl: View {
                 Picker("Date", selection: Binding(get: { model.documentDateMode }, set: { m in
                     // Choose starts from the date in use (e.g. the one read), so a small correction is one click.
                     if m == .custom, model.documentDateMode != .custom { model.customDocumentDate = model.namingDate }
-                    model.documentDateMode = m
-                    if m == .document, model.firstDocumentDate == nil { model.readDocumentDate() }
+                    if m == .document, model.documentDateMode != .document { model.chooseDocumentDate() } else { model.documentDateMode = m }
                 })) {
                     Text("Today").tag(DocumentDateMode.today)
                     Text("From document").tag(DocumentDateMode.document)
@@ -117,16 +173,41 @@ struct DocumentDateControl: View {
                 }
             }
             layout {
-                Button {
-                    model.readDocumentDate()
-                } label: {
-                    Label("Read from document", systemImage: "text.viewfinder")
-                }
-                .controlSize(.small)
-                .disabled(model.firstDocumentLead == nil || model.dateRead == .reading)
-                .help("Reads the text of the first page (Apple Vision, handwriting included) and looks for its date.")
+                readButton
                 status
             }
+            if model.firstDocumentWasRead { detailLines }
+        }
+    }
+
+    @ViewBuilder var readButton: some View {
+        let button = Button {
+            model.readDocumentDate()
+        } label: {
+            Label("Read from document", systemImage: "text.viewfinder")
+        }
+        .controlSize(.small)
+        .disabled(model.firstDocumentLead == nil || model.dateRead == .reading)
+        .help("Reads the text of the first page (Apple Vision, handwriting included) and looks for its date and the other details the file name uses.")
+        if model.offersManualRead { button.buttonStyle(.borderedProminent) } else { button }
+    }
+
+    /// One line per detail the name takes from the document: green with the value read, orange when it wasn't found.
+    @ViewBuilder var detailLines: some View {
+        let items = model.readItems
+        if !items.isEmpty {
+            VStack(alignment: .leading, spacing: 3) {
+                ForEach(items, id: \.label) { item in
+                    if item.found {
+                        Label("\(item.label): \(item.value)", systemImage: "checkmark.circle.fill")
+                            .scaledFont(.caption).foregroundStyle(Color.green)
+                    } else {
+                        Label("\(item.label): not found in the document", systemImage: "exclamationmark.triangle.fill")
+                            .scaledFont(.caption).foregroundStyle(Color.orange)
+                    }
+                }
+            }
+            .lineLimit(compact ? 2 : 3)
         }
     }
 
@@ -137,6 +218,8 @@ struct DocumentDateControl: View {
                 Text("Scan or import a page first.").scaledFont(.caption).foregroundStyle(.secondary)
             } else if model.documentDateMode == .document, let d = model.firstDocumentDate {
                 Text("Read: \(d, format: .dateTime.day().month(.wide).year())").scaledFont(.caption).foregroundStyle(.secondary)
+            } else if model.offersManualRead {
+                Text("Tap Read from document to read this page.").scaledFont(.caption).foregroundStyle(.secondary)
             }
         case .reading:
             HStack(spacing: 4) { ProgressView().controlSize(.mini); Text("Reading…").scaledFont(.caption).foregroundStyle(.secondary) }

@@ -18,13 +18,13 @@ enum ScannerState: Equatable { case searching, ready, scanning, saving }
 @MainActor
 final class ScannerModel: ObservableObject {
     // Device
-    @Published var state: ScannerState = .searching { didSet { if state != oldValue { scheduleDetails() } } }
+    @Published var state: ScannerState = .searching { didSet { if state != oldValue { scheduleDetails(); scheduleAutoRead() } } }
     @Published var status: ScannerStatus?
     @Published var message = String(localized: "Looking for the scanner…")
     @Published var errorMessage: String?
 
     // Batch
-    @Published var pages: [PageItem] = [] { didSet { scheduleDetails() } }
+    @Published var pages: [PageItem] = [] { didSet { scheduleDetails(); scheduleAutoRead() } }
     // Document details (Apple Intelligence) for the name builder
     @Published var detailsBusy = false
     var detailsAttempted = Set<UUID>()
@@ -42,6 +42,8 @@ final class ScannerModel: ObservableObject {
     @Published var documentDateMode: DocumentDateMode = .today
     @Published var customDocumentDate = Date()
     @Published var dateRead: DateReadState = .idle
+    /// The first document already read automatically (Date = From document), so it isn't read again.
+    var autoReadLead: PageItem.ID?
     @Published var photoDate = Date()
 
     // Presets

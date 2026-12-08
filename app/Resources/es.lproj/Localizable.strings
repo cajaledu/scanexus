@@ -530,3 +530,9 @@
 "“With content” hides blank pages (they stay in the batch, unselected, and are not saved). The control above the pages changes the view for this session only." = "«Con contenido» oculta las páginas vacías (siguen en el lote, sin seleccionar, y no se guardan). El control sobre las páginas cambia la vista solo en esta sesión.";
 "… %lld files" = "… %lld archivos";
 "→ %@" = "→ %@";
+
+/* Read from document: one line per detail the name takes from the page */
+"%@: %@" = "%1$@: %2$@";
+"%@: not found in the document" = "%@: no se encontró en el documento";
+"Tap Read from document to read this page." = "Toca «Leer del documento» para leer esta página.";
+"Reads the text of the first page (Apple Vision, handwriting included) and looks for its date and the other details the file name uses." = "Lee el texto de la primera página (Apple Vision, también manuscrito) y busca su fecha y los demás datos que usa el nombre del archivo.";

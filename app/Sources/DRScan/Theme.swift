@@ -22,7 +22,7 @@ enum Brand {
     static let accent = Color(red: 0.13, green: 0.42, blue: 0.86)      // ink blue
     static let accent2 = Color(red: 0.05, green: 0.66, blue: 0.62)     // scan-light teal
     /// Public repository. Update when the repository name is final.
-    static let repoURL = URL(string: "https://github.com/cajaledu/folio-app")!
+    static let repoURL = URL(string: "https://github.com/cajaledu/scanexus")!
     static var scannerReportURL: URL { repoURL.appendingPathComponent("issues/new").appending(queryItems: [.init(name: "template", value: "scanner_report.yml")]) }
 }
 

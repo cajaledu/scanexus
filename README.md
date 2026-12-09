@@ -7,6 +7,12 @@
 
 ---
 
+<p align="center"><img src="docs/images/review-grid.png" width="860" alt="Scanexus main window: a scanned batch in the review grid"></p>
+<p align="center"><img src="docs/images/big-view.png" width="860" alt="Scanexus big view with the page inspector, showing a made-up invoice"></p>
+<p align="center"><sub>Screenshots use the built-in simulator and an invented invoice. No real documents.</sub></p>
+
+---
+
 ## Why Scanexus exists
 
 Apple has announced that Rosetta 2, which lets Apple silicon Macs run Intel apps, stops being generally available after macOS 27. Many document scanners that still work fine only have Intel drivers and apps. On macOS 28 those scanners lose their software.
@@ -19,6 +25,8 @@ The interface isn't tied to old hardware. It also works with network and flatbed
 
 - **Presets.** Each preset stores scan settings (sides, colour, resolution, clean-up) and output settings (folder, file name, format, OCR). Double-click a preset, or press the scanner's Start button, to scan.
 - **File names that build themselves.** Combine blocks such as the date in any format, a title, a running number, the time, the source or the preset, with any separator. On macOS with Apple Intelligence, Scanexus can also read details from the page (supplier, document date, number, total) on the device.
+- **Reads the document.** With Apple Intelligence, "Read from document" fills in the document date and number (and supplier and total) on the device, and shows exactly what it found.
+- **Open files from Finder.** Drop or "Open With" PDFs and images from the Dock or Finder to process them like scans.
 - **Review before saving.** Pages arrive selected and blank pages arrive unselected. Click to include or exclude, open a big view with Space, drag to reorder.
 - **Clean pages.** Crop and straighten (including small receipts fed crooked), turn pages upright, detect blank pages without dropping faint writing, clean the paper to white, recover faded text, and make searchable PDFs with Apple Vision OCR.
 - **Photo mode.** Auto-enhance, red-eye and noise reduction. Each photo is saved as its own JPEG or HEIC, with an optional "date taken" written to EXIF.

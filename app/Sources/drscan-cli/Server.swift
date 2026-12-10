@@ -6,6 +6,10 @@ import ScanCore
 /// - HTTP Basic auth (user "scan", password from DRSCAN_PASSWORD or Keychain item "drscan-lan").
 /// - Rejects clients that are not loopback / RFC1918 / link-local / ULA addresses.
 /// - Opens the scanner only for the duration of a scan, so the Mac app can use it too.
+/// - Plain HTTP: the password and the scans travel unencrypted, so it is for a network you trust (your own home
+///   or office network), never a public one.
+/// Nothing a client sends is trusted: the request head is parsed strictly (`HTTPRequestHead`), the password is
+/// checked before the body is read, and file names are never put into HTML or headers as they come.
 final class ScanServer: @unchecked Sendable {
     let port: UInt16
     let outDir: URL
@@ -23,7 +27,8 @@ final class ScanServer: @unchecked Sendable {
         let listener = try NWListener(using: .tcp, on: NWEndpoint.Port(rawValue: port)!)
         listener.newConnectionHandler = { [weak self] c in self?.accept(c) }
         listener.start(queue: queue)
-        log("DRScan LAN server on port \(port), saving to \(outDir.path). Open http://<this-mac>.local:\(port)/ on the iPad.")
+        log("Scanexus LAN server on port \(port), saving to \(outDir.path). Open http://<this-mac>.local:\(port)/ on the iPad.")
+        log("Plain HTTP (no encryption): use it only on a network you trust.")
         PageProcessor.warmUp()
         dispatchMain()
     }
@@ -50,28 +55,48 @@ final class ScanServer: @unchecked Sendable {
     func accept(_ c: NWConnection) {
         guard Self.isPrivate(c.endpoint) else { c.cancel(); return }
         c.start(queue: queue)
-        receive(c, buffer: Data())
+        // A client that connects and never sends a complete request is dropped.
+        let idle = DispatchWorkItem { c.cancel() }
+        queue.asyncAfter(deadline: .now() + 20, execute: idle)
+        receive(c, buffer: Data(), idle: idle)
     }
 
-    func receive(_ c: NWConnection, buffer: Data) {
+    func receive(_ c: NWConnection, buffer: Data, idle: DispatchWorkItem) {
         c.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [weak self] data, _, done, err in
             guard let self else { return }
             var buf = buffer
             if let data { buf.append(data) }
             if let r = buf.range(of: Data("\r\n\r\n".utf8)) {
-                let head = String(decoding: buf[..<r.lowerBound], as: UTF8.self)
-                let len = head.split(separator: "\r\n").first { $0.lowercased().hasPrefix("content-length:") }
-                    .flatMap { Int($0.split(separator: ":")[1].trimmingCharacters(in: .whitespaces)) } ?? 0
+                let head: HTTPRequestHead
+                do { head = try HTTPRequestHead(String(decoding: buf[..<r.lowerBound], as: UTF8.self)) } catch {
+                    idle.cancel()
+                    let tooLarge = (error as? HTTPRequestHead.ParseError) == .tooLarge
+                    self.send(c, tooLarge ? "413 Content Too Large" : "400 Bad Request", "text/plain", Data("bad request".utf8))
+                    return
+                }
+                // The password comes first: nothing else of the request is looked at without it.
+                guard head.isAuthorized(user: "scan", password: self.password) else {
+                    idle.cancel()
+                    let deny = { self.send(c, "401 Unauthorized", "text/plain", Data("Login required".utf8), extra: "WWW-Authenticate: Basic realm=\"Scanexus\"\r\n") }
+                    // A wrong password is answered slowly, so guessing takes long.
+                    if head.basicCredentials != nil { self.queue.asyncAfter(deadline: .now() + 1, execute: deny) } else { deny() }
+                    return
+                }
                 let body = buf[r.upperBound...]
-                if body.count >= len { self.handle(c, head: head, body: Data(body.prefix(len))); return }
+                if body.count >= head.contentLength {
+                    idle.cancel()
+                    self.handle(c, head: head, body: Data(body.prefix(head.contentLength)))
+                    return
+                }
             }
-            if done || err != nil || buf.count > 1_000_000 { c.cancel(); return }
-            self.receive(c, buffer: buf)
+            if done || err != nil || buf.count > HTTPRequestHead.maxBody + 65536 { idle.cancel(); c.cancel(); return }
+            self.receive(c, buffer: buf, idle: idle)
         }
     }
 
     func send(_ c: NWConnection, _ status: String, _ type: String, _ body: Data, extra: String = "") {
-        let head = "HTTP/1.1 \(status)\r\nContent-Type: \(type)\r\nContent-Length: \(body.count)\r\nCache-Control: no-store\r\nConnection: close\r\n\(extra)\r\n"
+        let head = "HTTP/1.1 \(status)\r\nContent-Type: \(type)\r\nContent-Length: \(body.count)\r\nCache-Control: no-store\r\n"
+            + "X-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\(extra)\r\n"
         c.send(content: Data(head.utf8) + body, completion: .contentProcessed { _ in c.cancel() })
     }
 
@@ -79,45 +104,34 @@ final class ScanServer: @unchecked Sendable {
         send(c, status, "application/json", (try? JSONSerialization.data(withJSONObject: obj)) ?? Data())
     }
 
-    func authorized(_ head: String) -> Bool {
-        guard let line = head.split(separator: "\r\n").first(where: { $0.lowercased().hasPrefix("authorization: basic ") }),
-              let raw = Data(base64Encoded: String(line.dropFirst("authorization: basic ".count))),
-              let cred = String(data: raw, encoding: .utf8) else { return false }
-        let expected = Array("scan:\(password)".utf8), got = Array(cred.utf8)
-        guard expected.count == got.count else { return false }
-        return zip(expected, got).reduce(0) { $0 | ($1.0 ^ $1.1) } == 0   // constant-time compare
-    }
-
-    func handle(_ c: NWConnection, head: String, body: Data) {
-        let first = head.split(separator: "\r\n").first.map(String.init) ?? ""
-        let parts = first.split(separator: " ")
-        guard parts.count >= 2 else { c.cancel(); return }
-        let method = String(parts[0]), path = String(parts[1]).removingPercentEncoding ?? String(parts[1])
-        guard authorized(head) else {
-            send(c, "401 Unauthorized", "text/plain", Data("Login required".utf8), extra: "WWW-Authenticate: Basic realm=\"DRScan\"\r\n")
-            return
-        }
-        switch (method, path) {
+    func handle(_ c: NWConnection, head: HTTPRequestHead, body: Data) {
+        switch (head.method, head.path) {
         case ("GET", "/"):
-            send(c, "200 OK", "text/html; charset=utf-8", Data(webPage.utf8))
+            // The page only talks to this server and cannot be framed by another site.
+            send(c, "200 OK", "text/html; charset=utf-8", Data(webPage.utf8),
+                 extra: "Content-Security-Policy: default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'\r\n")
         case ("GET", "/api/scans"):
             let files = ((try? FileManager.default.contentsOfDirectory(at: outDir, includingPropertiesForKeys: [.contentModificationDateKey])) ?? [])
-                .filter { $0.pathExtension == "pdf" }
+                .filter { $0.pathExtension == "pdf" && HTTPRequestHead.isSafeFileName($0.lastPathComponent) }
                 .sorted { (a, b) in
                     let da = (try? a.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
                     let db = (try? b.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
                     return da > db
                 }.prefix(20).map(\.lastPathComponent)
-            json(c, ["files": Array(files), "busy": busy])
+            scanLock.lock(); let isBusy = busy; scanLock.unlock()
+            json(c, ["files": Array(files), "busy": isBusy])
         case ("POST", "/api/scan"):
+            // JSON only: a form on another web site cannot send it (the browser asks first, and gets no permission).
+            guard head.isJSON else { send(c, "415 Unsupported Media Type", "text/plain", Data("send JSON".utf8)); return }
             let opts = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any] ?? [:]
             DispatchQueue.global(qos: .userInitiated).async { self.scan(c, opts) }
-        case ("GET", _) where path.hasPrefix("/files/"):
-            let name = String(path.dropFirst("/files/".count))
-            guard !name.contains("/"), !name.hasPrefix("."), let data = try? Data(contentsOf: outDir.appendingPathComponent(name)) else {
+        case ("GET", _) where head.path.hasPrefix("/files/"):
+            let name = String(head.path.dropFirst("/files/".count))
+            guard HTTPRequestHead.isSafeFileName(name), name.lowercased().hasSuffix(".pdf"),
+                  let data = try? Data(contentsOf: outDir.appendingPathComponent(name)) else {
                 send(c, "404 Not Found", "text/plain", Data("not found".utf8)); return
             }
-            send(c, "200 OK", "application/pdf", data, extra: "Content-Disposition: inline; filename=\"\(name)\"\r\n")
+            send(c, "200 OK", "application/pdf", data, extra: "Content-Disposition: \(HTTPRequestHead.contentDisposition(inline: name))\r\n")
         default:
             send(c, "404 Not Found", "text/plain", Data("not found".utf8))
         }
@@ -132,8 +146,7 @@ final class ScanServer: @unchecked Sendable {
         var s = ScanSettings()
         s.duplex = o["duplex"] as? Bool ?? true
         s.mode = ColorMode(rawValue: o["mode"] as? String ?? "Gray") ?? .gray
-        s.dpi = o["dpi"] as? Int ?? 300
-        s.paper = PaperSize(rawValue: o["paper"] as? String ?? "letter") ?? .letter
+        s.dpi = min(max(o["dpi"] as? Int ?? 300, 75), 1200)
         s.ocr = o["ocr"] as? Bool ?? true
         s.skipBlankPages = o["skipBlank"] as? Bool ?? true
         let name = (o["name"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "Scan {date} {time}"
@@ -165,7 +178,7 @@ final class ScanServer: @unchecked Sendable {
 
 let webPage = """
 <!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>DRScan</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Scanexus</title>
 <style>
 :root{--bg:#f5f5f7;--card:#fff;--fg:#1d1d1f;--mut:#6e6e73;--acc:#0071e3;--line:#d2d2d7}
 @media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--fg:#f5f5f7;--mut:#98989d;--acc:#0a84ff;--line:#38383a}}
@@ -178,12 +191,11 @@ button{width:100%;font:600 19px -apple-system,system-ui;padding:16px;border:0;bo
 button:disabled{opacity:.5}#msg{color:var(--mut);margin:14px 4px;min-height:1.4em}a{color:var(--acc);text-decoration:none}
 li{padding:10px 0;border-bottom:1px solid var(--line);list-style:none}ul{padding:0;margin:0}
 </style></head><body><main>
-<h1>DRScan</h1>
+<h1>Scanexus</h1>
 <div class="card">
 <div class="row"><span>Sides</span><select id="duplex"><option value="1">Double-sided</option><option value="0">Single-sided</option></select></div>
 <div class="row"><span>Color</span><select id="mode"><option value="Gray">Grayscale</option><option value="Color">Color</option><option value="Lineart">Black &amp; White</option></select></div>
 <div class="row"><span>Resolution</span><select id="dpi"><option>200</option><option selected>300</option><option>400</option><option>600</option></select></div>
-<div class="row"><span>Paper</span><select id="paper"><option value="letter">Letter</option><option value="legal">Legal</option><option value="a4">A4</option><option value="auto">Auto</option></select></div>
 <div class="row"><span>Searchable (OCR)</span><input type="checkbox" id="ocr" checked></div>
 <div class="row"><span>Skip blank pages</span><input type="checkbox" id="skip" checked></div>
 <div class="row"><span>Name</span><input type="text" id="name" value="Scan {date} {time}"></div>
@@ -192,12 +204,17 @@ li{padding:10px 0;border-bottom:1px solid var(--line);list-style:none}ul{padding
 <div class="card"><ul id="list"></ul></div>
 </main><script>
 const $=id=>document.getElementById(id);
+// File names and messages are shown as text, never as HTML.
+function link(f){const a=document.createElement('a');a.href='/files/'+encodeURIComponent(f);a.target='_blank';a.textContent=f;return a}
+function item(x){const li=document.createElement('li');li.append(x);return li}
 async function list(){try{const r=await fetch('/api/scans');const j=await r.json();
-$('list').innerHTML=j.files.length?j.files.map(f=>`<li><a href="/files/${encodeURIComponent(f)}" target="_blank">${f}</a></li>`).join(''):'<li>No scans yet</li>';}catch(e){}}
+$('list').replaceChildren(...(j.files.length?j.files.map(f=>item(link(f))):[item('No scans yet')]));}catch(e){}}
 $('go').onclick=async()=>{$('go').disabled=true;$('msg').textContent='Scanning… keep the pages in the feeder.';
 try{const r=await fetch('/api/scan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-duplex:$('duplex').value==='1',mode:$('mode').value,dpi:+$('dpi').value,paper:$('paper').value,ocr:$('ocr').checked,skipBlank:$('skip').checked,name:$('name').value})});
-const j=await r.json();$('msg').innerHTML=j.error?('⚠️ '+j.error):`Saved <a href="/files/${encodeURIComponent(j.file)}" target="_blank">${j.file}</a> · ${j.pages} pages · ${j.seconds}s`+(j.warning?'<br>⚠️ '+j.warning:'');}
+duplex:$('duplex').value==='1',mode:$('mode').value,dpi:+$('dpi').value,ocr:$('ocr').checked,skipBlank:$('skip').checked,name:$('name').value})});
+const j=await r.json();const m=$('msg');m.replaceChildren();
+if(j.error){m.textContent='⚠️ '+j.error}else{m.append('Saved ',link(j.file),` · ${j.pages} pages · ${j.seconds}s`);
+if(j.warning){m.append(document.createElement('br'),'⚠️ '+j.warning)}}}
 catch(e){$('msg').textContent='⚠️ '+e}
 $('go').disabled=false;list();};
 list();

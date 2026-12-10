@@ -22,6 +22,7 @@ final class TallPageOCRTests: XCTestCase {
     }
 
     func testStripsFindEveryLineOnceInOrder() throws {
+        try VisionProbe.skipUnlessAvailable()
         let img = makeTallPage(lines: 18)
         XCTAssertTrue(PageProcessor.isTall(img))
         var progress: [Int] = []

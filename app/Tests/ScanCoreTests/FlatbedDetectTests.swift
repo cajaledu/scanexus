@@ -282,6 +282,7 @@ final class FlatbedDetectTests: XCTestCase {
     /// Not a pass/fail test of Vision (it fails intermittently on this Mac): records its corner errors next to the
     /// fallback's in results.tsv for comparison, and skips when Vision is unavailable.
     func testVisionComparison() throws {
+        try VisionProbe.skipUnlessAvailable()
         var lines = ""
         for sc in Synthetic.scenes() where sc.w <= 1275 {
             let img = Synthetic.render(sc)

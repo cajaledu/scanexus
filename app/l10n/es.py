@@ -431,7 +431,7 @@ ES = {
 "Report a Scanner…": "Reportar un escáner…",
 "Combine with an existing PDF of the same name": "Combinar con un PDF existente del mismo nombre",
 "Added to the existing PDF with the same name.": "Añadido al PDF existente con el mismo nombre.",
-"Couldn't add the pages to the existing PDF (it may be protected or damaged), so a new copy was saved next to it.": "No se pudieron añadir las páginas al PDF existente (puede estar protegido o dañado), así que se guardó una copia nueva a su lado.",
+"Couldn't add the pages to the existing PDF (it may be signed, protected or damaged), so a new copy was saved next to it.": "No se pudieron añadir las páginas al PDF existente (puede estar firmado, protegido o dañado), así que se guardó una copia nueva a su lado.",
 "Public edition": "Edición pública",
 "Page %lld is %lld in long: cropping and reading its text. This takes a little longer.": "La página %lld mide %lld in: recortándola y leyendo su texto. Tarda un poco más.",
 "Reading the text of page %lld: part %lld of %lld…": "Leyendo el texto de la página %lld: parte %lld de %lld…",
@@ -505,6 +505,13 @@ ES = {
 "Doc. date": "Fecha doc.",
 "Doc. number": "N.º doc.",
 "Doc. type": "Tipo doc.",
+# Saving: all or nothing
+"Wait a moment: the document details for the file name are still being read.": "Espera un momento: aún se leen los datos del documento para el nombre del archivo.",
+"Reading the document details for the file name…": "Leyendo los datos del documento para el nombre del archivo…",
+"Nothing was written; the pages are still here.": "No se escribió nada; las páginas siguen aquí.",
+"Some pages were not saved.": "Algunas páginas no se guardaron.",
+"Saved %@, then stopped: %@": "Guardado: %1$@. Luego se detuvo: %2$@",
+"The pages that were not saved are still here.": "Las páginas que no se guardaron siguen aquí.",
 # Read from document: one line per detail the name takes from the page
 "%@: %@": "%1$@: %2$@",
 "%@: not found in the document": "%@: no se encontró en el documento",

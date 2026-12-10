@@ -7,14 +7,25 @@ import UniformTypeIdentifiers
 
 /// Writes pages as a PDF with JPEG-compressed images and an invisible OCR text layer (searchable / selectable).
 public enum PDFWriter {
+    /// Writes the PDF complete or not at all. The document is built in memory and then written atomically, so a full
+    /// disk or a network share that drops is reported as an error and never leaves a truncated file behind.
+    /// (Drawing straight into the destination file gave no error at all when writes failed part-way.)
     public static func write(_ pages: [ScannedPage], to url: URL, title: String, jpegQuality: Double = 0.75) throws {
-        let info: [CFString: Any] = [kCGPDFContextTitle: title, kCGPDFContextCreator: "Scanexus"]
-        guard let ctx = CGContext(url as CFURL, mediaBox: nil, info as CFDictionary) else {
+        try writeChecked(try pdfData(pages, title: title, jpegQuality: jpegQuality), to: url)
+    }
+
+    /// The whole PDF as data.
+    public static func pdfData(_ pages: [ScannedPage], title: String, jpegQuality: Double = 0.75) throws -> Data {
+        let out = NSMutableData()
+        let info: [CFString: Any] = [kCGPDFContextTitle: title, kCGPDFContextCreator: AppInfo.name]
+        guard let consumer = CGDataConsumer(data: out as CFMutableData),
+              let ctx = CGContext(consumer: consumer, mediaBox: nil, info as CFDictionary) else {
             throw CocoaError(.fileWriteUnknown)
         }
         for p in pages {
-            let wPt = Double(p.image.width) / Double(p.dpi) * 72
-            let hPt = Double(p.image.height) / Double(p.dpi) * 72
+            let dpi = Double(max(p.dpi, 1))
+            let wPt = Double(p.image.width) / dpi * 72
+            let hPt = Double(p.image.height) / dpi * 72
             var box = CGRect(x: 0, y: 0, width: wPt, height: hPt)
             ctx.beginPage(mediaBox: &box)
             let img = compressed(p.image, quality: jpegQuality) ?? p.image
@@ -23,25 +34,50 @@ public enum PDFWriter {
             ctx.endPage()
         }
         ctx.closePDF()
+        guard out.length > 0 else { throw CocoaError(.fileWriteUnknown) }
+        return out as Data
     }
 
-    /// Adds `pages` to the end of the existing PDF at `url`, keeping its pages, text layer and title. The result is
-    /// written to a temporary file and swapped in only when complete, so a failure never damages the original.
+    /// Writes `data` atomically and confirms the file on disk has every byte.
+    static func writeChecked(_ data: Data, to url: URL) throws {
+        try data.write(to: url, options: .atomic)
+        let size = (try FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.intValue
+        guard size == data.count else {
+            try? FileManager.default.removeItem(at: url)   // our own incomplete file
+            throw CocoaError(.fileWriteOutOfSpace)
+        }
+    }
+
+    /// The existing PDF at `url` with `pages` added at the end, as data. Keeps its pages, text layer and title.
+    /// Throws for a PDF that cannot be changed safely: locked, encrypted, digitally signed (adding pages would
+    /// invalidate the signature) or damaged.
+    public static func mergedData(appending pages: [ScannedPage], to url: URL, jpegQuality: Double = 0.75) throws -> Data {
+        guard let doc = PDFDocument(url: url), !doc.isLocked, !doc.isEncrypted, !isSigned(url) else { throw CocoaError(.fileReadCorruptFile) }
+        let title = (doc.documentAttributes?[PDFDocumentAttribute.titleAttribute] as? String) ?? url.deletingPathExtension().lastPathComponent
+        guard let add = PDFDocument(data: try pdfData(pages, title: title, jpegQuality: jpegQuality)) else { throw CocoaError(.fileReadCorruptFile) }
+        let before = doc.pageCount
+        for i in 0..<add.pageCount { if let p = add.page(at: i) { doc.insert(p, at: doc.pageCount) } }
+        guard doc.pageCount == before + add.pageCount, let merged = doc.dataRepresentation(),
+              PDFDocument(data: merged)?.pageCount == before + add.pageCount else { throw CocoaError(.fileWriteUnknown) }
+        return merged
+    }
+
+    /// Adds `pages` to the end of the existing PDF at `url`. The result is written to a temporary file and swapped
+    /// in only when complete, so a failure never damages the original.
     public static func append(_ pages: [ScannedPage], to url: URL, jpegQuality: Double = 0.75) throws {
-        guard let doc = PDFDocument(url: url), !doc.isLocked, !doc.isEncrypted else { throw CocoaError(.fileReadCorruptFile) }
+        let merged = try mergedData(appending: pages, to: url, jpegQuality: jpegQuality)
         let fm = FileManager.default
         let tmpDir = try fm.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: url, create: true)
         defer { try? fm.removeItem(at: tmpDir) }
-        let newPart = tmpDir.appendingPathComponent("new.pdf")
-        let title = (doc.documentAttributes?[PDFDocumentAttribute.titleAttribute] as? String) ?? url.deletingPathExtension().lastPathComponent
-        try write(pages, to: newPart, title: title, jpegQuality: jpegQuality)
-        guard let add = PDFDocument(url: newPart) else { throw CocoaError(.fileReadCorruptFile) }
-        let before = doc.pageCount
-        for i in 0..<add.pageCount { if let p = add.page(at: i) { doc.insert(p, at: doc.pageCount) } }
-        guard doc.pageCount == before + add.pageCount else { throw CocoaError(.fileWriteUnknown) }
-        let merged = tmpDir.appendingPathComponent("merged.pdf")
-        guard doc.write(to: merged) else { throw CocoaError(.fileWriteUnknown) }
-        _ = try fm.replaceItemAt(url, withItemAt: merged)
+        let staged = tmpDir.appendingPathComponent("merged.pdf")
+        try writeChecked(merged, to: staged)
+        _ = try fm.replaceItemAt(url, withItemAt: staged)
+    }
+
+    /// True when the PDF carries a digital signature (a signature dictionary with a /ByteRange).
+    static func isSigned(_ url: URL) -> Bool {
+        guard let data = try? Data(contentsOf: url, options: .mappedIfSafe) else { return false }
+        return data.range(of: Data("/ByteRange".utf8)) != nil && data.range(of: Data("/Sig".utf8)) != nil
     }
 
     /// Re-wraps the image as a JPEG-backed CGImage so Quartz embeds DCT data directly (small files).
@@ -90,6 +126,7 @@ public enum PDFWriter {
         var s = template.replacingOccurrences(of: "{date}", with: df.string(from: date))
             .replacingOccurrences(of: "{time}", with: tf.string(from: date))
         s = s.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
+        s = String(s.unicodeScalars.filter { $0.value >= 0x20 && $0.value != 0x7f })
         return s.isEmpty ? "Scan \(df.string(from: date)) \(tf.string(from: date))" : s
     }
 

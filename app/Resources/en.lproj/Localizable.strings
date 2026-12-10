@@ -103,7 +103,7 @@
 "Could not connect to the scanner: %@" = "Could not connect to the scanner: %@";
 "Could not read %@." = "Could not read %@.";
 "Could not save: %@" = "Could not save: %@";
-"Couldn't add the pages to the existing PDF (it may be protected or damaged), so a new copy was saved next to it." = "Couldn't add the pages to the existing PDF (it may be protected or damaged), so a new copy was saved next to it.";
+"Couldn't add the pages to the existing PDF (it may be signed, protected or damaged), so a new copy was saved next to it." = "Couldn't add the pages to the existing PDF (it may be signed, protected or damaged), so a new copy was saved next to it.";
 "Create" = "Create";
 "Created preset “%@”." = "Created preset “%@”.";
 "Crop & straighten to the paper" = "Crop & straighten to the paper";
@@ -271,6 +271,7 @@
 "Not calibrated" = "Not calibrated";
 "Not imported (not a PDF or image): %@" = "Not imported (not a PDF or image): %@";
 "Nothing to paste. Copy a PDF, a photo, a screenshot or files in Finder first." = "Nothing to paste. Copy a PDF, a photo, a screenshot or files in Finder first.";
+"Nothing was written; the pages are still here." = "Nothing was written; the pages are still here.";
 "Number" = "Number";
 "Number of pages in the file." = "Number of pages in the file.";
 "Numbers continue across saves made the same day with this preset; tomorrow starts at 1." = "Numbers continue across saves made the same day with this preset; tomorrow starts at 1.";
@@ -326,6 +327,7 @@
 "Read from document" = "Read from document";
 "Read with rules only (Apple Intelligence unavailable)." = "Read with rules only (Apple Intelligence unavailable).";
 "Read: %@" = "Read: %@";
+"Reading the document details for the file name…" = "Reading the document details for the file name…";
 "Reading the document…" = "Reading the document…";
 "Reading the text of page %lld: part %lld of %lld…" = "Reading the text of page %lld: part %lld of %lld…";
 "Reading…" = "Reading…";
@@ -364,6 +366,7 @@
 "Save the selected pages (⌘S)" = "Save the selected pages (⌘S)";
 "Save the settings below as a new preset" = "Save the settings below as a new preset";
 "Saved %@ (%@)" = "Saved %@ (%@)";
+"Saved %@, then stopped: %@" = "Saved %@, then stopped: %@";
 "Saved changes to “%@”." = "Saved changes to “%@”.";
 "Saves both halves: how to scan (sides, colour, dpi, enhancement) and where/how to save (folder, name, format, OCR)." = "Saves both halves: how to scan (sides, colour, dpi, enhancement) and where/how to save (folder, name, format, OCR).";
 "Saving" = "Saving";
@@ -405,6 +408,7 @@
 "Single-sided" = "Single-sided";
 "Size" = "Size";
 "Snapping off (⌘)" = "Snapping off (⌘)";
+"Some pages were not saved." = "Some pages were not saved.";
 "Source" = "Source";
 "Source label, e.g. DR-C225 or Álbum abuela." = "Source label, e.g. DR-C225 or Álbum abuela.";
 "Space" = "Space";
@@ -437,6 +441,7 @@
 "The document feeder is empty. Load the pages top edge up and scan again." = "The document feeder is empty. Load the pages top edge up and scan again.";
 "The folder is already called “%@”: the first subfolder repeats it, so the path has it twice." = "The folder is already called “%@”: the first subfolder repeats it, so the path has it twice.";
 "The new language is used the next time %@ opens. Scanned pages that are not saved yet will be lost." = "The new language is used the next time %@ opens. Scanned pages that are not saved yet will be lost.";
+"The pages that were not saved are still here." = "The pages that were not saved are still here.";
 "The preset's name." = "The preset's name.";
 "The scan failed: %@" = "The scan failed: %@";
 "The scanner cover is open." = "The scanner cover is open.";
@@ -476,6 +481,7 @@
 "Version %@" = "Version %@";
 "Vibe coded: written with AI (Claude by Anthropic, in Claude Code), directed, reviewed and tested on real scanners by Carlos" = "Vibe coded: written with AI (Claude by Anthropic, in Claude Code), directed, reviewed and tested on real scanners by Carlos";
 "Wait a moment: some imported pages are still being finished." = "Wait a moment: some imported pages are still being finished.";
+"Wait a moment: the document details for the file name are still being read." = "Wait a moment: the document details for the file name are still being read.";
 "Waiting for the scan to finish…" = "Waiting for the scan to finish…";
 "Which pages to show. Hidden blank pages stay unselected and are not saved. The default is in Settings › Scanning." = "Which pages to show. Hidden blank pages stay unselected and are not saved. The default is in Settings › Scanning.";
 "White paper: removes the grey cast, wrinkle shadows and most show-through, keeps the ink." = "White paper: removes the grey cast, wrinkle shadows and most show-through, keeps the ink.";

@@ -18,6 +18,11 @@ extension ScannerModel {
         return pages.first { $0.page.id == lead.id }?.id
     }
 
+    /// Details the file name needs are still being read: Save waits for them.
+    var detailsPending: Bool {
+        dateRead == .reading || (needsDetails && state != .scanning && (detailsBusy || nextDetailsTarget() != nil))
+    }
+
     func scheduleDetails() {
         guard needsDetails, !detailsBusy, state != .scanning else { return }
         guard nextDetailsTarget() != nil else { return }

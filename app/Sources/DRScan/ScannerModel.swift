@@ -702,26 +702,23 @@ final class ScannerModel: ObservableObject {
         let included = includedPages
         guard !included.isEmpty, state == .ready || state == .searching else { return }
         if anyProcessing { message = String(localized: "Wait a moment: some imported pages are still being finished."); return }
-        let prev = state
+        // The name uses details read from the page: saving before they arrive would name the files without them.
+        if detailsPending { scheduleDetails(); message = String(localized: "Wait a moment: the document details for the file name are still being read."); return }
         state = .saving
         message = String(localized: "Saving…")
         let out = output, ctx = namingContext, first = firstSequence
         let pDate: Date? = (scan.kind == .photo && usePhotoDate) ? photoDate : nil
+        // Only the pages that are in the batch now belong to this save: pages added while it runs stay.
+        let batch = Set(pages.map(\.id))
         let excluded = pages.count - included.count
         Task.detached(priority: .userInitiated) {
             do {
                 let r = try OutputWriter.save(included, output: out, context: ctx, firstSequence: first, photoDate: pDate)
                 await MainActor.run {
-                    if let i = self.presets.firstIndex(where: { $0.id == self.selectedPresetID }) {
-                        self.presets[i].advance(lastUsed: r.lastSequence, today: Self.todayKey)
-                        self.presets[i].title = self.title
-                        self.presets[i].location = self.location
-                    }
-                    self.lastSaved = r.urls
+                    self.finishSave(r)
                     self.resetDocumentDate()
-                    self.pages.removeAll()
-                    self.flatbedOriginals.removeAll()
-                    self.state = prev == .saving ? .ready : (self.session == nil ? .searching : .ready)
+                    self.pages.removeAll { batch.contains($0.id) }
+                    for id in batch { self.flatbedOriginals[id] = nil }
                     let what = r.urls.count == 1 ? r.urls[0].lastPathComponent : String(localized: "\(r.urls.count) files")
                     let pageCount = String(localized: "\(included.count) pages")
                     self.message = String(localized: "Saved \(what) (\(pageCount))")
@@ -730,21 +727,46 @@ final class ScannerModel: ObservableObject {
                         self.message += " " + String(localized: "Added to the existing PDF with the same name.")
                     }
                     if !r.appendFailed.isEmpty {
-                        self.errorMessage = String(localized: "Couldn't add the pages to the existing PDF (it may be protected or damaged), so a new copy was saved next to it.")
+                        self.errorMessage = String(localized: "Couldn't add the pages to the existing PDF (it may be signed, protected or damaged), so a new copy was saved next to it.")
                     }
                     if out.openAfterSave {
                         if r.urls.count == 1 { NSWorkspace.shared.open(r.urls[0]) }
                         else { NSWorkspace.shared.activateFileViewerSelecting(r.urls) }
                     }
                 }
+            } catch let partial as PartialSaveError {
+                // Some files are in place: their pages leave the batch, so saving again doesn't write them twice.
+                let msg = partial.localizedDescription
+                await MainActor.run {
+                    let r = partial.partial
+                    self.finishSave(r)
+                    let saved = self.pages.filter { r.savedPageIDs.contains($0.page.id) }.map(\.id)
+                    self.pages.removeAll { saved.contains($0.id) }
+                    for id in saved { self.flatbedOriginals[id] = nil }
+                    let count = String(localized: "\(r.urls.count) files")
+                    self.message = String(localized: "Some pages were not saved.")
+                    self.errorMessage = String(localized: "Saved \(count), then stopped: \(msg)") + " "
+                        + String(localized: "The pages that were not saved are still here.")
+                }
             } catch {
                 let msg = error.localizedDescription
                 await MainActor.run {
                     self.state = self.session == nil ? .searching : .ready
-                    self.errorMessage = String(localized: "Could not save: \(msg)")
+                    self.errorMessage = String(localized: "Could not save: \(msg)") + " " + String(localized: "Nothing was written; the pages are still here.")
                 }
             }
         }
+    }
+
+    /// Bookkeeping shared by a complete and a partial save: running number, remembered title, state.
+    private func finishSave(_ r: SaveResult) {
+        if let i = presets.firstIndex(where: { $0.id == selectedPresetID }) {
+            if r.lastSequence >= firstSequence { presets[i].advance(lastUsed: r.lastSequence, today: Self.todayKey) }
+            presets[i].title = title
+            presets[i].location = location
+        }
+        lastSaved = r.urls
+        state = session == nil ? .searching : .ready
     }
 
     func shutdown() { pollTimer?.invalidate(); session?.close(); closeNetworkScanner() }

@@ -1,5 +1,10 @@
 import Foundation
 
+/// The app's name as written into the files it makes (PDF creator, image Software tag).
+public enum AppInfo {
+    public static let name = "Scanexus"
+}
+
 /// Folio's Application Support folder. The app used to be called DRScan; its data (presets, calibration, SANE
 /// config) is copied over once on first launch so nothing is lost.
 public enum AppPaths {

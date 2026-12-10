@@ -202,8 +202,8 @@ struct ContentView: View {
                 .disabled(model.state != .scanning)
                 .help("Stop scanning")
             Button { model.save() } label: { Label("Save", systemImage: "square.and.arrow.down").labelStyle(.titleAndIcon) }
-                .disabled(model.includedPages.isEmpty || model.state == .scanning || model.state == .saving || model.anyProcessing)
-                .help("Save the selected pages (⌘S)")
+                .disabled(model.includedPages.isEmpty || model.state == .scanning || model.state == .saving || model.anyProcessing || model.detailsPending)
+                .help(model.detailsPending ? Text("Reading the document details for the file name…") : Text("Save the selected pages (⌘S)"))
             Button(role: .destructive) { confirmDiscard = true } label: { Label("Discard", systemImage: "trash") }
                 .disabled(model.pages.isEmpty || model.state == .scanning)
                 .help("Discard this batch")

@@ -103,7 +103,7 @@
 "Could not connect to the scanner: %@" = "No se pudo conectar con el escáner: %@";
 "Could not read %@." = "No se pudo leer %@.";
 "Could not save: %@" = "No se pudo guardar: %@";
-"Couldn't add the pages to the existing PDF (it may be protected or damaged), so a new copy was saved next to it." = "No se pudieron añadir las páginas al PDF existente (puede estar protegido o dañado), así que se guardó una copia nueva a su lado.";
+"Couldn't add the pages to the existing PDF (it may be signed, protected or damaged), so a new copy was saved next to it." = "No se pudieron añadir las páginas al PDF existente (puede estar firmado, protegido o dañado), así que se guardó una copia nueva a su lado.";
 "Create" = "Crear";
 "Created preset “%@”." = "Preajuste «%@» creado.";
 "Crop & straighten to the paper" = "Recortar y enderezar al papel";
@@ -271,6 +271,7 @@
 "Not calibrated" = "Sin calibrar";
 "Not imported (not a PDF or image): %@" = "No se importó (no es PDF ni imagen): %@";
 "Nothing to paste. Copy a PDF, a photo, a screenshot or files in Finder first." = "No hay nada que pegar. Copia antes un PDF, una foto, una captura de pantalla o archivos en el Finder.";
+"Nothing was written; the pages are still here." = "No se escribió nada; las páginas siguen aquí.";
 "Number" = "Número";
 "Number of pages in the file." = "Número de páginas del archivo.";
 "Numbers continue across saves made the same day with this preset; tomorrow starts at 1." = "La numeración continúa entre los guardados del mismo día con este preajuste; mañana empieza en 1.";
@@ -326,6 +327,7 @@
 "Read from document" = "Leer del documento";
 "Read with rules only (Apple Intelligence unavailable)." = "Leído solo con reglas (Apple Intelligence no disponible).";
 "Read: %@" = "Leído: %@";
+"Reading the document details for the file name…" = "Leyendo los datos del documento para el nombre del archivo…";
 "Reading the document…" = "Leyendo el documento…";
 "Reading the text of page %lld: part %lld of %lld…" = "Leyendo el texto de la página %lld: parte %lld de %lld…";
 "Reading…" = "Leyendo…";
@@ -364,6 +366,7 @@
 "Save the selected pages (⌘S)" = "Guardar las páginas seleccionadas (⌘S)";
 "Save the settings below as a new preset" = "Guardar los ajustes de abajo como un nuevo preajuste";
 "Saved %@ (%@)" = "Guardado %1$@ (%2$@)";
+"Saved %@, then stopped: %@" = "Guardado: %1$@. Luego se detuvo: %2$@";
 "Saved changes to “%@”." = "Cambios guardados en «%@».";
 "Saves both halves: how to scan (sides, colour, dpi, enhancement) and where/how to save (folder, name, format, OCR)." = "Guarda las dos mitades: cómo escanear (caras, color, ppp, mejora) y dónde y cómo guardar (carpeta, nombre, formato, OCR).";
 "Saving" = "Guardando";
@@ -405,6 +408,7 @@
 "Single-sided" = "Una cara";
 "Size" = "Tamaño";
 "Snapping off (⌘)" = "Ajuste desactivado (⌘)";
+"Some pages were not saved." = "Algunas páginas no se guardaron.";
 "Source" = "Origen";
 "Source label, e.g. DR-C225 or Álbum abuela." = "Etiqueta de origen, p. ej. DR-C225 o Álbum abuela.";
 "Space" = "Espacio";
@@ -437,6 +441,7 @@
 "The document feeder is empty. Load the pages top edge up and scan again." = "El alimentador está vacío. Carga las páginas con el borde superior hacia arriba y vuelve a escanear.";
 "The folder is already called “%@”: the first subfolder repeats it, so the path has it twice." = "La carpeta ya se llama «%@»: la primera subcarpeta la repite, así que la ruta la tiene dos veces.";
 "The new language is used the next time %@ opens. Scanned pages that are not saved yet will be lost." = "El nuevo idioma se usará la próxima vez que se abra %@. Las páginas escaneadas que aún no se hayan guardado se perderán.";
+"The pages that were not saved are still here." = "Las páginas que no se guardaron siguen aquí.";
 "The preset's name." = "El nombre del preajuste.";
 "The scan failed: %@" = "Falló el escaneo: %@";
 "The scanner cover is open." = "La tapa del escáner está abierta.";
@@ -476,6 +481,7 @@
 "Version %@" = "Versión %@";
 "Vibe coded: written with AI (Claude by Anthropic, in Claude Code), directed, reviewed and tested on real scanners by Carlos" = "Vibe coded: escrito con IA (Claude de Anthropic, en Claude Code), dirigido, revisado y probado con escáneres reales por Carlos";
 "Wait a moment: some imported pages are still being finished." = "Espera un momento: todavía se están terminando algunas páginas importadas.";
+"Wait a moment: the document details for the file name are still being read." = "Espera un momento: aún se leen los datos del documento para el nombre del archivo.";
 "Waiting for the scan to finish…" = "Esperando a que termine el escaneo…";
 "Which pages to show. Hidden blank pages stay unselected and are not saved. The default is in Settings › Scanning." = "Qué páginas mostrar. Las páginas vacías ocultas siguen sin seleccionar y no se guardan. El valor por defecto está en Ajustes › Escaneo.";
 "White paper: removes the grey cast, wrinkle shadows and most show-through, keeps the ink." = "Papel blanco: quita el tono gris, las sombras de arrugas y casi todo lo que se transparenta, y conserva la tinta.";

@@ -15,6 +15,21 @@ struct PageItem: Identifiable {
 
 enum ScannerState: Equatable { case searching, ready, scanning, saving }
 
+/// What the model needs from outside itself. The app uses `.live`; tests give it a scanner of their own, a private
+/// preferences store and short delays, so the model can be exercised without hardware, the network or the user's settings.
+struct ModelEnvironment {
+    /// Opens the USB scanner (throws while none is connected).
+    var openScanner: @Sendable () throws -> any ScannerAdapter = { try ScannerAdapters.openDefault() }
+    var defaults: UserDefaults = .standard
+    /// Seconds between attempts to find the USB scanner.
+    var retryInterval: TimeInterval = 3
+    /// Look for network scanners (ImageCaptureCore) at start.
+    var browsesNetwork = true
+    /// Load the text recognition model in the background at start.
+    var warmsUpOCR = true
+    static var live: ModelEnvironment { ModelEnvironment() }
+}
+
 @MainActor
 final class ScannerModel: ObservableObject {
     // Device
@@ -35,8 +50,8 @@ final class ScannerModel: ObservableObject {
     // Working settings (top half + bottom half) and per-batch fields
     @Published var scan: ScanSettings { didSet { persistWorking() } }
     @Published var output: OutputSettings { didSet { persistWorking(); scheduleDetails() } }
-    @Published var title: String { didSet { UserDefaults.standard.set(title, forKey: "title") } }
-    @Published var location: String { didSet { UserDefaults.standard.set(location, forKey: "location") } }
+    @Published var title: String { didSet { env.defaults.set(title, forKey: "title") } }
+    @Published var location: String { didSet { env.defaults.set(location, forKey: "location") } }
     @Published var usePhotoDate = false
     /// Date for the file name of the current document (see DocumentDate.swift); not part of the preset.
     @Published var documentDateMode: DocumentDateMode = .today
@@ -48,17 +63,17 @@ final class ScannerModel: ObservableObject {
 
     // Presets
     @Published var presets: [Preset] { didSet { PresetStore.save(presets) } }
-    @Published var selectedPresetID: UUID? { didSet { UserDefaults.standard.set(selectedPresetID?.uuidString, forKey: "selectedPreset") } }
+    @Published var selectedPresetID: UUID? { didSet { env.defaults.set(selectedPresetID?.uuidString, forKey: "selectedPreset") } }
 
     // UI prefs
-    @Published var thumbSize: Double { didSet { UserDefaults.standard.set(thumbSize, forKey: "thumbSize") } }
+    @Published var thumbSize: Double { didSet { env.defaults.set(thumbSize, forKey: "thumbSize") } }
     /// App-wide zoom (⌘+ / ⌘− / ⌘0) for readability; scales text and controls.
-    @Published var zoom: CGFloat { didSet { UserDefaults.standard.set(Double(zoom), forKey: "zoom") } }
-    @Published var startButtonEnabled: Bool { didSet { UserDefaults.standard.set(startButtonEnabled, forKey: "startButton") } }
+    @Published var zoom: CGFloat { didSet { env.defaults.set(Double(zoom), forKey: "zoom") } }
+    @Published var startButtonEnabled: Bool { didSet { env.defaults.set(startButtonEnabled, forKey: "startButton") } }
 
     // Scan sources: the USB scanner (SANE) and network/ImageCaptureCore scanners (flatbeds such as the Epson L3250).
     @Published var networkScanners: [NetworkScanner.Info] = []
-    @Published var sourceID: String { didSet { UserDefaults.standard.set(sourceID, forKey: "sourceID") } }   // "usb" or an ICC id
+    @Published var sourceID: String { didSet { env.defaults.set(sourceID, forKey: "sourceID") } }   // "usb" or an ICC id
     @Published var cornerEdit: CornerEditRequest?
     @Published var discovering = false
     @Published var discarded: DiscardedBatch?
@@ -73,8 +88,11 @@ final class ScannerModel: ObservableObject {
     private var pollTimer: Timer?
     let processQueue = DispatchQueue(label: "drscan.process", qos: .userInitiated)
 
-    init() {
-        let d = UserDefaults.standard
+    let env: ModelEnvironment
+
+    init(environment: ModelEnvironment = .live) {
+        env = environment
+        let d = environment.defaults
         let loaded = PresetStore.load()
         presets = loaded
         let sel = d.string(forKey: "selectedPreset").flatMap(UUID.init(uuidString:))
@@ -90,16 +108,20 @@ final class ScannerModel: ObservableObject {
         startButtonEnabled = d.object(forKey: "startButton") as? Bool ?? true
         if !FileManager.default.fileExists(atPath: PresetStore.url.path) { PresetStore.save(loaded) }
         // Warm Vision up on the processing queue itself, so the first page never races the model load.
-        processQueue.async { PageProcessor.warmUp() }
+        if environment.warmsUpOCR { processQueue.async { PageProcessor.warmUp() } }
         LocalExtensions.register(self)
+        PageProcessor.isCancelled = { [weak self] in self?.cancelProcessing ?? false }
         connect()
-        refreshNetworkScanners()
+        if environment.browsesNetwork { refreshNetworkScanners() }
     }
+
+    /// The USB scanner is open.
+    var hasScanner: Bool { session != nil }
 
     private func persistWorking() {
         let e = JSONEncoder()
-        if let a = try? e.encode(scan) { UserDefaults.standard.set(a, forKey: "scanSettings") }
-        if let b = try? e.encode(output) { UserDefaults.standard.set(b, forKey: "outputSettings") }
+        if let a = try? e.encode(scan) { env.defaults.set(a, forKey: "scanSettings") }
+        if let b = try? e.encode(output) { env.defaults.set(b, forKey: "outputSettings") }
     }
 
     // MARK: Presets
@@ -237,28 +259,49 @@ final class ScannerModel: ObservableObject {
 
     // MARK: Connection
 
+    /// Looks for the USB scanner, and keeps looking every few seconds until it is open.
+    ///
+    /// The search belongs to `session == nil`, not to the state: a save or a flatbed scan that is running when a
+    /// retry comes round must not end it (the app used to stop looking until relaunched). It is also quiet: the
+    /// scanner row shows "Searching…", and the status line is written only for the first attempt, and only while
+    /// the USB scanner is the selected source, so it never replaces "Saved…" or the flatbed's messages.
     func connect() {
-        state = .searching
-        message = String(localized: "Looking for the scanner…")
+        guard session == nil, !connecting else { return }
+        connecting = true
+        if state == .ready { state = .searching }
+        let first = !searchAnnounced
+        if first && !isNetworkSource { message = String(localized: "Looking for the scanner…") }
+        let open = env.openScanner, retry = env.retryInterval
         Task.detached(priority: .userInitiated) {
-            do {
-                let s = try ScannerAdapters.openDefault()
-                let st = s.status()
-                await MainActor.run {
-                    self.session = s; self.status = st; self.state = .ready
-                    self.message = String(localized: "Ready. Load the pages top edge up.")
+            let opened = Result { try open() }
+            let st = (try? opened.get())?.status()
+            await MainActor.run {
+                self.connecting = false
+                switch opened {
+                case .success(let s):
+                    self.session = s; self.status = st; self.searchAnnounced = false
+                    // A save or a flatbed scan in progress keeps its state; it finds the scanner ready when it ends.
+                    if self.state == .searching { self.state = .ready }
+                    if !self.isNetworkSource && self.state == .ready { self.message = String(localized: "Ready. Load the pages top edge up.") }
                     self.startPolling()
-                }
-            } catch {
-                await MainActor.run {
-                    self.message = String(localized: "Scanner not found. Check that it is plugged in, switched on, and its feed tray is open. Retrying…")
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
-                        if self?.state == .searching { self?.connect() }
+                case .failure:
+                    if first && !self.isNetworkSource {
+                        self.message = String(localized: "Scanner not found. Check that it is plugged in, switched on, and its feed tray is open. Retrying…")
                     }
+                    self.searchAnnounced = true
+                    DispatchQueue.main.asyncAfter(deadline: .now() + retry) { [weak self] in self?.connect() }
                 }
             }
         }
     }
+
+    /// An attempt to open the scanner is running (one at a time).
+    private var connecting = false
+    /// The status line already said the scanner is being looked for or was not found; retries stay silent.
+    private var searchAnnounced = false
+
+    /// The state when nothing is scanning or saving.
+    var idleState: ScannerState { session == nil ? .searching : .ready }
 
     /// Closes the USB scanner and opens it again (SANE restarts), e.g. after a driver setting changed.
     func reconnectScanner(message: String) {
@@ -267,6 +310,7 @@ final class ScannerModel: ObservableObject {
         let old = session; session = nil; status = nil
         state = .searching
         self.message = message
+        searchAnnounced = true
         // Closing the device and restarting SANE can block on USB; never do it on the main thread.
         Task.detached(priority: .userInitiated) {
             old?.close()
@@ -276,9 +320,16 @@ final class ScannerModel: ObservableObject {
     }
 
     private func dropConnection(_ reason: String) {
-        pollTimer?.invalidate(); session?.close(); session = nil; status = nil
+        pollTimer?.invalidate()
+        let old = session; session = nil; status = nil
+        if state == .ready { state = .searching }
         errorMessage = reason
-        connect()
+        searchAnnounced = true
+        // Closing a scanner that stopped answering can block on USB: off the main thread.
+        Task.detached(priority: .utility) {
+            old?.close()
+            await MainActor.run { self.connect() }
+        }
     }
 
     private func startPolling() {
@@ -315,7 +366,6 @@ final class ScannerModel: ObservableObject {
         errorMessage = destinationWarning   // warn before scanning; the pages are kept, Save needs a valid folder
         message = String(localized: "Scanning…")
         cancelProcessing = false
-        PageProcessor.isCancelled = { [weak self] in self?.cancelProcessing ?? false }
         let settings = scan
         let startCount = pages.count
         let sheetBase = (pages.map(\.page.sheet).max() ?? -1) + 1
@@ -369,7 +419,9 @@ final class ScannerModel: ObservableObject {
             let total = frames
             self.processQueue.async {
                 DispatchQueue.main.async {
-                    if self.state == .scanning { self.state = self.session == nil ? .searching : .ready }
+                    if self.state == .scanning { self.state = self.idleState }
+                    // Stop only applies to the batch that was stopped: later imports and scans read their text in full.
+                    self.cancelProcessing = false
                     self.applyOrientationConsensus(from: startCount)
                     let new = self.pages.suffix(from: min(startCount, self.pages.count))
                     let blanks = new.filter { $0.page.isBlank }.count
@@ -384,7 +436,10 @@ final class ScannerModel: ObservableObject {
                         var m = String(localized: "\(sides) in \(secs) s") + " · " + String(localized: "\(new.count - blanks) selected")
                         if blanks > 0 { m += ", " + String(localized: "\(blanks) blank unselected") }
                         self.message = m + ". " + String(localized: "Click a page to include or exclude it, Space for a big view.")
-                    } else if self.errorMessage == nil { self.message = String(localized: "Ready.") }
+                    } else {
+                        // Nothing was scanned (the banner says why): the status line must not stay on "Scanning…".
+                        self.message = self.session == nil ? String(localized: "Searching…") : String(localized: "Ready.")
+                    }
                 }
             }
         }
@@ -397,10 +452,19 @@ final class ScannerModel: ObservableObject {
     }
 
     func stop() {
+        message = String(localized: "Stopping…")
+        if flatbedScanning {
+            flatbedCancelled = true
+            netScanner?.cancelScan()
+            return
+        }
         session?.cancel()
         cancelProcessing = true   // pages being processed are kept, without the rest of their text
-        message = String(localized: "Stopping…")
     }
+
+    /// A flatbed scan is running, and whether Stop was pressed during it.
+    var flatbedScanning = false
+    var flatbedCancelled = false
 
     /// When Vision is down and Tesseract was unsure about some pages, give those pages the rotation the confident
     /// pages of the same batch agree on (this scanner returns a whole batch in the same orientation).
@@ -457,7 +521,7 @@ final class ScannerModel: ObservableObject {
             }
             let final = result, e = err
             await MainActor.run {
-                self.state = self.session == nil ? .searching : .ready
+                self.state = self.idleState
                 self.message = final
                 self.errorMessage = e
                 self.calibrationVersion += 1
@@ -479,6 +543,7 @@ final class ScannerModel: ObservableObject {
         if !skipped.isEmpty {
             errorMessage = String(localized: "Not imported (not a PDF or image): \(skipped.map(\.lastPathComponent).joined(separator: ", "))")
         }
+        if state != .scanning { cancelProcessing = false }
         let settings = scan
         let detect = importDetectEdges
         message = String(localized: "Importing \(files.count) files…")
@@ -559,8 +624,8 @@ final class ScannerModel: ObservableObject {
     }
 
     var importDetectEdges: Bool {
-        get { UserDefaults.standard.object(forKey: "importDetectEdges") as? Bool ?? true }
-        set { objectWillChange.send(); UserDefaults.standard.set(newValue, forKey: "importDetectEdges") }
+        get { env.defaults.object(forKey: "importDetectEdges") as? Bool ?? true }
+        set { objectWillChange.send(); env.defaults.set(newValue, forKey: "importDetectEdges") }
     }
 
     nonisolated static func devLog(_ dir: String, _ line: String) {
@@ -752,7 +817,7 @@ final class ScannerModel: ObservableObject {
             } catch {
                 let msg = error.localizedDescription
                 await MainActor.run {
-                    self.state = self.session == nil ? .searching : .ready
+                    self.state = self.idleState
                     self.errorMessage = String(localized: "Could not save: \(msg)") + " " + String(localized: "Nothing was written; the pages are still here.")
                 }
             }
@@ -767,8 +832,20 @@ final class ScannerModel: ObservableObject {
             presets[i].location = location
         }
         lastSaved = r.urls
-        state = session == nil ? .searching : .ready
+        state = idleState
     }
 
-    func shutdown() { pollTimer?.invalidate(); session?.close(); closeNetworkScanner() }
+    /// The app is quitting. A scan in progress is cancelled first, and the scanner is closed off the main thread:
+    /// closing waits for the scanner's queue, which a running batch holds until the feeder is empty.
+    func shutdown() {
+        pollTimer?.invalidate()
+        netScanner?.cancelScan()
+        closeNetworkScanner()
+        guard let s = session else { return }
+        session = nil
+        s.cancel()
+        let closed = DispatchSemaphore(value: 0)
+        DispatchQueue.global(qos: .userInitiated).async { s.close(); closed.signal() }
+        _ = closed.wait(timeout: .now() + 2)   // normally instant; never hold the quit for a scanner that doesn't answer
+    }
 }

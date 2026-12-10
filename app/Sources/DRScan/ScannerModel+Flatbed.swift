@@ -71,17 +71,22 @@ extension ScannerModel {
     /// Flatbed: scan the bed → find the page/photos → corner editor (or automatic split for several photos).
     func flatbedScan() {
         guard scanReady else { return }
-        let previous = state
         state = .scanning
         errorMessage = nil
+        flatbedScanning = true; flatbedCancelled = false
+        cancelProcessing = false   // Stop from an earlier feeder scan must not cut this page's text
         let settings = scan
         Task { @MainActor in
-            defer { if self.state == .scanning { self.state = previous } }
+            // Back to what the USB scanner allows now (it may have been found, or lost, during the scan).
+            defer { self.flatbedScanning = false; if self.state == .scanning { self.state = self.idleState } }
             do {
                 let scanner = try await self.ensureNetworkScanner()
+                if self.flatbedCancelled { throw NetworkScannerError.cancelled }
                 self.message = String(localized: "Scanning on the flatbed… (\(settings.dpi) dpi, \(settings.mode.label))")
                 let t0 = Date()
                 let frame = try await scanner.scanFlatbed(FlatbedSettings(settings))
+                // The scanner may finish a scan it was told to cancel: Stop means the result is not wanted.
+                if self.flatbedCancelled { throw NetworkScannerError.cancelled }
                 let secs = Int(Date().timeIntervalSince(t0).rounded())
                 self.message = String(localized: "Scanned in \(secs) s. Finding the edges…")
                 let img = frame.image
@@ -102,8 +107,14 @@ extension ScannerModel {
                     self.cornerEdit = req
                 }
             } catch {
-                self.errorMessage = error.localizedDescription
-                self.message = String(localized: "Flatbed scan failed.")
+                if self.flatbedCancelled {
+                    self.message = String(localized: "Scan cancelled.")
+                } else {
+                    self.errorMessage = error.localizedDescription
+                    self.message = String(localized: "Flatbed scan failed.")
+                    // After a failure the session may be gone (scanner switched off, Wi-Fi drop): open a fresh one next time.
+                    self.closeNetworkScanner()
+                }
             }
         }
     }

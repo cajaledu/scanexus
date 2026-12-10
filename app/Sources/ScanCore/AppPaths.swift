@@ -9,7 +9,17 @@ public enum AppInfo {
 /// config) is copied over once on first launch so nothing is lost.
 public enum AppPaths {
     nonisolated(unsafe) private static var migrated = false
+
+    /// Under XCTest the data folder is a temporary one, new for each run: tests never read or change the user's own
+    /// presets, calibration or remembered supplier names, and give the same result on every Mac.
+    static let testFolder: URL? = NSClassFromString("XCTestCase") == nil ? nil
+        : FileManager.default.temporaryDirectory.appendingPathComponent("scanexus-tests-\(ProcessInfo.processInfo.processIdentifier)", isDirectory: true)
+
     public static var support: URL {
+        if let t = testFolder {
+            try? FileManager.default.createDirectory(at: t, withIntermediateDirectories: true)
+            return t
+        }
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         let folio = base.appendingPathComponent("Folio", isDirectory: true)
         if !migrated {

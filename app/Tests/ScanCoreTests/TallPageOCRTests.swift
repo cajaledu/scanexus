@@ -25,9 +25,10 @@ final class TallPageOCRTests: XCTestCase {
         try VisionProbe.skipUnlessAvailable()
         let img = makeTallPage(lines: 18)
         XCTAssertTrue(PageProcessor.isTall(img))
-        var progress: [Int] = []
-        let lines = PageProcessor.recognizePage(img, languages: ["en-US"]) { done, _ in progress.append(done) }
-        try XCTSkipIf(PageProcessor.visionError != nil, "Apple Vision unavailable on this machine")
+        let progress = Progress()
+        let result = PageProcessor.recognizePageResult(img, languages: ["en-US"], control: OCRControl(progress: { done, _ in progress.add(done) }))
+        try XCTSkipIf(result.error != nil, "Apple Vision unavailable on this machine")
+        let lines = result.lines
         let numbers = lines.compactMap { l -> Int? in
             guard let r = l.text.range(of: #"\d{2}"#, options: .regularExpression) else { return nil }
             return Int(l.text[r])
@@ -38,13 +39,58 @@ final class TallPageOCRTests: XCTestCase {
         let ys = lines.sorted { ($0.text) < ($1.text) }.map(\.y)
         XCTAssertEqual(ys, ys.sorted(by: >), "boxes must map back in page order")
         XCTAssertTrue(lines.allSatisfy { $0.y >= 0 && $0.y + $0.h <= 1.0001 })
-        XCTAssertGreaterThan(progress.count, 1, "progress is reported per strip")
+        XCTAssertGreaterThan(progress.values.count, 1, "progress is reported per strip")
+        XCTAssertEqual(result.rotationHint, 0, "every strip reads upright")
     }
 
     func testCancelStopsBetweenStrips() {
         let img = makeTallPage(lines: 10)
-        PageProcessor.isCancelled = { true }
-        defer { PageProcessor.isCancelled = nil }
-        XCTAssertTrue(PageProcessor.recognizePage(img, languages: ["en-US"]).isEmpty)
+        XCTAssertTrue(PageProcessor.recognizePage(img, languages: ["en-US"], control: OCRControl(isCancelled: { true })).isEmpty)
+    }
+
+    /// Cancelling one page's reading must not stop another page read at the same time (it used to be one global switch).
+    func testCancellingOnePageDoesNotStopAnother() throws {
+        try VisionProbe.skipUnlessAvailable()
+        let img = makeTallPage(lines: 10)
+        let cancelled = PageProcessor.recognizePage(img, languages: ["en-US"], control: OCRControl(isCancelled: { true }))
+        let other = PageProcessor.recognizePage(img, languages: ["en-US"])
+        XCTAssertTrue(cancelled.isEmpty)
+        XCTAssertFalse(other.isEmpty)
+    }
+
+    /// A long page fed the other way round: every strip says "upside down", so the page is turned.
+    func testUpsideDownTallPageIsRecognisedAsSuch() throws {
+        try VisionProbe.skipUnlessAvailable()
+        let upsideDown = try XCTUnwrap(PageProcessor.rotate(makeTallPage(lines: 18), degrees: 180))
+        let result = PageProcessor.recognizePageResult(upsideDown, languages: ["en-US"])
+        try XCTSkipIf(result.error != nil, "Apple Vision unavailable on this machine")
+        XCTAssertEqual(result.rotationHint, 180)
+        XCTAssertEqual(PageProcessor.inferRotation(result.lines), 0, "judging the whole page at once cannot tell: that was the bug")
+    }
+
+    /// Narrow, tall images made the strip step zero or negative and the loop that builds the strips never ended:
+    /// importing a 40 x 300 px image hung its worker for good.
+    func testStripsAlwaysAdvanceAndCoverThePage() {
+        for w in [1, 2, 40, 49, 50, 80, 199] {
+            XCTAssertNil(PageProcessor.stripPlan(width: w, height: 5000)?.tops.count, "\(w) px wide: too narrow for strips, read in one pass")
+        }
+        XCTAssertNil(PageProcessor.stripPlan(width: 1000, height: 1500), "not tall: one pass")
+        for w in [200, 201, 260, 500, 777, 1200, 1800] {
+            for h in [w * 2 + 1, w * 3, w * 7 + 13, 20_000] {
+                guard let plan = PageProcessor.stripPlan(width: w, height: h) else { XCTFail("\(w)x\(h) is tall"); continue }
+                XCTAssertLessThan(plan.overlap, plan.stripH)
+                XCTAssertEqual(plan.tops.first, 0)
+                XCTAssertTrue(zip(plan.tops, plan.tops.dropFirst()).allSatisfy { $1 > $0 }, "every strip starts below the one before")
+                XCTAssertTrue(zip(plan.tops, plan.tops.dropFirst()).allSatisfy { $1 - $0 <= plan.stripH - plan.overlap }, "no gap between strips")
+                XCTAssertGreaterThanOrEqual(plan.tops.last! + plan.stripH, h, "the last strip reaches the bottom")
+                XCTAssertLessThanOrEqual(plan.tops.count, h / 100 + 2)
+            }
+        }
+    }
+
+    private final class Progress: @unchecked Sendable {
+        private let lock = NSLock(); private var _values: [Int] = []
+        func add(_ v: Int) { lock.lock(); _values.append(v); lock.unlock() }
+        var values: [Int] { lock.lock(); defer { lock.unlock() }; return _values }
     }
 }

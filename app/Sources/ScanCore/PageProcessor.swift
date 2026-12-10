@@ -34,10 +34,15 @@ public struct ScannedPage: Sendable, Identifiable {
     public var info: String = ""
     /// The crop used on the (turned) frame, normalized TL TR BR BL; lets the back of a sheet reuse its front's position.
     public var cropQuad: [CGPoint]?
-    // Editing after the scan (no rescanning): the page before enhancement (cropped, straightened, turned upright),
-    // the original frame as JPEG (to re-crop), what was applied, and an extra free tilt.
-    public var base: CGImage?
+    // Editing after the scan (no rescanning): the page before enhancement (cropped and straightened, NOT yet turned:
+    // `rotation` is applied when the page is rendered, so turning a page by hand survives a change of effect), the
+    // original frame as JPEG (to re-crop), what was applied, and an extra free tilt.
+    // The base is kept compressed: a batch must not hold two full bitmaps for every page.
+    public var baseData: Data?
     public var original: Data?
+    /// True for a page that looked blank when it arrived: enhancement, text recognition and auto-rotation were
+    /// skipped. `PageProcessor.finish` does them if the user includes the page after all.
+    public var unfinished = false
     public var kind: ScanKind = .document
     public var appliedDoc: DocEnhance = .none
     public var appliedPhoto = PhotoEnhance()
@@ -53,25 +58,33 @@ public struct ScannedPage: Sendable, Identifiable {
 public enum PageProcessor {
     public static var ocrLanguages = ["es-ES", "en-US"]
 
+    /// JPEG quality of the stored base (the page before enhancement).
+    static let baseQuality = 0.92
+
     /// Full per-page pipeline. Document: crop → blank check → enhancement → OCR (+ text orientation).
     /// Photo: crop → face orientation → photo enhancement (no blank logic, no OCR).
     /// Vision reads text in any orientation and returns observations in reading order, so the page orientation
     /// is inferred from the reading-order geometry; boxes are then mapped to the rotated page.
-    public static func process(_ frame: ScanFrame, settings s: ScanSettings, pairHint: [CGPoint]? = nil, imported: Bool = false) -> ScannedPage {
+    /// `imported` and `flatbed` frames carry no scanner padding and are never trimmed.
+    public static func process(_ frame: ScanFrame, settings s: ScanSettings, pairHint: [CGPoint]? = nil, imported: Bool = false,
+                               flatbed: Bool = false, control: OCRControl = .none) -> ScannedPage {
         var cropped: CGImage?
         var original: Data?
-        var p = processCore(frame, settings: s, pairHint: pairHint, imported: imported, cropped: &cropped, original: &original)
+        var p = processCore(frame, settings: s, pairHint: pairHint, trimPadding: !(imported || flatbed), imported: imported,
+                            control: control, cropped: &cropped, original: &original)
         p.original = original
-        if let c = cropped { p.base = p.rotation == 0 ? c : (rotate(c, degrees: p.rotation) ?? c) }
-        p.kind = s.kind; p.appliedDoc = s.docEnhance; p.appliedPhoto = s.photo
+        if let c = cropped { p.baseData = jpegData(c, quality: baseQuality) }
+        p.kind = s.kind
+        // A page left unfinished has no effect applied yet: saying otherwise made the effect picker do nothing.
+        if !p.unfinished { p.appliedDoc = s.docEnhance; p.appliedPhoto = s.photo }
         return p
     }
 
-    static func processCore(_ frame: ScanFrame, settings s: ScanSettings, pairHint: [CGPoint]?, imported: Bool = false,
-                            cropped croppedOut: inout CGImage?, original originalOut: inout Data?) -> ScannedPage {
+    static func processCore(_ frame: ScanFrame, settings s: ScanSettings, pairHint: [CGPoint]?, trimPadding: Bool, imported: Bool,
+                            control: OCRControl, cropped croppedOut: inout CGImage?, original originalOut: inout Data?) -> ScannedPage {
         let tm = StageTimer("\(frame.image.width)x\(frame.image.height)")
         defer { tm.done() }
-        var page = ScannedPage(image: imported ? frame.image : trimScannerPadding(frame.image), dpi: frame.dpi, side: frame.side)
+        var page = ScannedPage(image: trimPadding ? trimScannerPadding(frame.image) : frame.image, dpi: frame.dpi, side: frame.side)
         tm.mark("trim")
         // The scanner reads pages bottom edge first: turn every frame to the way the pages were loaded before anything
         // else, so orientation is right even without OCR. Auto-rotate then only fixes pages that were put in differently.
@@ -80,47 +93,66 @@ public enum PageProcessor {
         originalOut = jpegData(page.image, quality: 0.85)
         tm.mark("jpeg")
         var deskewNote = ""
-        tm.mark("orig")
         if s.autoCrop, let c = cropToDocumentWithQuad(page.image, pairHint: frame.side == 1 ? pairHint : nil) {
             page.image = c.image
             page.cropQuad = c.quad
-        } else if s.autoCrop && s.kind == .document && paperSpansFullWidth(page.image) {
+        } else if s.autoCrop && s.deskew && s.kind == .document && paperSpansFullWidth(page.image) {
             // Full-width page (not cropped): straighten small tilts using the slope of the text lines.
             let a = ProjectionDeskew.skewDegrees(page.image)
             if abs(a) >= 0.15 && abs(a) <= 10, let r = rotateSmall(page.image, degrees: a) {
                 page.image = r; deskewNote = String(format: " · deskew %.2f°", a)
             }
         }
-
         tm.mark("crop")
+        page.inkCoverage = inkCoverage(page.image)
+        croppedOut = page.image
         if s.kind == .photo {
-            page.inkCoverage = inkCoverage(page.image)
             page.isBlank = page.inkCoverage < 0.002 && s.skipBlankPages   // only truly empty frames (photo backs)
-            if page.isBlank { return page }
-            croppedOut = page.image
-            if s.autoRotate {
-                let deg = Enhance.photoRotation(page.image)
-                if deg != 0, let r = rotate(page.image, degrees: deg) { page.image = r; page.rotation = deg }
-            }
-            page.image = Enhance.photo(page.image, s.photo)
+            if page.isBlank { page.unfinished = true; return page }
+            finishPhoto(&page, cropped: page.image, settings: s)
             return page
         }
-
-        tm.mark("-")
-        page.inkCoverage = inkCoverage(page.image)
         // Conservative by design (Carlos: never risk hiding a back with real content). Ink is measured relative to the
         // paper, so show-through and colour casts don't count. Measured on real scans: show-through-only backs ≤ 0.0011,
         // backs with handwriting or stamps ≥ 0.0027. Only clearly empty pages are marked blank (and only unselected).
         page.isBlank = page.inkCoverage < 0.0015
-        let borderline = ""
-        page.info = String(format: "ink %.4f", page.inkCoverage) + deskewNote + borderline + (page.isBlank ? " · blank" : "")
-        if page.isBlank && s.skipBlankPages { return page }
-        let cropped = page.image
+        page.info = String(format: "ink %.4f", page.inkCoverage) + deskewNote + (page.isBlank ? " · blank" : "")
         tm.mark("ink")
-        croppedOut = cropped
+        if page.isBlank && s.skipBlankPages { page.unfinished = true; return page }
+        finishDocument(&page, cropped: page.image, settings: s, imported: imported, control: control)
+        tm.mark("finish")
+        return page
+    }
+
+    /// Finishes a page that was left as it arrived because it looked blank (see `ScannedPage.unfinished`): the user
+    /// included it, so it gets the enhancement, the text and the rotation every other page has.
+    public static func finish(_ p: ScannedPage, settings s: ScanSettings, imported: Bool = false, control: OCRControl = .none) -> ScannedPage {
+        guard p.unfinished else { return p }
+        var out = p
+        let cropped = baseImage(p) ?? p.image
+        out.image = cropped; out.rotation = 0; out.text = []; out.tilt = 0
+        if p.kind == .photo {
+            finishPhoto(&out, cropped: cropped, settings: s); out.appliedPhoto = s.photo
+        } else {
+            finishDocument(&out, cropped: cropped, settings: s, imported: imported, control: control); out.appliedDoc = s.docEnhance
+        }
+        out.unfinished = false
+        return out
+    }
+
+    static func finishPhoto(_ page: inout ScannedPage, cropped: CGImage, settings s: ScanSettings) {
+        var img = Enhance.photo(cropped, s.photo)
+        if s.autoRotate {
+            let deg = Enhance.photoRotation(cropped)
+            if deg != 0, let r = rotate(img, degrees: deg) { img = r; page.rotation = deg }
+        }
+        page.image = img
+    }
+
+    /// Enhancement, text recognition and text-based rotation of a cropped document page.
+    static func finishDocument(_ page: inout ScannedPage, cropped: CGImage, settings s: ScanSettings, imported: Bool, control: OCRControl) {
         page.image = Enhance.document(cropped, s.docEnhance)
-        guard s.ocr || s.autoRotate else { return page }
-        tm.mark("enhance")
+        guard s.ocr || s.autoRotate else { return }
         // OCR and orientation read the cleaned grey page (best for Vision, even when the output is pure B&W).
         var textSource = s.docEnhance == .clean ? page.image : Enhance.document(cropped, .clean)
         // Imported photos are often 12 MP or more: read text on a copy of at most 2600 px (Vision boxes are
@@ -128,14 +160,13 @@ public enum PageProcessor {
         if imported, max(textSource.width, textSource.height) > 2600, let small = downscale(textSource, maxSide: 2600, gray: false) {
             textSource = small
         }
-        tm.mark("textsource")
-        var lines = recognizePage(textSource, languages: s.ocrLanguages, progress: ocrProgress)
-        tm.mark("ocr")
-        if lines.isEmpty && page.inkCoverage > 0.01 && !isTall(textSource) {
+        var result = recognizePageResult(textSource, languages: s.ocrLanguages, control: control)
+        if result.lines.isEmpty && result.error == nil && page.inkCoverage > 0.01 && !isTall(textSource) {
             // A page with real ink but no text read: retry once (Vision occasionally returns nothing on a first call).
-            lines = recognize(textSource, fast: false, languages: s.ocrLanguages)
+            result = recognizeResult(textSource, fast: false, languages: s.ocrLanguages)
         }
-        if (visionError != nil || ProcessInfo.processInfo.environment["DRSCAN_FORCE_TESSERACT"] != nil) && Tesseract.available {
+        // Whether Vision failed is decided by THIS page's result, not by whatever another page saw at the same time.
+        if (result.error != nil || ProcessInfo.processInfo.environment["DRSCAN_FORCE_TESSERACT"] != nil) && Tesseract.available {
             // Apple Vision is failing on this Mac: use Tesseract for orientation and for the searchable text layer.
             let tdeg = s.autoRotate ? Tesseract.orientation(textSource) : 0
             let deg = tdeg ?? 0
@@ -146,24 +177,27 @@ public enum PageProcessor {
                 page.text = Tesseract.lines(src, languages: s.ocrLanguages)
             }
             page.info += " · Vision unavailable, used Tesseract"
-            return page
+            return
         }
+        var lines = result.lines
         if s.autoRotate {
-            let deg = inferRotation(lines)
+            let deg = result.rotationHint ?? inferRotation(lines)
             if deg != 0, let r = rotate(page.image, degrees: deg) {
                 page.image = r; page.rotation = deg
                 lines = lines.map { transform($0, degrees: deg) }
             }
         }
         if s.ocr { page.text = lines }
-        if visionError != nil { page.info += " · OCR unavailable" }
-        return page
+        if result.error != nil { page.info += " · OCR unavailable" }
     }
 
     /// Clockwise degrees needed to make the page upright, from reading-order geometry (0 if undecidable).
-    public static func inferRotation(_ lines: [TextLine]) -> Int {
+    public static func inferRotation(_ lines: [TextLine]) -> Int { rotationEvidence(lines).degrees }
+
+    /// The same, saying whether the text was enough to decide (0° can mean "upright" or "can't tell").
+    static func rotationEvidence(_ lines: [TextLine]) -> (degrees: Int, decided: Bool) {
         let ls = lines.filter { $0.text.filter(\.isLetter).count >= 3 }
-        guard ls.count >= 3 else { return 0 }
+        guard ls.count >= 3 else { return (0, false) }
         let vertical = ls.filter { $0.h > $0.w * 1.3 }.count * 2 > ls.count
         // Pairwise trend of the line position along the reading direction, weighted by text length.
         var inc = 0.0, dec = 0.0
@@ -175,13 +209,14 @@ public enum PageProcessor {
             if b > a { inc += wgt } else { dec += wgt }
         } }
         let total = inc + dec
-        guard total > 0 else { return 0 }
+        guard total > 0 else { return (0, false) }
         if vertical {
-            if inc / total > 0.65 { return 90 }   // reading order goes left→right: page top is at the left
-            if dec / total > 0.65 { return 270 }  // page top is at the right
-            return 0
+            if inc / total > 0.65 { return (90, true) }    // reading order goes left→right: page top is at the left
+            if dec / total > 0.65 { return (270, true) }   // page top is at the right
+            return (0, false)
         }
-        return inc / total > 0.65 ? 180 : 0         // reading order goes bottom→top: upside down
+        if inc / total > 0.65 { return (180, true) }       // reading order goes bottom→top: upside down
+        return (0, dec / total > 0.65)
     }
 
     /// Maps a normalized box (origin bottom-left) through a clockwise page rotation.
@@ -537,12 +572,21 @@ public enum PageProcessor {
     // MARK: Automatic length (ALD)
 
     /// With automatic length detection the scanner stops at the end of the paper and the driver pads the rest of the
-    /// frame with one constant value. Real paper and the striped backing are never perfectly uniform, so trailing rows
-    /// where every pixel is identical are padding: cut them off.
+    /// frame with one constant value. Real paper and the striped backing are never perfectly uniform, so in grey and
+    /// colour the trailing rows where every pixel is identical are padding: cut them off.
+    ///
+    /// In black and white a blank margin is exactly as uniform as the padding, so cutting every uniform row also cut
+    /// the page's own margin (the page ended at its last line of text). There:
+    /// - when a band of the other colour (the backing, seen past the end of the page) sits between the page and the
+    ///   padding, the page ends where that band starts and its margin is kept in full;
+    /// - otherwise padding and margin cannot be told apart, and as much blank is kept at the end as the page has at
+    ///   its start.
+    /// Only feeder frames come here: flatbed scans and imported files have no padding.
     public static func trimScannerPadding(_ img: CGImage) -> CGImage {
         let gray = img.colorSpace?.model == .monochrome
         guard let (px, bpp) = Calibration.pixels(img, gray: gray) else { return img }
         let w = img.width, h = img.height, ch = gray ? 1 : 3
+        guard w > 0, h > 0 else { return img }
         func uniform(_ y: Int) -> Bool {
             let row = y * w * bpp
             for c in 0..<ch {
@@ -554,8 +598,32 @@ public enum PageProcessor {
         }
         var bottom = h
         while bottom > 64 && uniform(bottom - 1) { bottom -= 1 }
-        guard bottom < h - 8, let cut = img.cropping(to: CGRect(x: 0, y: 0, width: w, height: bottom)) else { return img }
+        guard bottom < h - 8 else { return img }
+        if gray && isBilevel(px) {
+            func value(_ y: Int) -> UInt8 { px[y * w] }
+            let padding = value(h - 1)
+            var a = h
+            while a > bottom && value(a - 1) == padding { a -= 1 }           // [a, h): padding
+            if a > bottom {
+                var b = a
+                while b > bottom && value(b - 1) != padding { b -= 1 }       // [b, a): the backing band
+                bottom = b                                                    // above it: the page, margin included
+            } else {
+                var top = 0
+                while top < bottom && uniform(top) { top += 1 }
+                bottom = min(h, bottom + top)
+            }
+            guard bottom < h - 8 else { return img }
+        }
+        guard let cut = img.cropping(to: CGRect(x: 0, y: 0, width: w, height: bottom)) else { return img }
         return cut
+    }
+
+    /// Only pure black and pure white (a black-and-white scan expanded to 8 bits), judged on a sample.
+    static func isBilevel(_ px: [UInt8]) -> Bool {
+        var i = 0
+        while i < px.count { if px[i] != 0 && px[i] != 255 { return false }; i += 97 }
+        return !px.isEmpty
     }
 
     // MARK: Editing after the scan
@@ -572,19 +640,57 @@ public enum PageProcessor {
         return CGImageSourceCreateImageAtIndex(src, 0, nil)
     }
 
-    /// The page re-rendered from its un-enhanced base with other effects and/or a free tilt (degrees, + = counter-clockwise).
+    /// The stored base (the page before enhancement and before any turn), decoded.
+    public static func baseImage(_ p: ScannedPage) -> CGImage? {
+        guard let d = p.baseData, let src = CGImageSourceCreateWithData(d as CFData, nil) else { return nil }
+        return CGImageSourceCreateImageAtIndex(src, 0, nil)
+    }
+
+    /// The page re-rendered from its base with other effects and/or a free tilt (degrees, + = clockwise).
+    /// The page's rotation is applied here, so a page turned by hand keeps its orientation, and the text boxes follow
+    /// a change of tilt.
     public static func rerender(_ p: ScannedPage, docEnhance: DocEnhance? = nil, photo: PhotoEnhance? = nil, tilt: Double? = nil) -> ScannedPage {
         var out = p
-        let base = p.base ?? p.image
-        if p.kind == .photo {
-            out.appliedPhoto = photo ?? p.appliedPhoto
-            out.image = Enhance.photo(base, out.appliedPhoto)
-        } else {
+        func enhanced(_ img: CGImage) -> CGImage {
+            if p.kind == .photo {
+                out.appliedPhoto = photo ?? p.appliedPhoto
+                return Enhance.photo(img, out.appliedPhoto)
+            }
             out.appliedDoc = docEnhance ?? p.appliedDoc
-            out.image = Enhance.document(base, out.appliedDoc)
+            return Enhance.document(img, out.appliedDoc)
+        }
+        if let base = baseImage(p) {
+            out.image = enhanced(base)
+            if p.rotation != 0, let r = rotate(out.image, degrees: p.rotation) { out.image = r }
+        } else {
+            out.image = enhanced(p.image)   // no base kept: work on the page as it is (already turned)
         }
         out.tilt = tilt ?? p.tilt
         if abs(out.tilt) > 0.01, let t = rotateSmall(out.image, degrees: out.tilt) { out.image = t }
+        let delta = out.tilt - p.tilt
+        if abs(delta) > 0.001 { out.text = p.text.map { tilted($0, by: delta, width: out.image.width, height: out.image.height) } }
+        return out
+    }
+
+    /// A text box after the page is tilted `degrees` clockwise around its centre (what `rotateSmall` does to the image).
+    /// The box keeps its size; its centre moves with the page.
+    public static func tilted(_ l: TextLine, by degrees: Double, width: Int, height: Int) -> TextLine {
+        let W = Double(max(width, 1)), H = Double(max(height, 1)), a = degrees * .pi / 180
+        let x = (l.x + l.w / 2 - 0.5) * W, y = (l.y + l.h / 2 - 0.5) * H      // centre, pixels from the page centre, y up
+        let xr = x * cos(a) + y * sin(a), yr = -x * sin(a) + y * cos(a)
+        return TextLine(text: l.text, x: xr / W + 0.5 - l.w / 2, y: yr / H + 0.5 - l.h / 2, w: l.w, h: l.h)
+    }
+
+    /// The page turned by 90/180/270 degrees clockwise: image, text boxes and `rotation`. The base is not touched;
+    /// `rerender` applies the rotation, so the turn survives a change of effect.
+    public static func rotated(_ p: ScannedPage, by degrees: Int) -> ScannedPage? {
+        let d = ((degrees % 360) + 360) % 360
+        guard d != 0 else { return p }
+        guard let r = rotate(p.image, degrees: d) else { return nil }
+        var out = p
+        out.image = r
+        out.text = p.text.map { transform($0, degrees: d) }
+        out.rotation = (p.rotation + d) % 360
         return out
     }
 
@@ -594,9 +700,15 @@ public enum PageProcessor {
         guard quad.count == 4, let orig = decodeOriginal(p) else { return nil }
         let q: Quad = (quad[0], quad[1], quad[2], quad[3])
         guard let cut = perspectiveCorrect(orig, q) else { return nil }
+        return replacingBase(p, with: cut, quad: quad, languages: languages)
+    }
+
+    /// The page with a new crop as its base: same rotation, effects, tilt, details and identity; text read again.
+    public static func replacingBase(_ p: ScannedPage, with cut: CGImage, quad: [CGPoint]?, languages: [String]) -> ScannedPage {
         var out = p
         out.cropQuad = quad
-        out.base = p.rotation == 0 ? cut : (rotate(cut, degrees: p.rotation) ?? cut)
+        out.baseData = jpegData(cut, quality: baseQuality)
+        out.unfinished = false
         out = rerender(out)
         out.text = readText(out.image, languages: languages)
         return out
@@ -605,36 +717,15 @@ public enum PageProcessor {
     /// OCR with Vision, falling back to Tesseract.
     public static func readText(_ img: CGImage, languages: [String]) -> [TextLine] {
         let src = Enhance.document(img, .clean)
-        let lines = recognize(src, fast: false, languages: languages)
-        if visionError != nil && Tesseract.available { return Tesseract.lines(src, languages: languages) }
-        return lines
+        let r = recognizeResult(src, fast: false, languages: languages)
+        if r.error != nil && Tesseract.available { return Tesseract.lines(src, languages: languages) }
+        return r.lines
     }
 
     // MARK: Deskew (full pages)
 
-    /// Median slope of the text lines, in degrees (positive = text rises to the right), normalised to ±45°.
-    public static func textSkewDegrees(_ img: CGImage) -> Double {
-        guard let small = downscale(img, maxSide: 1600) else { return 0 }
-        let req = VNRecognizeTextRequest()
-        req.recognitionLevel = .fast; req.usesLanguageCorrection = false
-        try? VNImageRequestHandler(cgImage: small, orientation: .up).perform([req])
-        let W = Double(small.width), H = Double(small.height)
-        var angles: [Double] = []
-        for o in req.results ?? [] where o.boundingBox.width > 0.15 || o.boundingBox.height > 0.15 {
-            let dx = Double(o.topRight.x - o.topLeft.x) * W, dy = Double(o.topRight.y - o.topLeft.y) * H
-            guard hypot(dx, dy) > 60 else { continue }
-            var a = atan2(dy, dx) * 180 / .pi
-            while a > 45 { a -= 90 }
-            while a <= -45 { a += 90 }
-            angles.append(a)
-        }
-        guard angles.count >= 3 else { return 0 }
-        angles.sort()
-        return angles[angles.count / 2]
-    }
-
-    /// Rotates by a small angle (counter-clockwise for positive degrees, i.e. undoes a rise of `degrees`) around the
-    /// centre, filling uncovered corners with white and keeping the original size.
+    /// Rotates by a small angle, clockwise for positive degrees (it undoes text that rises `degrees` to the right),
+    /// around the centre, filling uncovered corners with white and keeping the original size.
     public static func rotateSmall(_ img: CGImage, degrees: Double) -> CGImage? {
         let ci = CIImage(cgImage: img)
         let ext = ci.extent
@@ -655,7 +746,9 @@ public enum PageProcessor {
         let swap = d == 90 || d == 270
         let W = swap ? img.height : img.width, H = swap ? img.width : img.height
         let gray = img.colorSpace?.model == .monochrome
-        let cs = gray ? CGColorSpaceCreateDeviceGray() : (img.colorSpace ?? CGColorSpace(name: CGColorSpace.sRGB)!)
+        // Always grey or sRGB: a bitmap context cannot be made in the image's own space when that is CMYK, indexed
+        // or Lab (imported files), and the turn was then skipped without a word.
+        let cs = gray ? CGColorSpaceCreateDeviceGray() : CGColorSpace(name: CGColorSpace.sRGB)!
         let info = gray ? CGImageAlphaInfo.none.rawValue : CGImageAlphaInfo.noneSkipLast.rawValue
         guard let ctx = CGContext(data: nil, width: W, height: H, bitsPerComponent: 8, bytesPerRow: 0, space: cs, bitmapInfo: info)
         else { return nil }
@@ -681,74 +774,100 @@ public enum PageProcessor {
 
     // MARK: OCR
 
-    /// Letters in OCR results Vision is confident about (≥ 0.6), in words of 3+ letters.
-    public static func confidentLetters(_ img: CGImage, languages: [String]) -> Int {
-        let req = VNRecognizeTextRequest()
-        req.recognitionLevel = .accurate; req.usesLanguageCorrection = true; req.recognitionLanguages = languages
-        try? VNImageRequestHandler(cgImage: img, orientation: .up).perform([req])
-        return (req.results ?? []).reduce(0) { acc, o in
-            guard let c = o.topCandidates(1).first, c.confidence >= 0.6 else { return acc }
-            return acc + c.string.split(separator: " ").filter { $0.filter(\.isLetter).count >= 3 }.reduce(0) { $0 + $1.filter(\.isLetter).count }
-        }
-    }
-
-    private static let errLock = NSLock()
+    private static let ocrLock = NSLock()
     nonisolated(unsafe) private static var _visionError: String?
-    /// Last Vision failure (nil when the last call worked). Vision failures are surfaced, never silent.
-    public static var visionError: String? {
-        get { errLock.lock(); defer { errLock.unlock() }; return _visionError }
-        set { errLock.lock(); _visionError = newValue; errLock.unlock() }
+    nonisolated(unsafe) private static var _lastVisionFailure: Date?
+
+    /// The last Vision failure anywhere in the app (nil when the last call worked). For diagnostics only: what to do
+    /// with one page is decided by the error that comes back with its own result (`OCRResult.error`).
+    public static var visionError: String? { ocrLock.lock(); defer { ocrLock.unlock() }; return _visionError }
+
+    private static func noteVision(error: String?) {
+        ocrLock.lock(); _visionError = error; _lastVisionFailure = error == nil ? nil : Date(); ocrLock.unlock()
     }
 
-    nonisolated(unsafe) static var lastVisionFailure: Date?
+    /// Vision failed within the last two minutes (it breaks system-wide until a restart).
+    private static var visionFailedRecently: Bool {
+        ocrLock.lock(); defer { ocrLock.unlock() }
+        return _lastVisionFailure.map { Date().timeIntervalSince($0) < 120 } ?? false
+    }
 
     /// Pages much taller than wide (long receipts and invoices). Vision on one giant image waits a very long time and
     /// shrinks the text, so tall pages are read in strips.
     public static func isTall(_ img: CGImage) -> Bool { img.height > img.width * 2 }
 
-    /// Text of a whole page. Tall pages are read in horizontal strips (each about a letter page high, overlapping so no
-    /// line is cut), and the lines are mapped back to the full page. `progress` gets (done, total) strips.
-    public static func recognizePage(_ img: CGImage, languages: [String]? = nil,
-                                     progress: ((Int, Int) -> Void)? = nil) -> [TextLine] {
-        guard isTall(img) else { return recognize(img, fast: false, languages: languages) }
+    /// Text of a whole page (see `recognizePageResult`).
+    public static func recognizePage(_ img: CGImage, languages: [String]? = nil, control: OCRControl = .none) -> [TextLine] {
+        recognizePageResult(img, languages: languages, control: control).lines
+    }
+
+    /// Text of a whole page. Tall pages are read in horizontal strips (each about a letter page high, overlapping so
+    /// no line is cut) and the lines are mapped back to the full page; `control.progress` gets (done, total) strips.
+    ///
+    /// Each strip is read on its own, so its lines come in its own reading order: every strip says which way up it
+    /// is and they vote (`rotationHint`). Judging the whole page at once never worked for strips: across strips the
+    /// order always looks upright, so a long page fed the other way round was left upside down.
+    public static func recognizePageResult(_ img: CGImage, languages: [String]? = nil, control: OCRControl = .none) -> OCRResult {
         // About 200 dpi across a letter-width page is plenty for text and several times faster than 400 dpi.
         // Boxes are normalized, so they still fit the full-resolution page.
         var img = img
-        if img.width > 1800, let small = downscale(img, maxSide: Int(Double(img.height) * 1800 / Double(img.width)), gray: true) {
+        if isTall(img), img.width > 1800, let small = downscale(img, maxSide: Int(Double(img.height) * 1800 / Double(img.width)), gray: true) {
             img = small
         }
         let W = img.width, H = img.height
-        let stripH = Int(Double(W) * 1.3), overlap = max(64, stripH / 12)
-        let step = stripH - overlap
-        var tops: [Int] = []
-        var y = 0
-        while true { tops.append(y); if y + stripH >= H { break }; y += step }
-        var out: [TextLine] = []
+        // Not tall, or too narrow to cut into strips (and for any text): one pass.
+        guard let plan = stripPlan(width: W, height: H) else { return recognizeResult(img, fast: false, languages: languages) }
+        let (tops, stripH, overlap) = plan
+        var out = OCRResult()
+        var votes: [Int: Double] = [:]
         for (k, top) in tops.enumerated() {
-            if let cancelled = isCancelled, cancelled() { break }
+            if control.isCancelled?() == true { break }
             let h = min(stripH, H - top)
             // CGImage cropping uses a top-left origin.
             guard let strip = img.cropping(to: CGRect(x: 0, y: top, width: W, height: h)) else { continue }
+            let read = recognizeResult(strip, fast: false, languages: languages)
+            if let e = read.error { out.error = e }
+            let evidence = rotationEvidence(read.lines)
+            if evidence.decided { votes[evidence.degrees, default: 0] += Double(read.lines.reduce(0) { $0 + $1.text.count }) }
             // Keep a line only if its centre is in this strip's own part (not the overlap shared with the next strip).
             let coreTop = k == 0 ? 0 : overlap / 2, coreBottom = k == tops.count - 1 ? h : h - overlap / 2
-            for l in recognize(strip, fast: false, languages: languages) {
+            for l in read.lines {
                 // Vision boxes: normalized, origin bottom-left of the strip. Convert to full-page normalized.
                 let cy = (1 - (l.y + l.h / 2)) * Double(h)      // centre, pixels from the strip top
                 guard cy >= Double(coreTop), cy < Double(coreBottom) else { continue }
                 let yTopPx = Double(top) + (1 - l.y - l.h) * Double(h)
-                out.append(TextLine(text: l.text, x: l.x, y: 1 - (yTopPx + l.h * Double(h)) / Double(H), w: l.w, h: l.h * Double(h) / Double(H)))
+                out.lines.append(TextLine(text: l.text, x: l.x, y: 1 - (yTopPx + l.h * Double(h)) / Double(H), w: l.w, h: l.h * Double(h) / Double(H)))
             }
-            progress?(k + 1, tops.count)
+            control.progress?(k + 1, tops.count)
         }
+        let decided = votes.values.reduce(0, +)
+        if let best = votes.max(by: { $0.value < $1.value }), best.value > decided * 0.6 { out.rotationHint = best.key }
         return out
     }
 
-    /// Set while a batch is being cancelled, so long OCR stops between strips.
-    nonisolated(unsafe) public static var isCancelled: (() -> Bool)?
-    /// Progress of text recognition on a tall page (strips done, total); set by the app around `process`.
-    nonisolated(unsafe) public static var ocrProgress: ((Int, Int) -> Void)?
+    /// How a tall page is cut into strips: the top of each strip, the strip height and the overlap between
+    /// neighbours. Nil when the image is read in one pass (not tall, or narrower than 200 px).
+    /// The overlap is always smaller than the strip, so every step moves down the page. (With a fixed minimum of
+    /// 64 px a very narrow image made the step zero or negative, and the loop that builds the strips never ended.)
+    static func stripPlan(width W: Int, height H: Int) -> (tops: [Int], stripH: Int, overlap: Int)? {
+        guard H > W * 2, W >= 200 else { return nil }
+        let stripH = max(200, Int(Double(W) * 1.3))
+        let overlap = min(max(64, stripH / 12), stripH / 2)
+        let step = stripH - overlap
+        var tops: [Int] = []
+        var y = 0
+        while true { tops.append(y); if y + stripH >= H { break }; y += step }
+        return (tops, stripH, overlap)
+    }
 
+    /// Text of one image (see `recognizeResult`).
     public static func recognize(_ img: CGImage, fast: Bool, languages: [String]? = nil) -> [TextLine] {
+        recognizeResult(img, fast: fast, languages: languages).lines
+    }
+
+    /// Text of one image, and the error when Apple Vision could not read it. The error belongs to this call: pages
+    /// read at the same time on other threads do not change it.
+    public static func recognizeResult(_ img: CGImage, fast: Bool, languages: [String]? = nil) -> OCRResult {
         let req = VNRecognizeTextRequest()
         req.recognitionLevel = fast ? .fast : .accurate
         req.usesLanguageCorrection = true
@@ -756,22 +875,48 @@ public enum PageProcessor {
         // Vision fails intermittently on an overloaded Mac (e5rt error 13): retry a few times before giving up.
         // When Vision has just failed (it breaks system-wide until a restart), try once only so a batch doesn't crawl
         // through retries on every page; Tesseract takes over.
-        var ok = false
-        let recentFailure = lastVisionFailure.map { Date().timeIntervalSince($0) < 120 } ?? false
-        for attempt in 0..<(recentFailure ? 1 : 4) {
+        var failure: String?
+        let recent = visionFailedRecently
+        for attempt in 0..<(recent ? 1 : 4) {
             do {
                 try VNImageRequestHandler(cgImage: img, orientation: .up).perform([req])
-                visionError = nil; lastVisionFailure = nil; ok = true; break
+                failure = nil; noteVision(error: nil); break
             } catch {
-                visionError = "\(error)"; lastVisionFailure = Date()
-                if !recentFailure && attempt < 3 { Thread.sleep(forTimeInterval: 0.4 * Double(attempt + 1)) }
+                failure = "\(error)"; noteVision(error: failure)
+                if !recent && attempt < 3 { Thread.sleep(forTimeInterval: 0.4 * Double(attempt + 1)) }
             }
         }
-        if !ok { return [] }
-        return (req.results ?? []).compactMap { obs in
+        if let failure { return OCRResult(error: failure) }
+        let lines: [TextLine] = (req.results ?? []).compactMap { obs in
             guard let c = obs.topCandidates(1).first, !c.string.isEmpty else { return nil }
             let b = obs.boundingBox
             return TextLine(text: c.string, x: b.minX, y: b.minY, w: b.width, h: b.height)
         }
+        return OCRResult(lines: lines)
+    }
+}
+
+/// Progress and cancellation for the text recognition of ONE page. It travels with the call, so pages processed at
+/// the same time (a scan, three imports, the detail reader) never see each other's progress or stop each other.
+public struct OCRControl: Sendable {
+    /// Strips done and total, for tall pages.
+    public var progress: (@Sendable (Int, Int) -> Void)?
+    /// Asked between strips; true stops the reading (the page keeps what was read so far).
+    public var isCancelled: (@Sendable () -> Bool)?
+    public init(progress: (@Sendable (Int, Int) -> Void)? = nil, isCancelled: (@Sendable () -> Bool)? = nil) {
+        self.progress = progress; self.isCancelled = isCancelled
+    }
+    public static let none = OCRControl()
+}
+
+/// What reading the text of an image gave.
+public struct OCRResult: Sendable {
+    public var lines: [TextLine] = []
+    /// Why Apple Vision could not read it (nil when it worked).
+    public var error: String?
+    /// Tall pages only: the clockwise turn the strips agree on; nil when they could not tell.
+    public var rotationHint: Int?
+    public init(lines: [TextLine] = [], error: String? = nil, rotationHint: Int? = nil) {
+        self.lines = lines; self.error = error; self.rotationHint = rotationHint
     }
 }

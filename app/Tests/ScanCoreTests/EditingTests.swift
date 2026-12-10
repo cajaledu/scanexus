@@ -25,7 +25,7 @@ final class EditingTests: XCTestCase {
     func testRerenderSwitchesEffectsFromBase() {
         var s = ScanSettings(); s.autoCrop = false; s.autoRotate = false; s.ocr = false; s.feed = .topFirst; s.docEnhance = .none
         let p = PageProcessor.process(ScanFrame(image: samplePage(), side: 0, dpi: 300), settings: s)
-        XCTAssertNotNil(p.base)
+        XCTAssertNotNil(p.baseData)
         XCTAssertNotNil(p.original)
         let clean = PageProcessor.rerender(p, docEnhance: .clean)
         XCTAssertEqual(clean.appliedDoc, .clean)

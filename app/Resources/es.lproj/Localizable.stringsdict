@@ -194,7 +194,7 @@
 			<string>%lld páginas descartadas.</string>
 		</dict>
 	</dict>
-	<key>Imported %lld images.</key>
+	<key>Finishing imported pages… %lld left</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@n@</string>
@@ -205,12 +205,12 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>%lld imagen importada.</string>
+			<string>Terminando páginas importadas… falta %lld</string>
 			<key>other</key>
-			<string>%lld imágenes importadas.</string>
+			<string>Terminando páginas importadas… faltan %lld</string>
 		</dict>
 	</dict>
-	<key>Importing %lld images…</key>
+	<key>Imported %lld pages, finishing them in the background…</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@n@</string>
@@ -221,9 +221,25 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>Importando %lld imagen…</string>
+			<string>%lld página importada; terminándola en segundo plano…</string>
 			<key>other</key>
-			<string>Importando %lld imágenes…</string>
+			<string>%lld páginas importadas; terminándolas en segundo plano…</string>
+		</dict>
+	</dict>
+	<key>Importing %lld files…</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Importando %lld archivo…</string>
+			<key>other</key>
+			<string>Importando %lld archivos…</string>
 		</dict>
 	</dict>
 	<key>Nothing is saved. You can undo for %lld seconds.</key>

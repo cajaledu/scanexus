@@ -219,7 +219,7 @@ struct DocumentDateControl: View {
             } else if model.documentDateMode == .document, let d = model.firstDocumentDate {
                 Text("Read: \(d, format: .dateTime.day().month(.wide).year())").scaledFont(.caption).foregroundStyle(.secondary)
             } else if model.offersManualRead {
-                Text("Tap Read from document to read this page.").scaledFont(.caption).foregroundStyle(.secondary)
+                Text("Click Read from document to read this page.").scaledFont(.caption).foregroundStyle(.secondary)
             }
         case .reading:
             HStack(spacing: 4) { ProgressView().controlSize(.mini); Text("Reading…").scaledFont(.caption).foregroundStyle(.secondary) }

@@ -7,12 +7,18 @@ fail=0
 files=$(git ls-files)
 bad=$(printf '%s\n' "$files" | grep -Ei '\.(pyc|o|a|dylib|so|pdf|dis|app|zip|dmg|raw|heic|tiff?)$' || true)
 [ -z "$bad" ] || { echo "Not allowed in the repository:"; echo "$bad"; fail=1; }
-for f in $files; do
+# Images live only where the project keeps its own artwork and screenshots. A scan of a real document must never
+# be committed, whatever its format.
+imgs=$(printf '%s\n' "$files" | grep -Ei '\.(png|jpe?g|gif|webp|bmp|icns)$' | grep -Ev '^(branding/|docs/images/)' || true)
+[ -z "$imgs" ] || { echo "Images outside branding/ and docs/images/:"; echo "$imgs"; fail=1; }
+list=$(mktemp); printf '%s\n' "$files" > "$list"
+while IFS= read -r f; do          # one name per line, so names with spaces are checked too
   [ -f "$f" ] || continue
   case "$(file -b "$f")" in *Mach-O*|*ELF*) echo "Compiled binary: $f"; fail=1;; esac
   size=$(wc -c < "$f")
   [ "$size" -le 2000000 ] || { echo "File over 2 MB: $f"; fail=1; }
-done
+done < "$list"
+rm -f "$list"
 paths=$(git grep -nIE '/Users/[A-Za-z]|/home/[a-z]+/' -- ':!tools/check-tree.sh' || true)
 [ -z "$paths" ] || { echo "Local paths:"; echo "$paths"; fail=1; }
 for p in $(git ls-files 'profiles/*.json'); do

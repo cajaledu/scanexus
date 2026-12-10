@@ -194,7 +194,7 @@
 			<string>Discarded %lld pages.</string>
 		</dict>
 	</dict>
-	<key>Imported %lld images.</key>
+	<key>Finishing imported pages… %lld left</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@n@</string>
@@ -205,12 +205,12 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>Imported %lld image.</string>
+			<string>Finishing imported pages… %lld left</string>
 			<key>other</key>
-			<string>Imported %lld images.</string>
+			<string>Finishing imported pages… %lld left</string>
 		</dict>
 	</dict>
-	<key>Importing %lld images…</key>
+	<key>Imported %lld pages, finishing them in the background…</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@n@</string>
@@ -221,9 +221,25 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>Importing %lld image…</string>
+			<string>Imported %lld page, finishing it in the background…</string>
 			<key>other</key>
-			<string>Importing %lld images…</string>
+			<string>Imported %lld pages, finishing them in the background…</string>
+		</dict>
+	</dict>
+	<key>Importing %lld files…</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Importing %lld file…</string>
+			<key>other</key>
+			<string>Importing %lld files…</string>
 		</dict>
 	</dict>
 	<key>Nothing is saved. You can undo for %lld seconds.</key>

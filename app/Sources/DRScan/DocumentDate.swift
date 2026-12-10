@@ -124,15 +124,17 @@ extension ScannerModel {
         (output.naming.pattern + output.subfolder).contains("{\(NamingToken.docdate.rawValue)")
     }
 
-    /// Shows what was read. No date: warn and switch to Choose (pre-set to today), so the name never has an empty
-    /// date block and the user can pick the right one.
+    /// Shows what was read. No date: warn, and with a single document switch to Choose (pre-set to today) so the
+    /// user can pick the right one. With several files the choice stays as it is: Choose applies one date to every
+    /// file, and one unreadable document must not replace the dates read from the others (that file gets the scan day).
     func reportDate(_ d: DocDetails, hadText: Bool, switchToDocument: Bool) {
         if let date = d.date {
             dateRead = .found(date, d.dateText ?? "", monthOnly: d.dateIsMonthOnly ?? false)
             if switchToDocument { documentDateMode = .document }
         } else {
             dateRead = .notFound(hadText: hadText)
-            if documentDateMode != .custom { customDocumentDate = Date(); documentDateMode = .custom }
+            let files = OutputWriter.groups(includedPages, format: output.format).count
+            if documentDateMode != .custom, files <= 1 { customDocumentDate = Date(); documentDateMode = .custom }
         }
     }
 

@@ -190,6 +190,7 @@ final class ScannerModel: ObservableObject {
         var c = NamingContext(date: namingDate, title: title, location: location,
                               source: output.source, preset: selectedPreset?.name ?? "")
         c.scanDate = Date()
+        c.docDateFallback = c.scanDate   // a document with no readable date gets the scan day; the others keep their own
         // {date}, {year}, {month}, {day} (and the Subfolder) follow the Date choice; each file uses its own document date.
         c.dateFollowsDocument = documentDateMode == .document && !(scan.kind == .photo && usePhotoDate)
         // {docdate} follows the same choice: a date chosen by hand replaces the one read from the page.

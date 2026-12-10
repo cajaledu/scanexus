@@ -51,6 +51,13 @@ public enum OutputWriter {
     /// The document details of a file: those of its first page that has any.
     public static func details(of group: [ScannedPage]) -> DocDetails? { group.lazy.compactMap(\.details).first }
 
+    /// The page that carries the details of the file containing page `id`: the first INCLUDED page of that file,
+    /// because only included pages are saved and named. A blank, unselected first page never owns the details.
+    public static func detailsLead(for id: UUID, pages: [ScannedPage], included: Set<UUID>, format: OutputFormat) -> UUID? {
+        let group = groups(pages, format: format).first { $0.contains { $0.id == id } }
+        return group?.first { included.contains($0.id) }?.id
+    }
+
     public static func destination(_ output: OutputSettings, _ context: NamingContext) -> URL {
         var dir = output.folderURL
         let sub = NamingTemplate.renderPath(output.subfolder, context)

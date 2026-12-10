@@ -27,7 +27,7 @@ final class NamingTests: XCTestCase {
         let t = NamingTemplate(segments: ["Invoice {date:dd-MM-yyyy}", "{title}", "{seq:4}"], separator: "_")
         var c = NamingContext(date: day, title: "Caja: turno/noche?")
         c.sequence = 12
-        XCTAssertEqual(t.render(c), "Invoice 17-11-2026_Caja turno o noche_0012")
+        XCTAssertEqual(t.render(c), "Invoice 17-11-2026_Caja turno-noche_0012")
     }
 
     func testLongNamesAllowed() {

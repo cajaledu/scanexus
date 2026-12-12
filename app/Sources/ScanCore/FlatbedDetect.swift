@@ -76,7 +76,13 @@ public struct FlatbedQuad: Sendable, Equatable, Codable, CustomStringConvertible
     public var shortestSide: Double {
         let p = corners
         guard p.count == 4 else { return 0 }
-        return (0..<4).map { i in Double(hypot(p[i].x - p[(i + 1) % 4].x, p[i].y - p[(i + 1) % 4].y)) }.min() ?? 0
+        var shortest = Double.infinity
+        for i in 0..<4 {
+            let a = p[i], b = p[(i + 1) % 4]
+            let dx = Double(a.x - b.x), dy = Double(a.y - b.y)
+            shortest = min(shortest, (dx * dx + dy * dy).squareRoot())
+        }
+        return shortest
     }
 
     /// A quad the page can be cut from: convex, with some area and no side collapsed.

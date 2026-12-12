@@ -52,6 +52,9 @@ struct ReviewArea: View {
                                 })
                                 .anchorPreference(key: CellFramesKey.self, value: .bounds) { [CellFrame(id: item.id, row: pos / cols, anchor: $0)] }
                                 .contextMenu { PageMenu(item: item) }
+                                .modifier(PageAccessibility(item: item, number: idx + 1,
+                                                            before: idx > 0 ? model.pages[idx - 1].id : nil,
+                                                            after: idx + 1 < model.pages.count ? model.pages[idx + 1].id : nil))
                         }
                     }
                     .padding(22)
@@ -415,6 +418,7 @@ struct QuickLookOverlay: View {
                 .background(.white.opacity(enabled ? 0.12 : 0.04), in: RoundedRectangle(cornerRadius: 10))
         }
         .buttonStyle(.plain).foregroundStyle(.white.opacity(enabled ? 0.95 : 0.25)).disabled(!enabled)
+        .accessibilityLabel(Text(symbol == "chevron.left" ? "Previous" : "Next"))
     }
 }
 
@@ -439,9 +443,9 @@ struct PageInspector: View {
 
             Section {
                 HStack(spacing: 8) {
-                    Button { model.rotate(item.id, by: 270) } label: { Image(systemName: "rotate.left").frame(minWidth: 28) }
+                    Button { model.rotate(item.id, by: 270) } label: { Image(systemName: "rotate.left").frame(minWidth: 28) }.accessibilityLabel(Text("Rotate Left"))
                         .help("Rotate Left")
-                    Button { model.rotate(item.id, by: 90) } label: { Image(systemName: "rotate.right").frame(minWidth: 28) }
+                    Button { model.rotate(item.id, by: 90) } label: { Image(systemName: "rotate.right").frame(minWidth: 28) }.accessibilityLabel(Text("Rotate Right"))
                         .help("Rotate Right")
                     Button { model.rotate(item.id, by: 180) } label: { Text("180°") }
                         .help("Rotate 180°")
@@ -554,7 +558,7 @@ struct DocDetailsSection: View {
                         if d.date != nil {
                             DatePicker("", selection: Binding(get: { d.date ?? Date() }, set: { var n = d; n.date = $0; model.setDetails(item.id, n) }),
                                        displayedComponents: .date).labelsHidden()
-                            Button { var n = d; n.date = nil; model.setDetails(item.id, n) } label: { Image(systemName: "xmark.circle.fill") }
+                            Button { var n = d; n.date = nil; model.setDetails(item.id, n) } label: { Image(systemName: "xmark.circle.fill") }.accessibilityLabel(Text("Clear date"))
                                 .buttonStyle(.borderless).foregroundStyle(.secondary).help("No date")
                         } else {
                             Button("Set date") { var n = d; n.date = Date(); model.setDetails(item.id, n) }.controlSize(.small)
@@ -588,5 +592,40 @@ struct DocDetailsSection: View {
 
     func field(_ label: LocalizedStringKey, _ kp: WritableKeyPath<DocDetails, String>, _ d: DocDetails) -> some View {
         TextField(label, text: Binding(get: { d[keyPath: kp] }, set: { var n = d; n[keyPath: kp] = $0; model.setDetails(item.id, n) }))
+    }
+}
+
+
+/// What VoiceOver says and can do on a page of the grid: its number, whether it is included or looks blank, and the
+/// actions the mouse has (include, rotate, move one place, preview).
+struct PageAccessibility: ViewModifier {
+    @EnvironmentObject var model: ScannerModel
+    let item: PageItem
+    let number: Int
+    let before: PageItem.ID?
+    let after: PageItem.ID?
+
+    func body(content: Content) -> some View {
+        content
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("Page \(number)"))
+            .accessibilityValue(Text(value))
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAddTraits(item.included ? .isSelected : [])
+            .accessibilityHint(Text("Press to include or exclude this page"))
+            .accessibilityAction { model.toggle(item.id) }
+            .accessibilityAction(named: Text(item.included ? "Exclude" : "Include")) { model.toggle(item.id) }
+            .accessibilityAction(named: Text("Quick Look")) { model.focusID = item.id; model.quickLookID = item.id }
+            .accessibilityAction(named: Text("Rotate Left")) { model.rotate(item.id, by: 270) }
+            .accessibilityAction(named: Text("Rotate Right")) { model.rotate(item.id, by: 90) }
+            .accessibilityAction(named: Text("Move Earlier")) { if let b = before { model.move(item.id, to: b, after: false, undo: nil) } }
+            .accessibilityAction(named: Text("Move Later")) { if let a = after { model.move(item.id, to: a, after: true, undo: nil) } }
+    }
+
+    private var value: String {
+        var parts = [item.included ? String(localized: "Included") : String(localized: "Excluded")]
+        if item.page.isBlank { parts.append(String(localized: "Looks blank")) }
+        if item.processing { parts.append(String(localized: "Finishing")) }
+        return parts.joined(separator: ", ")
     }
 }

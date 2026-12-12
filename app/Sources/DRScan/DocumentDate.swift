@@ -171,7 +171,7 @@ struct DocumentDateControl: View {
                 }
                 .pickerStyle(.segmented).labelsHidden().fixedSize(horizontal: !compact, vertical: false)
                 if model.documentDateMode == .custom {
-                    DatePicker("", selection: $model.customDocumentDate, displayedComponents: .date).labelsHidden().fixedSize()
+                    DatePicker("", selection: $model.customDocumentDate, displayedComponents: .date).labelsHidden().fixedSize().accessibilityLabel(Text("Choose"))
                 }
             }
             layout {

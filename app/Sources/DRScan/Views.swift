@@ -493,7 +493,7 @@ struct ErrorBanner: View {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
             Text(text).fixedSize(horizontal: false, vertical: true)
             Spacer()
-            Button { dismiss() } label: { Image(systemName: "xmark") }.buttonStyle(.plain)
+            Button { dismiss() } label: { Image(systemName: "xmark") }.buttonStyle(.plain).accessibilityLabel(Text("Dismiss"))
         }
         .padding(12).background(Color.orange.opacity(0.15))
     }

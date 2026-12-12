@@ -49,7 +49,7 @@ struct NameBuilderSheet: View {
                             if !Self.separators.contains(where: { $0.0 == model.output.naming.separator }) {
                                 Text("Custom “\(model.output.naming.separator)”").tag(model.output.naming.separator)
                             }
-                        }.labelsHidden().frame(width: 180)
+                        }.labelsHidden().frame(width: 180).accessibilityLabel(Text("Separator"))
                         TextField("custom", text: $customSeparator)
                             .frame(width: 70)
                             .onSubmit { model.output.naming.separator = customSeparator }
@@ -64,7 +64,7 @@ struct NameBuilderSheet: View {
                                     value: $model.output.naming.sequenceDigits, in: 1...6)
                             Picker("", selection: $model.output.naming.sequenceScope) {
                                 ForEach(NamingTemplate.SequenceScope.allCases) { Text($0.label).tag($0) }
-                            }.labelsHidden().frame(width: 220)
+                            }.labelsHidden().frame(width: 220).accessibilityLabel(Text("Number"))
                                 .help(model.output.naming.sequenceScope.help)
                         }
                     }
@@ -217,6 +217,13 @@ struct TemplateEditor: View {
                 SegmentChip(segment: editing == index ? draft : segment, selected: editing == index)
                     .background(GeometryReader { g in Color.clear.preference(key: ChipFrames.self, value: [index: g.frame(in: .named("zone"))]) })
                     .onTapGesture { open(index) }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text(segment == "/" ? String(localized: "New folder level") : SegmentChip(segment: segment, selected: false).spoken))
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction { if segment != "/" { open(index) } }
+                    .accessibilityAction(named: Text("Move Left")) { move(index, by: -1) }
+                    .accessibilityAction(named: Text("Move Right")) { move(index, by: 1) }
+                    .accessibilityAction(named: Text("Remove")) { delete(index) }
                     .onDrag { drag = .from(index); return Self.blockProvider() } preview: { SegmentChip(segment: segment, selected: false) }
                     .contextMenu {
                         if segment != "/" { Button("Edit") { open(index) } }
@@ -415,6 +422,13 @@ struct SegmentChip: View {
         .contentShape(.capsule)
         .help("Click to edit")
     }
+    /// The block as one phrase for VoiceOver: «Date (yyyy)», «Supplier», or the fixed text.
+    var spoken: String {
+        parts.map { part in
+            if part.isToken, let token = NamingToken(rawValue: part.name) { return part.format.map { "\(token.title) (\($0))" } ?? token.title }
+            return part.name
+        }.joined(separator: " ")
+    }
     struct Part { var name: String; var format: String?; var isToken: Bool }
     var parts: [Part] {
         var out: [Part] = []; var rest = Substring(segment)
@@ -524,7 +538,7 @@ struct DateBlockControls: View {
             GridRow {
                 Text("Date").foregroundStyle(.secondary)
                 Picker("", selection: binding(\.kind)) { ForEach(DateBlockSpec.Kind.allCases, id: \.self) { Text(Self.kindTitle($0)).tag($0) } }
-                    .labelsHidden().pickerStyle(.menu).fixedSize()
+                    .labelsHidden().pickerStyle(.menu).fixedSize().accessibilityLabel(Text("Date"))
                     .help("Date follows the Date choice (Today, From document, Choose); Document date is the one printed on the page; Scan date is always the scan day.")
             }
             GridRow {
@@ -536,23 +550,23 @@ struct DateBlockControls: View {
             GridRow {
                 Text("Order").foregroundStyle(.secondary)
                 Picker("", selection: binding(\.order)) { ForEach(DateBlockSpec.Order.allCases, id: \.self) { Text(orderTitle($0)).tag($0) } }
-                    .labelsHidden().pickerStyle(.menu).fixedSize()
+                    .labelsHidden().pickerStyle(.menu).fixedSize().accessibilityLabel(Text("Order"))
             }
             GridRow {
                 Text("Month").foregroundStyle(.secondary)
                 Picker("", selection: binding(\.monthStyle)) { ForEach(DateBlockSpec.MonthStyle.allCases, id: \.self) { Text(monthTitle($0)).tag($0) } }
-                    .labelsHidden().pickerStyle(.menu).fixedSize().disabled(!spec.month)
+                    .labelsHidden().pickerStyle(.menu).fixedSize().disabled(!spec.month).accessibilityLabel(Text("Month"))
             }
             GridRow {
                 Text("Year").foregroundStyle(.secondary)
                 Picker("", selection: binding(\.shortYear)) {
                     Text(Naming.date(sample, "yyyy")).tag(false); Text(Naming.date(sample, "yy")).tag(true)
-                }.labelsHidden().pickerStyle(.segmented).fixedSize().disabled(!spec.year)
+                }.labelsHidden().pickerStyle(.segmented).fixedSize().disabled(!spec.year).accessibilityLabel(Text("Year"))
             }
             GridRow {
                 Text("Separator").foregroundStyle(.secondary)
                 Picker("", selection: binding(\.separator)) { ForEach(DateBlockSpec.separators, id: \.self) { Text(Self.sepTitle($0)).tag($0) } }
-                    .labelsHidden().pickerStyle(.menu).fixedSize()
+                    .labelsHidden().pickerStyle(.menu).fixedSize().accessibilityLabel(Text("Separator"))
             }
             GridRow {
                 Text("Preview").foregroundStyle(.secondary)

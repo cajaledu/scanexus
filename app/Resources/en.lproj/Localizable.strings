@@ -60,6 +60,8 @@
 "Blank pages" = "Blank pages";
 "Block" = "Block";
 "Blocks — click one to edit it, mix text and blocks freely" = "Blocks — click one to edit it, mix text and blocks freely";
+"Bottom left corner" = "Bottom left corner";
+"Bottom right corner" = "Bottom right corner";
 "Calibrate Color" = "Calibrate Color";
 "Calibrate Grayscale" = "Calibrate Grayscale";
 "Calibrate with a white sheet" = "Calibrate with a white sheet";
@@ -82,6 +84,7 @@
 "Clean background, then darkens light or faded writing and sharpens it." = "Clean background, then darkens light or faded writing and sharpens it.";
 "Clean-up" = "Clean-up";
 "Clean-up, feeder and calibration…" = "Clean-up, feeder and calibration…";
+"Clear date" = "Clear date";
 "Click Read from document to read this page." = "Click Read from document to read this page.";
 "Click a page to include or exclude it, Space for a big view." = "Click a page to include or exclude it, Space for a big view.";
 "Click the preset to choose another · double-click to scan" = "Click the preset to choose another · double-click to scan";
@@ -130,6 +133,7 @@
 "Detect Document Edges in Imported Photos" = "Detect Document Edges in Imported Photos";
 "Discard" = "Discard";
 "Discard this batch" = "Discard this batch";
+"Dismiss" = "Dismiss";
 "Doc. date" = "Doc. date";
 "Doc. number" = "Doc. number";
 "Doc. type" = "Doc. type";
@@ -170,6 +174,7 @@
 "File" = "File";
 "File name" = "File name";
 "Fills the {title} block of the file name. Remembered per preset." = "Fills the {title} block of the file name. Remembered per preset.";
+"Finishing" = "Finishing";
 "Finishing pages…" = "Finishing pages…";
 "Finishing this page: edges, effect and text" = "Finishing this page: edges, effect and text";
 "Fixed text, like a prefix or a client name" = "Fixed text, like a prefix or a client name";
@@ -229,6 +234,7 @@
 "Look for network scanners again" = "Look for network scanners again";
 "Looking for it on the network…" = "Looking for it on the network…";
 "Looking for the scanner…" = "Looking for the scanner…";
+"Looks blank" = "Looks blank";
 "Looks for this name in the recognized text and takes the value next to it. If it isn't found, the number read automatically is used." = "Looks for this name in the recognized text and takes the value next to it. If it isn't found, the number read automatically is used.";
 "MIT — free to use, change and share" = "MIT — free to use, change and share";
 "Mass storage" = "Mass storage";
@@ -237,15 +243,21 @@
 "Month of the chosen Date, 11. {month:MMMM} gives the name (noviembre)." = "Month of the chosen Date, 11. {month:MMMM} gives the name (noviembre).";
 "Month, day, year" = "Month, day, year";
 "Move Down" = "Move Down";
+"Move Earlier" = "Move Earlier";
+"Move Later" = "Move Later";
 "Move Left" = "Move Left";
 "Move Page" = "Move Page";
 "Move Right" = "Move Right";
 "Move Up" = "Move Up";
+"Move down" = "Move down";
+"Move left" = "Move left";
+"Move right" = "Move right";
 "Move the block left" = "Move the block left";
 "Move the block right" = "Move the block right";
 "Move the corners of the crop on the original scan" = "Move the corners of the crop on the original scan";
 "Move to End" = "Move to End";
 "Move to Start" = "Move to Start";
+"Move up" = "Move up";
 "Name" = "Name";
 "Native document and photo scanning for Mac" = "Native document and photo scanning for Mac";
 "Natural" = "Natural";
@@ -313,6 +325,7 @@
 "Preset: %@" = "Preset: %@";
 "Preset: %@ (modified)" = "Preset: %@ (modified)";
 "Presets" = "Presets";
+"Press to include or exclude this page" = "Press to include or exclude this page";
 "Preview" = "Preview";
 "Previous" = "Previous";
 "Product, design and layout" = "Product, design and layout";
@@ -463,6 +476,7 @@
 "These settings belong to the preset “%@” (modified). Save them from the preset panel to keep them." = "These settings belong to the preset “%@” (modified). Save them from the preset panel to keep them.";
 "These settings belong to the preset “%@”." = "These settings belong to the preset “%@”.";
 "This Mac doesn't support Apple Intelligence." = "This Mac doesn't support Apple Intelligence.";
+"This outline cannot be cut: the corners cross or are too close together." = "This outline cannot be cut: the corners cross or are too close together.";
 "This page is longer than 14.1 in (36 cm), the most the DR-C225 can read in one pass. The part that fit was kept. Open the scanner's front unit and pull the rest out." = "This page is longer than 14.1 in (36 cm), the most the DR-C225 can read in one pass. The part that fit was kept. Open the scanner's front unit and pull the rest out.";
 "This scanner has no flatbed (it offers: %@)." = "This scanner has no flatbed (it offers: %@).";
 "Thumbnail size" = "Thumbnail size";
@@ -473,6 +487,8 @@
 "Today" = "Today";
 "Top edge into the feeder first" = "Top edge into the feeder first";
 "Top edge up (as you load them)" = "Top edge up (as you load them)";
+"Top left corner" = "Top left corner";
+"Top right corner" = "Top right corner";
 "Total" = "Total";
 "True to the original: white paper without the yellow or grey cast, real colours, shadows and stickers kept." = "True to the original: white paper without the yellow or grey cast, real colours, shadows and stickers kept.";
 "Type" = "Type";

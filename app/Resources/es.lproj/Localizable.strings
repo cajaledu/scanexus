@@ -60,6 +60,8 @@
 "Blank pages" = "Páginas vacías";
 "Block" = "Bloque";
 "Blocks — click one to edit it, mix text and blocks freely" = "Bloques: haz clic en uno para editarlo; combina texto y bloques libremente";
+"Bottom left corner" = "Esquina inferior izquierda";
+"Bottom right corner" = "Esquina inferior derecha";
 "Calibrate Color" = "Calibrar color";
 "Calibrate Grayscale" = "Calibrar escala de grises";
 "Calibrate with a white sheet" = "Calibrar con una hoja blanca";
@@ -82,6 +84,7 @@
 "Clean background, then darkens light or faded writing and sharpens it." = "Limpia el fondo y luego oscurece y enfoca la escritura clara o desvanecida.";
 "Clean-up" = "Limpieza";
 "Clean-up, feeder and calibration…" = "Limpieza, alimentador y calibración…";
+"Clear date" = "Quitar la fecha";
 "Click Read from document to read this page." = "Haz clic en «Leer del documento» para leer esta página.";
 "Click a page to include or exclude it, Space for a big view." = "Haz clic en una página para incluirla o excluirla; Espacio para verla en grande.";
 "Click the preset to choose another · double-click to scan" = "Haz clic en el preajuste para elegir otro · doble clic para escanear";
@@ -130,6 +133,7 @@
 "Detect Document Edges in Imported Photos" = "Detectar bordes del documento en fotos importadas";
 "Discard" = "Descartar";
 "Discard this batch" = "Descartar este lote";
+"Dismiss" = "Cerrar el aviso";
 "Doc. date" = "Fecha doc.";
 "Doc. number" = "N.º doc.";
 "Doc. type" = "Tipo doc.";
@@ -170,6 +174,7 @@
 "File" = "Archivo";
 "File name" = "Nombre de archivo";
 "Fills the {title} block of the file name. Remembered per preset." = "Rellena el bloque {title} del nombre de archivo. Se recuerda por preajuste.";
+"Finishing" = "Terminando";
 "Finishing pages…" = "Terminando las páginas…";
 "Finishing this page: edges, effect and text" = "Terminando esta página: bordes, efecto y texto";
 "Fixed text, like a prefix or a client name" = "Texto fijo, como un prefijo o el nombre de un cliente";
@@ -229,6 +234,7 @@
 "Look for network scanners again" = "Buscar escáneres en la red otra vez";
 "Looking for it on the network…" = "Buscándolo en la red…";
 "Looking for the scanner…" = "Buscando el escáner…";
+"Looks blank" = "Parece en blanco";
 "Looks for this name in the recognized text and takes the value next to it. If it isn't found, the number read automatically is used." = "Busca este nombre en el texto reconocido y toma el valor que está al lado. Si no lo encuentra, usa el número leído automáticamente.";
 "MIT — free to use, change and share" = "MIT: libre para usar, modificar y compartir";
 "Mass storage" = "Almacenamiento masivo";
@@ -237,15 +243,21 @@
 "Month of the chosen Date, 11. {month:MMMM} gives the name (noviembre)." = "Mes de la Fecha elegida, 11. {month:MMMM} da el nombre (noviembre).";
 "Month, day, year" = "Mes, día, año";
 "Move Down" = "Bajar";
+"Move Earlier" = "Mover antes";
+"Move Later" = "Mover después";
 "Move Left" = "Mover a la izquierda";
 "Move Page" = "Mover página";
 "Move Right" = "Mover a la derecha";
 "Move Up" = "Subir";
+"Move down" = "Mover hacia abajo";
+"Move left" = "Mover a la izquierda";
+"Move right" = "Mover a la derecha";
 "Move the block left" = "Mover el bloque a la izquierda";
 "Move the block right" = "Mover el bloque a la derecha";
 "Move the corners of the crop on the original scan" = "Mueve las esquinas del recorte sobre el escaneo original";
 "Move to End" = "Mover al final";
 "Move to Start" = "Mover al principio";
+"Move up" = "Mover hacia arriba";
 "Name" = "Nombre";
 "Native document and photo scanning for Mac" = "Escaneo nativo de documentos y fotos para Mac";
 "Natural" = "Natural";
@@ -313,6 +325,7 @@
 "Preset: %@" = "Preajuste: %@";
 "Preset: %@ (modified)" = "Preajuste: %@ (modificado)";
 "Presets" = "Preajustes";
+"Press to include or exclude this page" = "Pulsa para incluir o excluir esta página";
 "Preview" = "Vista previa";
 "Previous" = "Anterior";
 "Product, design and layout" = "Producto, diseño y maquetación";
@@ -463,6 +476,7 @@
 "These settings belong to the preset “%@” (modified). Save them from the preset panel to keep them." = "Estos ajustes pertenecen al preajuste «%@» (modificado). Guárdalos desde el panel de preajustes para conservarlos.";
 "These settings belong to the preset “%@”." = "Estos ajustes pertenecen al preajuste «%@».";
 "This Mac doesn't support Apple Intelligence." = "Esta Mac no es compatible con Apple Intelligence.";
+"This outline cannot be cut: the corners cross or are too close together." = "Este contorno no se puede recortar: las esquinas se cruzan o están muy juntas.";
 "This page is longer than 14.1 in (36 cm), the most the DR-C225 can read in one pass. The part that fit was kept. Open the scanner's front unit and pull the rest out." = "Esta página mide más de 36 cm (14.1 in), lo máximo que el DR-C225 puede leer de una pasada. Se conservó la parte que cupo. Abre la unidad frontal del escáner y saca el resto.";
 "This scanner has no flatbed (it offers: %@)." = "Este escáner no tiene cama plana (ofrece: %@).";
 "Thumbnail size" = "Tamaño de las miniaturas";
@@ -473,6 +487,8 @@
 "Today" = "Hoy";
 "Top edge into the feeder first" = "Borde superior primero hacia el alimentador";
 "Top edge up (as you load them)" = "Borde superior hacia arriba (como las cargas)";
+"Top left corner" = "Esquina superior izquierda";
+"Top right corner" = "Esquina superior derecha";
 "Total" = "Total";
 "True to the original: white paper without the yellow or grey cast, real colours, shadows and stickers kept." = "Fiel al original: papel blanco sin el tono amarillo o gris, colores reales, y se conservan sombras y stickers.";
 "Type" = "Tipo";

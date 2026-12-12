@@ -75,7 +75,11 @@ struct CornerEditor: View {
             nudge(press.key, big: press.modifiers.contains(.shift)); return .handled
         }
         .onKeyPress(keys: [.tab]) { press in
-            selected = (selected + (press.modifiers.contains(.shift) ? 3 : 1)) % 4; return .handled
+            // Tab walks the four corners, then lets go: from the last corner it moves on to Cancel and Apply
+            // (it used to be captured for ever, so the buttons could not be reached from the keyboard).
+            let back = press.modifiers.contains(.shift)
+            if back ? selected == 0 : selected == 3 { return .ignored }
+            selected += back ? -1 : 1; return .handled
         }
         .onKeyPress(characters: CharacterSet(charactersIn: "1234")) { press in
             if let n = Int(press.characters), (1...4).contains(n) { selected = n - 1 }; return .handled
@@ -173,6 +177,15 @@ struct CornerEditor: View {
                 .shadow(color: .black.opacity(0.35), radius: 2 * scale)
         }
         .contentShape(Circle().size(width: hitSize, height: hitSize))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(Self.cornerNames[i]))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAddTraits(selected == i ? .isSelected : [])
+        .accessibilityAction { selected = i }
+        .accessibilityAction(named: Text("Move left")) { selected = i; nudge(.leftArrow, big: false) }
+        .accessibilityAction(named: Text("Move right")) { selected = i; nudge(.rightArrow, big: false) }
+        .accessibilityAction(named: Text("Move up")) { selected = i; nudge(.upArrow, big: false) }
+        .accessibilityAction(named: Text("Move down")) { selected = i; nudge(.downArrow, big: false) }
         .position(p)
         .gesture(
             DragGesture(minimumDistance: 0, coordinateSpace: .named("canvas"))
@@ -284,9 +297,10 @@ struct CornerEditor: View {
                 if detecting { ProgressView().controlSize(.small) }
             }
             HStack(spacing: 8 * scale) {
-                Text(message ?? statusText)
+                // An outline that cannot be cut is said in words, not only by turning red.
+                Text(message ?? (isValid ? statusText : String(localized: "This outline cannot be cut: the corners cross or are too close together.")))
                     .font(.system(size: 12 * scale))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(message == nil && !isValid ? AnyShapeStyle(Color.red) : AnyShapeStyle(.secondary))
                     .lineLimit(2)
                 Spacer(minLength: 8 * scale)
                 Button("Cancel", role: .cancel) { onCancel() }
@@ -373,6 +387,11 @@ struct CornerEditor: View {
         // No cut for these corners: stay in the editor rather than add the whole image with the wrong outline.
         guard q.isUsable, let out = FlatbedDetect.perspectiveCorrect(image, q) else { NSSound.beep(); return }
         onApply(out, q)
+    }
+
+    static var cornerNames: [String] {
+        [String(localized: "Top left corner"), String(localized: "Top right corner"),
+         String(localized: "Bottom right corner"), String(localized: "Bottom left corner")]
     }
 
     private func nudge(_ key: KeyEquivalent, big: Bool) {

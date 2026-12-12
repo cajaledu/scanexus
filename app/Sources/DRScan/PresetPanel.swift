@@ -27,6 +27,7 @@ struct PresetsSection: View {
                         }
                     }
                     .accessibilityAddTraits(.isButton)
+                    .accessibilityAddTraits(p.id == model.selectedPresetID ? .isSelected : [])
                     .accessibilityHint("Double-click to use this preset and scan")
                     .contextMenu {
                         Button("Scan Now") { model.applyAndScan(p) }.disabled(!model.scanReady)

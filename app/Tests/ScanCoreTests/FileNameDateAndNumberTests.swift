@@ -66,7 +66,7 @@ final class FileNameDateAndNumberTests: XCTestCase {
         XCTAssertEqual(NamingTemplate(segments: ["{docnumber:Conduce}"]).render(c), "555")
         XCTAssertEqual(NamingTemplate(segments: ["{docnumber:Pedido}"]).render(c), "AUTO-111")   // not found: current behaviour
         XCTAssertEqual(NamingTemplate(segments: ["{docnumber}"]).render(c), "AUTO-111")
-        d.origin = .user; d.number = "MANUAL-9"; c.doc = d
+        d.origin = .user; d.number = "MANUAL-9"; d.numberTyped = true; c.doc = d
         XCTAssertEqual(NamingTemplate(segments: ["{docnumber:NCF}"]).render(c), "MANUAL-9")      // hand-typed number wins
     }
 

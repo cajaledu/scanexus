@@ -9,13 +9,13 @@ extension ScannerModel {
         scan.kind == .document && (output.naming.usesDocumentDetails || NamingToken.usesDocumentDetails(output.subfolder))
     }
 
-    /// The page that carries the details of the file containing `id` (first page of its group).
+    /// The page that carries the details of the file containing `id`: the first INCLUDED page of its file, because
+    /// only included pages are saved and named. (A blank, unselected first page must not own the details.)
     func detailsLead(for id: PageItem.ID) -> PageItem.ID? {
         guard let page = pages.first(where: { $0.id == id })?.page else { return nil }
-        let all = pages.map(\.page)
-        let group = OutputWriter.groups(all, format: output.format).first { $0.contains { $0.id == page.id } }
-        guard let lead = group?.first else { return nil }
-        return pages.first { $0.page.id == lead.id }?.id
+        let included = Set(pages.filter(\.included).map(\.page.id))
+        guard let lead = OutputWriter.detailsLead(for: page.id, pages: pages.map(\.page), included: included, format: output.format) else { return nil }
+        return pages.first { $0.page.id == lead }?.id
     }
 
     /// Details the file name needs are still being read: Save waits for them.
@@ -31,7 +31,7 @@ extension ScannerModel {
     }
 
     private func nextDetailsTarget() -> PageItem.ID? {
-        for g in OutputWriter.groups(pages.map(\.page), format: output.format) {
+        for g in OutputWriter.groups(includedPages, format: output.format) {
             guard let lead = g.first, lead.details == nil, !detailsAttempted.contains(lead.id),
                   let item = pages.first(where: { $0.page.id == lead.id }), !item.processing else { continue }
             return item.id
@@ -63,7 +63,9 @@ extension ScannerModel {
     func setDetails(_ id: PageItem.ID, _ d: DocDetails) {
         guard let lead = detailsLead(for: id), let i = pages.firstIndex(where: { $0.id == lead }) else { return }
         var d = d; d.origin = .user
-        let oldSupplier = pages[i].page.details?.supplier
+        let old = pages[i].page.details
+        d.numberTyped = old?.numberTyped == true || d.number != (old?.number ?? "")
+        let oldSupplier = old?.supplier
         pages[i].page.details = d
         if d.supplier != oldSupplier, !d.taxID.isEmpty { SupplierMemory.remember(taxID: d.taxID, name: d.supplier) }
     }

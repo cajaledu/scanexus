@@ -146,6 +146,9 @@ public struct NamingContext: Sendable {
     public var dateFollowsDocument = false
     /// Recognized text of the file's pages, for {docnumber:Label}.
     public var docText: [String] = []
+    /// Used for a file whose own document has no readable date (normally the scan day), so one unreadable document
+    /// never imposes a date on the others and a date block is never left empty.
+    public var docDateFallback: Date?
     /// Preview before any document exists: details read from a page show as ‹Supplier›, ‹Document date›… instead of vanishing.
     public var placeholders = false
     public init(date: Date = Date(), title: String = "", location: String = "", source: String = "DR-C225",
@@ -163,7 +166,7 @@ extension NamingContext {
         c.pages = group.isEmpty ? pages : group.count
         c.doc = OutputWriter.details(of: group)
         c.docText = group.flatMap { $0.text.map(\.text) }
-        if dateFollowsDocument, docDateOverride == nil, let d = c.doc?.date { c.date = d }
+        if dateFollowsDocument, docDateOverride == nil, let d = c.doc?.date ?? docDateFallback { c.date = d }
         return c
     }
 }
@@ -192,15 +195,27 @@ extension NamingTemplate {
 }
 
 public enum Naming {
-    /// ImmiFlow's rules: slashes become " o ", control chars and ":" become spaces, "*?<>| are removed,
-    /// whitespace collapses, leading/trailing spaces and dots are trimmed.
+    /// Slashes become "-" (the same in every language; "07/12/2026" reads "07-12-2026"), control chars and ":"
+    /// become spaces, "*?<>| are removed, whitespace collapses, leading/trailing spaces and dots are trimmed.
     public static func sanitize(_ value: String) -> String {
         var t = value.precomposedStringWithCanonicalMapping
-        t = t.replacingOccurrences(of: "/", with: " o ").replacingOccurrences(of: "\\", with: " o ")
+        t = t.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: "\\", with: "-")
         t = String(t.unicodeScalars.map { ($0.value < 0x20 || $0 == ":") ? " " : Character($0) })
         for bad in ["\"", "*", "?", "<", ">", "|"] { t = t.replacingOccurrences(of: bad, with: "") }
         t = t.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
         return t.trimmingCharacters(in: CharacterSet(charactersIn: " ."))
+    }
+
+    /// Longest file or folder name the app writes, in UTF-8 bytes. The file system allows 255; this leaves room for
+    /// the extension and a " (12)" suffix.
+    public static let maxNameBytes = 200
+
+    /// `name` cut to `maxNameBytes` without splitting a character.
+    public static func clamped(_ name: String) -> String {
+        guard name.utf8.count > maxNameBytes else { return name }
+        var out = ""
+        for ch in name { if out.utf8.count + String(ch).utf8.count > maxNameBytes { break }; out.append(ch) }
+        return out.trimmingCharacters(in: CharacterSet(charactersIn: " ."))
     }
 
     enum Piece { case text(String), token(String, String?) }
@@ -276,11 +291,11 @@ public enum Naming {
             return String(format: "%0\(w)d", n)
         case .pages: return c.pages.map(String.init) ?? ""
         case .supplier: return sanitize(c.doc?.supplier ?? "")
-        case .docdate: return (c.docDateOverride ?? c.doc?.date).map { date($0, fmt ?? "yyyy-MM-dd") } ?? ""
+        case .docdate: return (c.docDateOverride ?? c.doc?.date ?? c.docDateFallback).map { date($0, fmt ?? "yyyy-MM-dd") } ?? ""
         case .doctype: return sanitize(c.doc?.docType ?? "")
         case .docnumber:
             // A hand-typed number wins; otherwise look for the field name given in the block, then fall back.
-            if c.doc?.origin != .user, let label = fmt?.trimmingCharacters(in: .whitespaces), !label.isEmpty,
+            if c.doc?.numberTyped != true, let label = fmt?.trimmingCharacters(in: .whitespaces), !label.isEmpty,
                let v = DocAnalyzer.labelledValue(label, in: c.docText) { return sanitize(v) }
             return sanitize(c.doc?.number ?? "")
         case .total: return sanitize(c.doc?.total ?? "")
@@ -311,14 +326,19 @@ extension NamingTemplate {
     public func render(_ c: NamingContext) -> String {
         let parts = segments.compactMap { Naming.render(segment: $0, c, digits: sequenceDigits) }
             .filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
-        let cleaned = Naming.sanitize(parts.joined(separator: separator))
+        let cleaned = Naming.clamped(Naming.sanitize(parts.joined(separator: separator)))
         return cleaned.isEmpty ? "Scan \(Naming.date(c.date, "yyyy-MM-dd HHmmss"))" : cleaned
     }
 
-    /// Renders a folder path template like "{year}/{month}" (each component sanitized).
+    /// Renders a folder path template like "{year}/{month}" (each component sanitized). A "/" starts a new folder
+    /// only between blocks: one inside a block, as in {docdate:yyyy/MM}, is part of its format.
     public static func renderPath(_ template: String, _ c: NamingContext) -> String {
-        template.split(separator: "/").map { comp in
-            Naming.sanitize(Naming.render(segment: String(comp), c, digits: 3) ?? "")
+        var components = [""]
+        for block in pathBlocks(template) {
+            if block == "/" { components.append("") } else { components[components.count - 1] += block }
+        }
+        return components.map { comp in
+            Naming.clamped(Naming.sanitize(Naming.render(segment: comp, c, digits: 3) ?? ""))
         }.filter { !$0.isEmpty }.joined(separator: "/")
     }
 }

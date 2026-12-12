@@ -18,6 +18,9 @@ public struct DocDetails: Codable, Sendable, Equatable {
     /// True when only the month and year were found (the day is set to 1).
     public var dateIsMonthOnly: Bool?
     public var origin: Origin = .detected
+    /// True when the user typed the document number: it then wins over the field looked up for {docnumber:Label}.
+    /// (Correcting another detail, such as the supplier, must not change the number in the file name.)
+    public var numberTyped: Bool?
     /// True when the on-device model was used (false: rules only, e.g. Apple Intelligence off).
     public var usedModel = false
     public init() {}
@@ -198,13 +201,31 @@ public enum DocAnalyzer {
         return kept.trimmingCharacters(in: CharacterSet(charactersIn: ".,"))
     }
 
-    /// First "RNC" not labelled as the customer's.
+    /// The issuer's tax ID (RNC or cédula: 9 or 11 digits): the first "RNC" that is not the customer's.
+    /// - Accepts "RNC", "R.N.C." and "RNC emisor".
+    /// - The digits end at 9 or 11 (dashes allowed, spaces only in the usual groupings): a phone number or a date
+    ///   printed after the RNC is not part of it.
+    /// - "RNC Cliente 1…", or an RNC that follows a customer label on its own line or the two lines before
+    ///   ("Cliente: ACME RNC: 1…"), belongs to the customer and is skipped. When only the customer's RNC is printed
+    ///   the result is empty, never the wrong one: supplier names are remembered by this number.
     static func issuerTaxID(_ text: String) -> String {
-        let re = try! NSRegularExpression(pattern: #"(?i)\bRNC\b\s*(?:emisor)?\s*[:.#]?\s*(\d[\d\- ]{7,13}\d)"#)
+        let digits = #"([0-9](?:-?[0-9]){10}|[0-9](?:-?[0-9]){8}|[0-9]{3} [0-9]{7} [0-9]|[0-9]{3} [0-9]{5} [0-9]|[0-9] [0-9]{2} [0-9]{5} [0-9])(?![0-9])"#
+        let re = try! NSRegularExpression(pattern:
+            #"(?i)(?<![A-Za-z])R\.?\s?N\.?\s?C\b\.?\s*(emisor|(?:del?\s+)?(?:cliente|comprador))?\s*[:.#]?\s*"# + digits)
         let ns = text as NSString
+        var from = 0   // end of the previous RNC: a customer label before that one says nothing about this one
         for m in re.matches(in: text, range: NSRange(location: 0, length: ns.length)) {
-            let digits = ns.substring(with: m.range(at: 1)).filter(\.isNumber)
-            if digits.count == 9 || digits.count == 11 { return digits }
+            defer { from = m.range.location + m.range.length }
+            let label = m.range(at: 1).location == NSNotFound ? "" : ns.substring(with: m.range(at: 1)).lowercased()
+            if !label.isEmpty && label != "emisor" { continue }   // "RNC Cliente …"
+            if label.isEmpty {
+                let before = ns.substring(with: NSRange(location: from, length: m.range.location - from))
+                    .split(separator: "\n", omittingEmptySubsequences: false).suffix(3).joined(separator: "\n")
+                    .lowercased().folding(options: .diacriticInsensitive, locale: nil)
+                if customerLabels.contains(where: before.contains) { continue }
+            }
+            let n = ns.substring(with: m.range(at: 2)).filter(\.isNumber)
+            if n.count == 9 || n.count == 11 { return n }
         }
         return ""
     }
@@ -229,23 +250,33 @@ public enum DocAnalyzer {
                          // Common OCR misreads of handwritten abbreviations.
                          "nor": 11, "nou": 11, "dlc": 12, "oet": 10, "seb": 9]
 
+    /// A month as people write it: Spanish and English names and abbreviations, plus the misreads above. Whole words
+    /// only, so "mayonesa", "Marlboro" or "sets" on a receipt are not months. The first three letters index `months`.
+    static let monthWord = #"(?<![A-Za-zñáéíóú])(ene(?:ro)?|feb(?:rero|ruary)?|mar(?:zo|ch)?|abr(?:il)?|may(?:o)?|jun(?:io|e)?|jul(?:io|y)?|ago(?:sto)?|sep(?:t(?:iembre|ember)?)?|set(?:iembre)?|oct(?:ubre|ober)?|nov(?:iembre|ember)?|dic(?:iembre)?|jan(?:uary)?|apr(?:il)?|aug(?:ust)?|dec(?:ember)?|nor|nou|dlc|oet|seb)(?![A-Za-zñáéíóú])"#
+
     /// Dates printed in the text (day-first), best first. Score ≤ 0: implausible (future, expiry, before 2000).
     public static func dateCandidates(_ text: String, now: Date = Date()) -> [DateCandidate] {
         let ns = text as NSString
         var cal = Calendar(identifier: .gregorian); cal.timeZone = .current
         let thisYear = cal.component(.year, from: now)
-        func make(_ d: Int, _ m: Int, _ y: Int) -> Date? {
-            var y = y; if y < 100 { y += 2000 }
-            guard (1...12).contains(m), (1...31).contains(d), (1990...thisYear + 1).contains(y) else { return nil }
-            return cal.date(from: DateComponents(year: y, month: m, day: d, hour: 12))
+        /// Nil for a date that does not exist (31/11, 30/02): `Calendar` would otherwise roll it into the next month.
+        func make(_ d: Int?, _ m: Int?, _ y: Int?) -> Date? {
+            guard let d, let m, var y else { return nil }
+            if y < 100 { y += 2000 }
+            guard (1...12).contains(m), (1...31).contains(d), (1990...thisYear + 1).contains(y),
+                  let date = cal.date(from: DateComponents(year: y, month: m, day: d, hour: 12)) else { return nil }
+            let back = cal.dateComponents([.year, .month, .day], from: date)
+            return back.year == y && back.month == m && back.day == d ? date : nil
         }
+        // ASCII digits only ([0-9], not \d): \d also matches full-width and other scripts' digits, which Int() cannot read.
+        func int(_ m: NSTextCheckingResult, _ i: Int) -> Int? { Int(ns.substring(with: m.range(at: i))) }
+        func month(_ m: NSTextCheckingResult, _ i: Int) -> Int? { months[String(ns.substring(with: m.range(at: i)).lowercased().prefix(3))] }
         let pats: [(String, (NSTextCheckingResult) -> Date?)] = [
-            (#"\b(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{4}|\d{2})\b"#, { m in
-                make(Int(ns.substring(with: m.range(at: 1)))!, Int(ns.substring(with: m.range(at: 2)))!, Int(ns.substring(with: m.range(at: 3)))!) }),
-            (#"\b(\d{4})[/\-.](\d{1,2})[/\-.](\d{1,2})\b"#, { m in
-                make(Int(ns.substring(with: m.range(at: 3)))!, Int(ns.substring(with: m.range(at: 2)))!, Int(ns.substring(with: m.range(at: 1)))!) }),
-            (#"(?i)\b(\d{1,2})\s*(?:de\s+)?(ene|feb|mar|abr|may|jun|jul|ago|sep|set|oct|nov|dic|jan|apr|aug|dec|nor|nou|dlc|oet|seb)[a-z]*\.?\s*(?:de|del|,)?\s*(\d{4}|\d{2})\b"#, { m in
-                make(Int(ns.substring(with: m.range(at: 1)))!, months[ns.substring(with: m.range(at: 2)).lowercased()] ?? 0, Int(ns.substring(with: m.range(at: 3)))!) }),
+            (#"(?<![0-9])([0-9]{1,2})[/\-.]([0-9]{1,2})[/\-.]([0-9]{4}|[0-9]{2})(?![0-9])"#, { m in make(int(m, 1), int(m, 2), int(m, 3)) }),
+            (#"(?<![0-9])([0-9]{4})[/\-.]([0-9]{1,2})[/\-.]([0-9]{1,2})(?![0-9])"#, { m in make(int(m, 3), int(m, 2), int(m, 1)) }),
+            // "16 de nov. del 2026", "29 nov 2026", "16 nov 26". A two-digit "year" followed by a time ("12 may 10:45") is not one.
+            (#"(?i)(?<![0-9])([0-9]{1,2})\s*(?:de\s+)?"# + monthWord + #"\.?\s*(?:de|del|,)?\s*([0-9]{4}|[0-9]{2}(?!\s?[:h][0-9]))(?![0-9])"#,
+             { m in make(int(m, 1), month(m, 2), int(m, 3)) }),
         ]
         var out: [(DateCandidate, Int)] = []
         var fullRanges: [NSRange] = []
@@ -271,11 +302,10 @@ public enum DocAnalyzer {
         }
         // Month and year only ("de noviembre del 2026", "nov. 2026"), common on handwritten receipts. Used when no
         // full date is found; the day is the 1st. Skipped where a full date already covers the text.
-        let monthYear = try! NSRegularExpression(pattern: #"(?i)\b(ene|feb|mar|abr|may|jun|jul|ago|sep|set|oct|nov|dic|jan|apr|aug|dec|nor|nou|dlc|oet|seb)[a-z]*\.?\s*(?:de|del|,)?\s*(\d{4})\b"#)
+        let monthYear = try! NSRegularExpression(pattern: "(?i)" + monthWord + #"\.?\s*(?:de|del|,)?\s*([0-9]{4})(?![0-9])"#)
         for m in monthYear.matches(in: text, range: NSRange(location: 0, length: ns.length)) {
             guard !fullRanges.contains(where: { NSIntersectionRange($0, m.range).length > 0 }),
-                  let month = months[ns.substring(with: m.range(at: 1)).lowercased()],
-                  let y = Int(ns.substring(with: m.range(at: 2))), let date = make(1, month, y) else { continue }
+                  let date = make(1, month(m, 1), int(m, 2)) else { continue }
             var score = 1
             if date > now.addingTimeInterval(2 * 86400) { score = -1 }
             let shown = ns.substring(with: m.range).replacingOccurrences(of: "\n", with: " ")

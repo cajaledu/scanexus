@@ -150,7 +150,7 @@ public final class SaneDevice: @unchecked Sendable {
     private func indexOptions() {
         guard let h = handle else { return }
         var count: SANE_Int = 0
-        guard sane_control_option(h, 0, SANE_ACTION_GET_VALUE, &count, nil) == SANE_STATUS_GOOD else { return }
+        guard sane_control_option(h, 0, SANE_ACTION_GET_VALUE, &count, nil) == SANE_STATUS_GOOD, count > 1 else { return }
         for i in 1..<count {
             guard let d = sane_get_option_descriptor(h, i), let n = d.pointee.name else { continue }
             optionIndex[String(cString: n)] = i

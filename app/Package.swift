@@ -21,5 +21,7 @@ let package = Package(
         .executableTarget(name: "DRScan", dependencies: ["ScanCore"], swiftSettings: saneSwift, linkerSettings: saneLink),
         .executableTarget(name: "drscan-cli", dependencies: ["ScanCore"], swiftSettings: saneSwift, linkerSettings: saneLink),
         .testTarget(name: "ScanCoreTests", dependencies: ["ScanCore"], swiftSettings: saneSwift, linkerSettings: saneLink),
+        // The app's model (scanner state, batch, saving), driven with a scanner made for the tests.
+        .testTarget(name: "DRScanTests", dependencies: ["DRScan", "ScanCore"], swiftSettings: saneSwift, linkerSettings: saneLink),
     ]
 )

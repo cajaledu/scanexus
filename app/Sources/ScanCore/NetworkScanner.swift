@@ -36,6 +36,7 @@ public enum NetworkScannerError: LocalizedError, Sendable {
     case scanFailed(String)
     case noImage
     case timeout(String)
+    case cancelled
 
     public var errorDescription: String? {
         switch self {
@@ -47,6 +48,7 @@ public enum NetworkScannerError: LocalizedError, Sendable {
         case .scanFailed(let m): String(localized: "The scan failed: \(m)", bundle: .main)
         case .noImage: String(localized: "The scanner finished but sent no image.", bundle: .main)
         case .timeout(let what): String(localized: "The scanner did not answer in time (\(what)).", bundle: .main)
+        case .cancelled: String(localized: "Scan cancelled.", bundle: .main)
         }
     }
 }
@@ -254,7 +256,13 @@ public final class NetworkScanner: NSObject {
         return ScanFrame(image: img, side: 0, dpi: fileDPI.flatMap { $0 > 0 ? $0 : nil } ?? dpi)
     }
 
-    public func cancelScan() { device.cancelScan() }
+    /// Stops the scan in progress. The caller is answered at once with `.cancelled`; some scanners take a while to
+    /// stop, and some finish the page anyway.
+    public func cancelScan() {
+        guard scanCont != nil else { return }
+        device.cancelScan()
+        scanCont?.resume(throwing: NetworkScannerError.cancelled); scanCont = nil
+    }
 
     /// Copies an image into memory-backed pixels (independent of any file).
     static func materialize(_ img: CGImage) -> CGImage? {

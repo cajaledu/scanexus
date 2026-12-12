@@ -123,7 +123,9 @@
 "Day" = "Día";
 "Day of the chosen Date, 17." = "Día de la Fecha elegida, 17.";
 "Day, month, year" = "Día, mes, año";
+"Delete" = "Borrar";
 "Delete Preset" = "Eliminar preajuste";
+"Delete this preset?" = "¿Borrar este preajuste?";
 "Destination" = "Destino";
 "Detect Document Edges in Imported Photos" = "Detectar bordes del documento en fotos importadas";
 "Discard" = "Descartar";
@@ -320,6 +322,8 @@
 "Put photos in the feeder top edge up, one at a time or a few, then click Scan or press the scanner's Start button. Each photo becomes its own file." = "Pon las fotos en el alimentador con el borde superior hacia arriba, de una en una o unas pocas, y haz clic en Escanear o pulsa el botón Start del escáner. Cada foto será su propio archivo.";
 "Quality" = "Calidad";
 "Quick Look" = "Vista rápida";
+"Quit and Discard" = "Salir y descartar";
+"Quit without saving?" = "¿Salir sin guardar?";
 "RNC" = "RNC";
 "Re-cropping…" = "Recortando de nuevo…";
 "Read Again" = "Leer de nuevo";
@@ -424,6 +428,8 @@
 "Straighten" = "Enderezar";
 "Subfolders: created inside the folder, one level for each “/”." = "Subcarpetas: se crean dentro de la carpeta, un nivel por cada «/».";
 "Supplier" = "Proveedor";
+"Switch" = "Cambiar";
+"Switch preset without saving?" = "¿Cambiar de preajuste sin guardar?";
 "System" = "Sistema";
 "TIFF – one per page" = "TIFF – uno por página";
 "Tested with the Canon imageFORMULA DR-C225 II. Other scanners may work too — please try yours and tell us what happens, so %@ can support more devices." = "Probado con el Canon imageFORMULA DR-C225 II. Otros escáneres también podrían funcionar: prueba el tuyo y cuéntanos qué pasa, para que %@ sea compatible con más equipos.";
@@ -441,6 +447,7 @@
 "The document feeder is empty. Load the pages top edge up and scan again." = "El alimentador está vacío. Carga las páginas con el borde superior hacia arriba y vuelve a escanear.";
 "The folder is already called “%@”: the first subfolder repeats it, so the path has it twice." = "La carpeta ya se llama «%@»: la primera subcarpeta la repite, así que la ruta la tiene dos veces.";
 "The new language is used the next time %@ opens. Scanned pages that are not saved yet will be lost." = "El nuevo idioma se usará la próxima vez que se abra %@. Las páginas escaneadas que aún no se hayan guardado se perderán.";
+"The pages in the batch have not been saved. If you quit now they are lost." = "Las páginas del lote no se han guardado. Si sales ahora, se pierden.";
 "The pages that were not saved are still here." = "Las páginas que no se guardaron siguen aquí.";
 "The preset's name." = "El nombre del preajuste.";
 "The scan failed: %@" = "Falló el escaneo: %@";
@@ -509,6 +516,8 @@
 "small" = "pequeño";
 "yyyyMMdd" = "yyyyMMdd";
 "“%@” has unsaved changes" = "«%@» tiene cambios sin guardar";
+"“%@” has unsaved changes. If you switch now they are lost." = "«%@» tiene cambios sin guardar. Si cambias ahora, se pierden.";
+"“%@” will be deleted. This cannot be undone." = "«%@» se borrará. No se puede deshacer.";
 "“System” follows macOS (System Settings → General → Language & Region). Changes apply after relaunching." = "«Sistema» sigue a macOS (Ajustes del Sistema → General → Idioma y región). Los cambios se aplican al reiniciar la app.";
 "“With content” hides blank pages (they stay in the batch, unselected, and are not saved). The control above the pages changes the view for this session only." = "«Con contenido» oculta las páginas vacías (siguen en el lote, sin seleccionar, y no se guardan). El control sobre las páginas cambia la vista solo en esta sesión.";
 "… %lld files" = "… %lld archivos";

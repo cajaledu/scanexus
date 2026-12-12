@@ -22,7 +22,7 @@ struct PresetsSection: View {
                         if !expanded && p.id == model.selectedPresetID {
                             withAnimation(.snappy) { expanded = true }      // show the list again
                         } else {
-                            model.apply(p)
+                            model.applyAsking(p)
                             withAnimation(.snappy) { expanded = false }     // hide the others
                         }
                     }
@@ -40,7 +40,7 @@ struct PresetsSection: View {
                         Button("Move Up") { move(p.id, -1) }
                         Button("Move Down") { move(p.id, 1) }
                         Divider()
-                        Button("Delete Preset", role: .destructive) { model.removePreset(p.id) }
+                        Button("Delete Preset", role: .destructive) { model.removePresetAsking(p.id) }
                     }
             }
             if model.isModified, let p = model.selectedPreset {

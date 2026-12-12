@@ -186,8 +186,8 @@ public final class ScanSession: @unchecked Sendable {
         let maxH = d.rangeMax("page-height") ?? 355.6
         // Feeder: always ask for the scanner's full length (14.1" on the DR-C225). With automatic length detection the
         // scanner stops at the end of each page, and short pages are cropped, so a page-size choice is not needed.
-        let (w, _) = s.paper.mm
-        let pw = min(max(w, 215.9), maxW), ph = maxH
+        // The feeder window is always the scanner's full width; `ScanSettings.paper` is kept only so saved presets still load.
+        let pw = min(215.9, maxW), ph = maxH
         try d.set("page-width", number: pw)
         try d.set("page-height", number: ph)
         try d.set("tl-x", number: 0)

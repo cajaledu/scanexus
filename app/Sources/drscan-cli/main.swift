@@ -8,7 +8,7 @@ import UniformTypeIdentifiers
 //   drscan-cli list
 //   drscan-cli status
 //   drscan-cli probe [--scan] [-o report.json]   (capability report for a scanner report issue; read-only unless --scan)
-//   drscan-cli scan [--simplex] [--mode color|gray|lineart] [--dpi 300] [--paper letter|legal|a4|a5|auto]
+//   drscan-cli scan [--simplex] [--mode color|gray|lineart] [--dpi 300]
 //                   [--no-ocr] [--no-rotate] [--keep-blank] [--no-dfd] [--png DIR] -o out.pdf
 //   drscan-cli process [--dpi 300] [--no-ocr] [--no-rotate] -o out.pdf in1.png in2.png ...   (offline pipeline test)
 //   drscan-cli wait-button      (blocks until the scanner's start button is pressed)
@@ -39,7 +39,6 @@ if let e = value("--enhance").flatMap(DocEnhance.init(rawValue:)) { s.docEnhance
 if flag("--photo") { s.kind = .photo; s.ocr = false }
 if let m = value("--mode") { s.mode = ColorMode.allCases.first { $0.rawValue.lowercased() == m.lowercased() } ?? .gray }
 if let d = value("--dpi").flatMap(Int.init) { s.dpi = d }
-if let p = value("--paper").flatMap(PaperSize.init(rawValue:)) { s.paper = p }
 let out = value("-o")
 let pngDir = value("--png")
 
@@ -127,7 +126,7 @@ case "scan":
     var frames: [ScanFrame] = []
     do {
         let ses = try ScanSession.open()
-        log("scanning: \(s.duplex ? "duplex" : "simplex") \(s.mode.rawValue) \(s.dpi)dpi \(s.paper.rawValue)")
+        log("scanning: \(s.duplex ? "duplex" : "simplex") \(s.mode.rawValue) \(s.dpi)dpi")
         try ses.scanBatch(s) { f in
             frames.append(f)
             log(String(format: "  frame %d (%@) %dx%d  +%.1fs", frames.count, f.side == 0 ? "front" : "back", f.image.width, f.image.height, Date().timeIntervalSince(t0)))

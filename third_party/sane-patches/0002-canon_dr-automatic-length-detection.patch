@@ -5,6 +5,10 @@ canon_dr already defines set_SSM_BUFF_ald() but leaves it disabled
 always feeding the full window. It is never requested during calibration
 scans. Set CANON_DR_ALD=0 to turn it off.
 
+Scope: it applies to every canon_dr model and every source, not only the
+DR-C225 feeder. It was tested only on a DR-C225; other models are untested.
+Set CANON_DR_ALD=0 to keep the old behaviour.
+
 This only flips an existing SANE bit; it does not change any setting stored
 in the scanner.
 

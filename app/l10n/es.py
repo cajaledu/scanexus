@@ -1,6 +1,15 @@
 # Spanish translations for Scanexus. Keys are the English source strings exactly as they appear in the code
 # (interpolations become %@ for text and %lld for integers). Run `python3 l10n/gen.py` after editing.
 ES = {
+"Switch preset without saving?": "¿Cambiar de preajuste sin guardar?",
+"“%@” has unsaved changes. If you switch now they are lost.": "«%@» tiene cambios sin guardar. Si cambias ahora, se pierden.",
+"Switch": "Cambiar",
+"Delete": "Borrar",
+"Delete this preset?": "¿Borrar este preajuste?",
+"“%@” will be deleted. This cannot be undone.": "«%@» se borrará. No se puede deshacer.",
+"Quit without saving?": "¿Salir sin guardar?",
+"The pages in the batch have not been saved. If you quit now they are lost.": "Las páginas del lote no se han guardado. Si sales ahora, se pierden.",
+"Quit and Discard": "Salir y descartar",
 "Not imported (not a PDF or image): %@": "No se importó (no es PDF ni imagen): %@",
 # Document date (per document)
 "Today": "Hoy",

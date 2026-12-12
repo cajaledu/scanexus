@@ -189,7 +189,7 @@ extension ScannerModel {
 // MARK: - Discard with undo
 
 struct DiscardedBatch {
-    let pages: [PageItem]
+    var pages: [PageItem]
     let originals: [PageItem.ID: FlatbedOriginal]
     let deadline: Date
 }
@@ -230,7 +230,10 @@ extension ScannerModel {
             let thumb = ScannerModel.thumbnail(out.image)
             DispatchQueue.main.async {
                 guard let j = self.pages.firstIndex(where: { $0.id == id }) else { return }
-                self.pages[j].page = out
+                // Only what the edit produces is written back: details read or typed meanwhile are kept.
+                var merged = out
+                merged.details = self.pages[j].page.details
+                self.pages[j].page = merged
                 self.pages[j].thumb = thumb
             }
         }

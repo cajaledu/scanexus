@@ -128,6 +128,16 @@ final class ScannerModel: ObservableObject {
     var selectedPreset: Preset? { presets.first { $0.id == selectedPresetID } }
     var isModified: Bool { selectedPreset.map { !$0.sameSettings(scan: scan, output: output) } ?? false }
 
+    /// Switching to another preset throws away unsaved changes to the current one: ask first.
+    func applyAsking(_ p: Preset) {
+        if isModified, p.id != selectedPresetID, let cur = selectedPreset {
+            guard Confirm.ask(String(localized: "Switch preset without saving?"),
+                              String(localized: "“\(cur.name)” has unsaved changes. If you switch now they are lost."),
+                              confirm: String(localized: "Switch")) else { return }
+        }
+        apply(p)
+    }
+
     func apply(_ p: Preset) {
         selectedPresetID = p.id
         scan = p.scan
@@ -193,6 +203,13 @@ final class ScannerModel: ObservableObject {
         var c = Preset(name: String(localized: "\(p.name) copy"), symbol: p.symbol, scan: p.scan, output: p.output)
         c.title = p.title; c.location = p.location
         presets.insert(c, at: (presets.firstIndex(where: { $0.id == id }) ?? presets.count - 1) + 1)
+    }
+
+    func removePresetAsking(_ id: UUID) {
+        guard let p = presets.first(where: { $0.id == id }) else { return }
+        guard Confirm.ask(String(localized: "Delete this preset?"), String(localized: "“\(p.name)” will be deleted. This cannot be undone."),
+                          confirm: String(localized: "Delete")) else { return }
+        removePreset(id)
     }
 
     func removePreset(_ id: UUID) {
@@ -598,7 +615,17 @@ final class ScannerModel: ObservableObject {
                         var page = PageProcessor.processImported(src, settings: settings, detectEdges: detect, control: control)
                         let t = Self.thumbnail(PageProcessor.downscale(page.image, maxSide: 640, gray: false) ?? page.image)
                         DispatchQueue.main.async {
-                            guard let i = self.pages.firstIndex(where: { $0.id == itemID }) else { return }
+                            guard let i = self.pages.firstIndex(where: { $0.id == itemID }) else {
+                                // The batch was discarded while this page was being finished: finish it in the undo copy,
+                                // so Undo brings back a finished page and not one that spins forever.
+                                if let k = self.discarded?.pages.firstIndex(where: { $0.id == itemID }) {
+                                    self.discarded?.pages[k].page = page
+                                    self.discarded?.pages[k].thumb = t
+                                    self.discarded?.pages[k].processing = false
+                                    if page.isBlank { self.discarded?.pages[k].included = false }
+                                }
+                                return
+                            }
                             page.sheet = self.pages[i].page.sheet
                             self.pages[i].page = page
                             self.pages[i].thumb = t

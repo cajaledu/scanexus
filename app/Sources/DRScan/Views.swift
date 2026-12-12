@@ -13,6 +13,7 @@ struct DRScanApp: App {
             ContentView()
                 .environmentObject(model)
                 .appZoom(model.zoom)
+                .onAppear { AppDelegate.model = model }
                 // Fits a 13" MacBook Air at "Larger Text" (1024×640 points) with the menu bar and Dock.
                 .frame(minWidth: 860, minHeight: 540)
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in model.shutdown() }
@@ -92,6 +93,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate(ignoringOtherApps: true)
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+
+    static weak var model: ScannerModel?
+
+    /// Quitting (or closing the window) with pages that are not saved asks first; it used to throw them away silently.
+    @MainActor
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let m = AppDelegate.model, !m.pages.isEmpty else { return .terminateNow }
+        let ok = Confirm.ask(String(localized: "Quit without saving?"),
+                             String(localized: "The pages in the batch have not been saved. If you quit now they are lost."),
+                             confirm: String(localized: "Quit and Discard"))
+        return ok ? .terminateNow : .terminateCancel
+    }
 
     /// Files dropped on the Dock or Finder icon, or opened with "Open With": same import as a drop on the window.
     /// On a cold launch they wait in OpenQueue until the window is up.

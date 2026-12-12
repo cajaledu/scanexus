@@ -58,16 +58,35 @@ public struct FlatbedQuad: Sendable, Equatable, Codable, CustomStringConvertible
         corners.map { CGPoint(x: $0.x * CGFloat(width), y: (1 - $0.y) * CGFloat(height)) }
     }
 
+    /// Four real corners turning the same way. A corner on top of another, or three in a line, is not a quad: the
+    /// perspective correction then gives nothing, or a sliver a few pixels wide.
     public var isConvex: Bool {
         let p = corners; var sign = 0.0
+        guard p.count == 4 else { return false }
         for i in 0..<4 {
             let a = p[i], b = p[(i + 1) % 4], c = p[(i + 2) % 4]
             let z = Double((b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x))
-            if z == 0 { continue }
+            if abs(z) < 1e-9 { return false }
             if sign == 0 { sign = z } else if (z > 0) != (sign > 0) { return false }
         }
         return true
     }
+
+    /// Shortest side, in the normalized unit square.
+    public var shortestSide: Double {
+        let p = corners
+        guard p.count == 4 else { return 0 }
+        var shortest = Double.infinity
+        for i in 0..<4 {
+            let a = p[i], b = p[(i + 1) % 4]
+            let dx = Double(a.x - b.x), dy = Double(a.y - b.y)
+            shortest = min(shortest, (dx * dx + dy * dy).squareRoot())
+        }
+        return shortest
+    }
+
+    /// A quad the page can be cut from: convex, with some area and no side collapsed.
+    public var isUsable: Bool { isConvex && area > 0.0005 && shortestSide > 0.01 }
 
     public var description: String {
         String(format: "%@ score=%.2f TL(%.4f,%.4f) TR(%.4f,%.4f) BR(%.4f,%.4f) BL(%.4f,%.4f)", source.rawValue, score,
@@ -382,6 +401,9 @@ final class Analysis {
     init?(_ img: CGImage, workingSize: Int) {
         imgW = img.width; imgH = img.height
         let s = min(1.0, Double(workingSize) / Double(max(img.width, img.height)))
+        // One scale serves both axes, so both sides must survive the reduction: a 3 x 5000 strip would be stretched
+        // to 16 px across and every corner would come back in the wrong place. Such an image has no page to find.
+        guard Double(min(img.width, img.height)) * s >= 16 else { return nil }
         w = max(16, Int((Double(img.width) * s).rounded())); h = max(16, Int((Double(img.height) * s).rounded()))
         scale = Double(img.width) / Double(w)
         margin = max(2, Int(0.006 * Double(max(w, h))))
@@ -430,6 +452,7 @@ final class Refiner {
 
     init?(_ img: CGImage, maxSide: Int) {
         let s = min(1.0, Double(maxSide) / Double(max(img.width, img.height)))
+        guard Double(min(img.width, img.height)) * s >= 8 else { return nil }   // see Analysis.init
         w = max(8, Int((Double(img.width) * s).rounded())); h = max(8, Int((Double(img.height) * s).rounded()))
         scale = Double(img.width) / Double(w)
         var px = [UInt8](repeating: 0, count: w * h)

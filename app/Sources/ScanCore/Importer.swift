@@ -22,27 +22,52 @@ public enum Importer {
         return t.conforms(to: .pdf) || t.conforms(to: .image)
     }
 
-    /// Pages of one file. PDFs are rendered at `pdfDPI` (capped so a page side stays ≤ 6000 px).
-    public static func load(_ url: URL, pdfDPI: Int = 300) -> [Source] {
-        let name = url.deletingPathExtension().lastPathComponent
-        if UTType(filenameExtension: url.pathExtension.lowercased())?.conforms(to: .pdf) == true {
-            guard let doc = PDFDocument(url: url) else { return [] }
-            return (0..<doc.pageCount).compactMap { i in
-                guard let page = doc.page(at: i) else { return nil }
-                return renderPDFPage(page, dpi: pdfDPI).map { Source(image: $0.0, dpi: $0.1, fromPDF: true, name: name) }
+    /// One open file, read a page at a time. A long PDF is never rendered whole: each page is decoded when asked
+    /// for, so the caller decides how many wait in memory at once.
+    public final class Reader {
+        public let name: String
+        /// PDF pages, the images of a multi-page TIFF, or 1 for any other image.
+        public let count: Int
+        private let pdf: PDFDocument?
+        private let source: CGImageSource?
+        private let pdfDPI: Int
+
+        /// Nil when the file cannot be read as a PDF or an image.
+        public init?(_ url: URL, pdfDPI: Int = 300) {
+            name = url.deletingPathExtension().lastPathComponent
+            self.pdfDPI = pdfDPI
+            let type = UTType(filenameExtension: url.pathExtension.lowercased())
+            if type?.conforms(to: .pdf) == true {
+                guard let doc = PDFDocument(url: url), doc.pageCount > 0 else { return nil }
+                pdf = doc; source = nil; count = doc.pageCount
+            } else {
+                guard let src = CGImageSourceCreateWithURL(url as CFURL, nil), CGImageSourceGetCount(src) > 0 else { return nil }
+                pdf = nil; source = src
+                count = type?.conforms(to: .tiff) == true ? CGImageSourceGetCount(src) : 1
             }
         }
-        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil) else { return [] }
-        let count = max(1, CGImageSourceGetCount(src))
-        let isMultiPageTIFF = UTType(filenameExtension: url.pathExtension.lowercased())?.conforms(to: .tiff) == true
-        return (0..<(isMultiPageTIFF ? count : 1)).compactMap { i in
-            guard let img = uprightImage(src, index: i) else { return nil }
-            let props = CGImageSourceCopyPropertiesAtIndex(src, i, nil) as? [CFString: Any]
+
+        /// Page `index` (0-based); nil when it cannot be decoded. PDFs are rendered at `pdfDPI` (capped so a page
+        /// side stays ≤ 6000 px).
+        public func page(_ index: Int) -> Source? {
+            guard index >= 0, index < count else { return nil }
+            if let pdf {
+                guard let page = pdf.page(at: index), let r = Importer.renderPDFPage(page, dpi: pdfDPI) else { return nil }
+                return Source(image: r.0, dpi: r.1, fromPDF: true, name: name)
+            }
+            guard let source, let img = Importer.uprightImage(source, index: index) else { return nil }
+            let props = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any]
             let dpi = (props?[kCGImagePropertyDPIWidth] as? NSNumber)?.intValue ?? 0
             // Phone photos report 72 dpi: use an estimate that keeps a page about letter-sized in the PDF.
             let est = max(150, min(600, Int(Double(max(img.width, img.height)) / 11.0)))
-            return Source(image: flattenOnWhite(img), dpi: dpi >= 150 ? dpi : est, fromPDF: false, name: name)
+            return Source(image: Importer.flattenOnWhite(img), dpi: dpi >= 150 ? dpi : est, fromPDF: false, name: name)
         }
+    }
+
+    /// Every page of one file at once (small files, tests and the command-line tool; the app reads page by page).
+    public static func load(_ url: URL, pdfDPI: Int = 300) -> [Source] {
+        guard let r = Reader(url, pdfDPI: pdfDPI) else { return [] }
+        return (0..<r.count).compactMap { r.page($0) }
     }
 
     /// The image with its EXIF/TIFF orientation applied (photos taken sideways come out upright).
@@ -96,7 +121,8 @@ extension PageProcessor {
     /// An imported page: no scanner-specific steps (no feed turn, no padding trim, no backing-based crop). Edges are
     /// found with the flatbed/photo detector when `detectEdges` is on (photos of documents); PDFs are kept whole.
     /// The full image is kept as the original, so Adjust Edges can always move the corners afterwards.
-    public static func processImported(_ src: Importer.Source, settings s: ScanSettings, detectEdges: Bool) -> ScannedPage {
+    public static func processImported(_ src: Importer.Source, settings s: ScanSettings, detectEdges: Bool,
+                                       control: OCRControl = .none) -> ScannedPage {
         var ps = s
         ps.feed = .topFirst          // baseRotation 0
         ps.autoCrop = false
@@ -111,7 +137,7 @@ extension PageProcessor {
            let cut = FlatbedDetect.perspectiveCorrect(src.image, q), cut.width > 150, cut.height > 150 {
             quad = q; input = cut
         }
-        var p = process(ScanFrame(image: input, side: 0, dpi: src.dpi), settings: ps, imported: true)
+        var p = process(ScanFrame(image: input, side: 0, dpi: src.dpi), settings: ps, imported: true, control: control)
         p.original = jpegData(src.image, quality: 0.9)
         p.cropQuad = quad?.corners
         p.info = (p.info.isEmpty ? "" : p.info + " · ") + String(localized: "Imported", bundle: .main)

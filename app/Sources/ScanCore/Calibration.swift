@@ -10,6 +10,12 @@ public struct CalibrationProfile: Codable, Sendable {
     public var levels: [[[Float]]]
     public var width: Int
     public var date: Date
+
+    /// At least one side, and on every side at least one channel, all with a level for every column. A file that
+    /// was damaged or edited by hand can decode and still be unusable; applying it would trap on every scan.
+    public var isUsable: Bool {
+        !levels.isEmpty && levels.allSatisfy { side in !side.isEmpty && side.allSatisfy { !$0.isEmpty && $0.allSatisfy(\.isFinite) } }
+    }
 }
 
 public enum Calibration {
@@ -26,7 +32,8 @@ public enum Calibration {
     public static func all() -> [String: CalibrationProfile] {
         lock.lock(); defer { lock.unlock() }
         if let c = cache { return c }
-        let p = (try? Data(contentsOf: url)).flatMap { try? JSONDecoder().decode([String: CalibrationProfile].self, from: $0) } ?? [:]
+        let p = ((try? Data(contentsOf: url)).flatMap { try? JSONDecoder().decode([String: CalibrationProfile].self, from: $0) } ?? [:])
+            .filter { $0.value.isUsable }
         cache = p
         return p
     }
@@ -78,6 +85,7 @@ public enum Calibration {
         guard let (buf, bpp) = pixels(img, gray: gray) else { return nil }
         let w = img.width, h = img.height, ch = gray ? 1 : 3
         let rows = Array(stride(from: h / 5, to: h * 4 / 5, by: max(1, h / 300)))
+        guard !rows.isEmpty, w > 0 else { return nil }   // a frame of one or two rows has no middle to measure
         var out = [[Float]](repeating: [Float](repeating: 0, count: w), count: ch)
         var col = [UInt8](repeating: 0, count: rows.count)
         for c in 0..<ch {
@@ -112,8 +120,11 @@ public enum Calibration {
     public static func apply(_ img: CGImage, side: Int, profile p: CalibrationProfile) -> CGImage {
         let gray = img.colorSpace?.model == .monochrome
         let ch = gray ? 1 : 3
-        let levels = p.levels[min(side, p.levels.count - 1)]
-        guard levels.count >= ch, let (src, bpp) = pixels(img, gray: gray) else { return img }
+        guard p.isUsable else { return img }
+        let levels = p.levels[max(0, min(side, p.levels.count - 1))]
+        guard levels.count >= ch, let unpacked = pixels(img, gray: gray) else { return img }
+        var dst = unpacked.buf
+        let bpp = unpacked.bpp
         let w = img.width, h = img.height
         // Per-column gain table (resampled to this frame's width), as a 256-entry LUT per column and channel.
         var lut = [UInt8](repeating: 0, count: w * ch * 256)
@@ -129,7 +140,6 @@ public enum Calibration {
                 for v in 0..<256 { lut[base + v] = UInt8(min(255, Float(v) * gain + 0.5)) }
             }
         }
-        var dst = src
         dst.withUnsafeMutableBufferPointer { d in
             lut.withUnsafeBufferPointer { L in
                 for y in 0..<h {

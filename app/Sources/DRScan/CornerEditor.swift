@@ -58,7 +58,9 @@ struct CornerEditor: View {
     private var snapRadius: CGFloat { 14 * scale }       // screen points
 
     private var quad: FlatbedQuad { FlatbedQuad(points: corners, source: .manual) }
-    private var isValid: Bool { quad.isConvex && quad.area > 0.0005 }
+    private var isValid: Bool { quad.isUsable }
+    /// At least one outline (the active one or another) can be cut: otherwise Apply has nothing to add.
+    private var anyValid: Bool { isValid || others.contains { FlatbedQuad(points: $0, source: .manual).isUsable } }
 
     var body: some View {
         VStack(spacing: 10 * scale) {
@@ -292,7 +294,7 @@ struct CornerEditor: View {
                 Button { apply() } label: { Text(others.isEmpty ? "Apply" : "Add \(others.count + 1) Pages") }
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(.borderedProminent)
-                    .disabled(!isValid && others.isEmpty)
+                    .disabled(others.isEmpty ? !isValid : !anyValid)
             }
         }
         .controlSize(scale >= 1.4 ? .large : .regular)
@@ -353,19 +355,24 @@ struct CornerEditor: View {
     private func apply() {
         if let all = onApplyAll {
             // Every outlined document, top to bottom then left to right (as laid out on the glass).
-            let quads = ([corners] + others).map { FlatbedQuad(points: $0, source: .manual) }.filter { $0.isConvex && $0.area > 0.0005 }
+            let quads = ([corners] + others).map { FlatbedQuad(points: $0, source: .manual) }.filter(\.isUsable)
             let sorted = quads.sorted { a, b in
                 let ca = a.corners.map(\.y).reduce(0, +), cb = b.corners.map(\.y).reduce(0, +)
                 if abs(ca - cb) > 0.4 { return ca > cb }   // higher on the glass first (y is up)
                 return a.corners.map(\.x).reduce(0, +) < b.corners.map(\.x).reduce(0, +)
             }
-            all(sorted.map { q in (FlatbedDetect.perspectiveCorrect(image, q) ?? image, q) })
+            // An outline that cannot be cut is left out: the whole scan must never stand in for it under its name.
+            let cuts = sorted.compactMap { q in FlatbedDetect.perspectiveCorrect(image, q).map { ($0, q) } }
+            guard !cuts.isEmpty else { NSSound.beep(); return }
+            all(cuts)
             return
         }
         let q = FlatbedQuad(points: corners, source: .manual)
         let isFull = zip(q.corners, FlatbedQuad.full.corners).allSatisfy { hypot($0.x - $1.x, $0.y - $1.y) < 1e-4 }
-        let out = isFull ? image : (FlatbedDetect.perspectiveCorrect(image, q) ?? image)
-        onApply(out, isFull ? .full : q)
+        if isFull { onApply(image, .full); return }
+        // No cut for these corners: stay in the editor rather than add the whole image with the wrong outline.
+        guard q.isUsable, let out = FlatbedDetect.perspectiveCorrect(image, q) else { NSSound.beep(); return }
+        onApply(out, q)
     }
 
     private func nudge(_ key: KeyEquivalent, big: Bool) {

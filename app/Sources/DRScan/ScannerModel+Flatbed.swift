@@ -140,24 +140,37 @@ extension ScannerModel {
     }
 
     func addFlatbedPage(corrected: CGImage, original: CGImage, quad: FlatbedQuad, dpi: Int, settings: ScanSettings, replace: PageItem.ID?) {
-        let sheet = (pages.map(\.page.sheet).max() ?? -1) + 1
+        let orig = FlatbedOriginal(image: original, quad: quad, dpi: dpi, settings: settings)
+        if let id = replace, let old = pages.first(where: { $0.id == id })?.page {
+            // Adjust Edges on a page that is already in the batch: only its crop changes. The page keeps its identity,
+            // its turn, effect, tilt and typed details (it used to be scanned again from scratch and lose them all).
+            let langs = scan.ocrLanguages
+            processQueue.async {
+                let page = PageProcessor.replacingBase(old, with: corrected, quad: nil, languages: langs)
+                let thumb = ScannerModel.thumbnail(page.image)
+                DispatchQueue.main.async {
+                    guard let i = self.pages.firstIndex(where: { $0.id == id }) else { return }
+                    var merged = page
+                    merged.details = self.pages[i].page.details
+                    self.pages[i].page = merged
+                    self.pages[i].thumb = thumb
+                    self.flatbedOriginals[id] = orig
+                    self.message = String(localized: "Corners updated.")
+                }
+            }
+            return
+        }
         processQueue.async {
-            var page = PageProcessor.process(ScanFrame(image: corrected, side: 0, dpi: dpi), settings: settings)
-            page.sheet = sheet
+            // A flatbed crop has no scanner padding to trim.
+            var page = PageProcessor.process(ScanFrame(image: corrected, side: 0, dpi: dpi), settings: settings, flatbed: true)
             let thumb = ScannerModel.thumbnail(page.image)
             DispatchQueue.main.async {
-                let orig = FlatbedOriginal(image: original, quad: quad, dpi: dpi, settings: settings)
-                if let id = replace, let i = self.pages.firstIndex(where: { $0.id == id }) {
-                    let included = self.pages[i].included
-                    self.flatbedOriginals[id] = nil
-                    self.pages[i] = PageItem(page: page, thumb: thumb, included: included)
-                    self.flatbedOriginals[self.pages[i].id] = orig
-                    self.message = String(localized: "Corners updated.")
-                } else {
-                    self.add(page, thumb: thumb)
-                    if let last = self.pages.last { self.flatbedOriginals[last.id] = orig }
-                    self.message = String(localized: "Added page \(self.pages.count). Scan again for more, or Save.")
-                }
+                // The sheet is given when the page joins the batch: several documents from one scan of the glass are
+                // added one after another, and each is its own sheet (its own file in "one file per sheet").
+                page.sheet = (self.pages.map(\.page.sheet).max() ?? -1) + 1
+                self.add(page, thumb: thumb)
+                if let last = self.pages.last { self.flatbedOriginals[last.id] = orig }
+                self.message = String(localized: "Added page \(self.pages.count). Scan again for more, or Save.")
             }
         }
     }

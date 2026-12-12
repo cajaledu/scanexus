@@ -110,7 +110,6 @@ final class ScannerModel: ObservableObject {
         // Warm Vision up on the processing queue itself, so the first page never races the model load.
         if environment.warmsUpOCR { processQueue.async { PageProcessor.warmUp() } }
         LocalExtensions.register(self)
-        PageProcessor.isCancelled = { [weak self] in self?.cancelProcessing ?? false }
         connect()
         if environment.browsesNetwork { refreshNetworkScanners() }
     }
@@ -385,20 +384,7 @@ final class ScannerModel: ObservableObject {
                         let inches = Int(lastFrameInches.rounded())
                         DispatchQueue.main.async { self.message = String(localized: "Page \(index + 1) is \(inches) in long: cropping and reading its text. This takes a little longer.") }
                     }
-                    self.processQueue.async {
-                        let tp = Date()
-                        let hint = frame.side == 1 ? self.lastFrontQuad.map(PageProcessor.mirroredForBack) : nil
-                        PageProcessor.ocrProgress = tall ? { done, total in
-                            DispatchQueue.main.async { self.message = String(localized: "Reading the text of page \(index + 1): part \(done) of \(total)…") }
-                        } : nil
-                        var page = PageProcessor.process(frame, settings: settings, pairHint: hint)
-                        PageProcessor.ocrProgress = nil
-                        if frame.side == 0 { self.lastFrontQuad = page.cropQuad }
-                        page.sheet = sheet
-                        if let rawDir { Self.devLog(rawDir, "frame \(startCount + index + 1) side=\(frame.side) kind=\(settings.kind) ocr=\(settings.ocr) rotate=\(settings.autoRotate) -> rot=\(page.rotation) lines=\(page.text.count) \(page.info) \(String(format: "%.1fs", Date().timeIntervalSince(tp)))") }
-                        let thumb = Self.thumbnail(page.image)
-                        DispatchQueue.main.async { self.add(page, thumb: thumb) }
-                    }
+                    self.enqueue(frame, index: index, sheet: sheet, tall: tall, settings: settings, number: startCount + index + 1, logDir: rawDir)
                 }
                 await MainActor.run { self.message = String(localized: "Finishing pages…") }
             } catch let e as SaneError {
@@ -442,6 +428,37 @@ final class ScannerModel: ObservableObject {
                     }
                 }
             }
+        }
+    }
+
+    /// Raw frames that may wait for processing at the same time.
+    nonisolated static let frameSlots = DispatchSemaphore(value: 4)
+
+    /// Hands one frame of a feeder scan to the processing queue. Called on the scanner's thread: it waits while
+    /// `frameSlots` frames are already queued, so the scanner pauses between sheets instead of the whole batch piling
+    /// up in memory (the scanner delivers pages faster than they are processed).
+    nonisolated func enqueue(_ frame: ScanFrame, index: Int, sheet: Int, tall: Bool, settings: ScanSettings, number: Int, logDir: String?) {
+        Self.frameSlots.wait()
+        processQueue.async {
+            defer { Self.frameSlots.signal() }
+            let tp = Date()
+            let hint = frame.side == 1 ? self.lastFrontQuad.map(PageProcessor.mirroredForBack) : nil
+            // Progress and Stop belong to this page: pages imported at the same time have their own.
+            var control = OCRControl(isCancelled: { [weak self] in self?.cancelProcessing ?? false })
+            if tall {
+                control.progress = { [weak self] done, total in
+                    DispatchQueue.main.async { self?.message = String(localized: "Reading the text of page \(index + 1): part \(done) of \(total)…") }
+                }
+            }
+            var page = PageProcessor.process(frame, settings: settings, pairHint: hint, control: control)
+            if frame.side == 0 { self.lastFrontQuad = page.cropQuad }
+            page.sheet = sheet
+            if let logDir {
+                Self.devLog(logDir, "frame \(number) side=\(frame.side) kind=\(settings.kind) ocr=\(settings.ocr) rotate=\(settings.autoRotate) -> rot=\(page.rotation) lines=\(page.text.count) \(page.info) \(String(format: "%.1fs", Date().timeIntervalSince(tp)))")
+            }
+            let thumb = Self.thumbnail(page.image)
+            let done = page
+            DispatchQueue.main.async { self.add(done, thumb: thumb) }
         }
     }
 
@@ -547,30 +564,38 @@ final class ScannerModel: ObservableObject {
         let settings = scan
         let detect = importDetectEdges
         message = String(localized: "Importing \(files.count) files…")
-        Task.detached(priority: .userInitiated) {
+        // Pages are decoded one at a time, and only a few wait for processing at once: a 200-page PDF used to be
+        // rendered whole (several gigabytes of bitmaps) before the first page appeared.
+        Self.importLoader.async {
             for url in files {
                 let access = url.startAccessingSecurityScopedResource()
-                let sources = Importer.load(url)
-                if access { url.stopAccessingSecurityScopedResource() }
-                if sources.isEmpty {
-                    await MainActor.run { self.errorMessage = String(localized: "Could not read \(url.lastPathComponent).") }
+                defer { if access { url.stopAccessingSecurityScopedResource() } }
+                guard let reader = Importer.Reader(url) else {
+                    DispatchQueue.main.async { self.errorMessage = String(localized: "Could not read \(url.lastPathComponent).") }
+                    continue
                 }
-                for src in sources {
+                for index in 0..<reader.count {
+                    Self.importSlots.wait()
+                    guard let src = reader.page(index) else { Self.importSlots.signal(); continue }
                     // Instant preview: the decoded image as-is, with a small thumbnail.
                     var preview = ScannedPage(image: src.image, dpi: src.dpi, side: 0)
                     preview.kind = settings.kind
                     preview.info = String(localized: "Imported")
                     let thumb = Self.thumbnail(PageProcessor.downscale(src.image, maxSide: 640, gray: false) ?? src.image)
-                    let itemID: PageItem.ID = await MainActor.run {
-                        preview.sheet = (self.pages.map(\.page.sheet).max() ?? -1) + 1
-                        var item = PageItem(page: preview, thumb: thumb, included: true)
-                        item.processing = true
-                        self.pages.append(item)
-                        self.message = String(localized: "Imported \(self.pages.filter(\.processing).count) pages, finishing them in the background…")
-                        return item.id
+                    let itemID: PageItem.ID = DispatchQueue.main.sync {
+                        MainActor.assumeIsolated {
+                            preview.sheet = (self.pages.map(\.page.sheet).max() ?? -1) + 1
+                            var item = PageItem(page: preview, thumb: thumb, included: true)
+                            item.processing = true
+                            self.pages.append(item)
+                            self.message = String(localized: "Imported \(self.pages.filter(\.processing).count) pages, finishing them in the background…")
+                            return item.id
+                        }
                     }
                     Self.importQueue.addOperation {
-                        var page = PageProcessor.processImported(src, settings: settings, detectEdges: detect)
+                        defer { Self.importSlots.signal() }
+                        let control = OCRControl(isCancelled: { [weak self] in self?.cancelProcessing ?? false })
+                        var page = PageProcessor.processImported(src, settings: settings, detectEdges: detect, control: control)
                         let t = Self.thumbnail(PageProcessor.downscale(page.image, maxSide: 640, gray: false) ?? page.image)
                         DispatchQueue.main.async {
                             guard let i = self.pages.firstIndex(where: { $0.id == itemID }) else { return }
@@ -588,6 +613,11 @@ final class ScannerModel: ObservableObject {
             }
         }
     }
+
+    /// Decodes imported files, one page at a time.
+    nonisolated static let importLoader = DispatchQueue(label: "scanexus.import.load", qos: .userInitiated)
+    /// Imported pages that may be decoded and waiting for processing at the same time.
+    nonisolated static let importSlots = DispatchSemaphore(value: 4)
 
     /// Background processing for imported pages: a few at a time so the Mac stays responsive.
     nonisolated static let importQueue: OperationQueue = {
@@ -694,22 +724,41 @@ final class ScannerModel: ObservableObject {
         guard let i = pages.firstIndex(where: { $0.id == id }) else { return }
         pages[i].included.toggle()
         focusID = id
+        finishIncludedPages()
     }
 
     // All / None / Invert act only on the pages in view, so hidden blank pages are never selected (and saved) unseen.
-    func setAll(_ included: Bool) { for i in visibleIndices { pages[i].included = included } }
-    func invertSelection() { for i in visibleIndices { pages[i].included.toggle() } }
+    func setAll(_ included: Bool) { for i in visibleIndices { pages[i].included = included }; finishIncludedPages() }
+    func invertSelection() { for i in visibleIndices { pages[i].included.toggle() }; finishIncludedPages() }
+
+    /// A page that looked blank arrives as the scanner sent it (no effect, no text, not turned). Once the user
+    /// includes it, it is finished like every other page; until then it shows a spinner and Save waits.
+    func finishIncludedPages() {
+        let settings = scan
+        for i in pages.indices where pages[i].included && pages[i].page.unfinished && !pages[i].processing {
+            let id = pages[i].id, page = pages[i].page
+            pages[i].processing = true
+            processQueue.async {
+                let done = PageProcessor.finish(page, settings: settings)
+                let thumb = Self.thumbnail(done.image)
+                DispatchQueue.main.async {
+                    guard let j = self.pages.firstIndex(where: { $0.id == id }) else { return }
+                    var merged = done
+                    merged.details = self.pages[j].page.details; merged.sheet = self.pages[j].page.sheet
+                    self.pages[j].page = merged
+                    self.pages[j].thumb = thumb
+                    self.pages[j].processing = false
+                }
+            }
+        }
+    }
     func excludeBlanks() { for i in pages.indices where pages[i].page.isBlank { pages[i].included = false } }
 
     func rotate(_ id: PageItem.ID, by degrees: Int) {
         guard let i = pages.firstIndex(where: { $0.id == id }) else { return }
-        var p = pages[i].page
-        guard let r = PageProcessor.rotate(p.image, degrees: degrees) else { return }
-        p.image = r
-        p.text = p.text.map { PageProcessor.transform($0, degrees: (degrees + 360) % 360) }
-        p.rotation = (p.rotation + degrees + 360) % 360
+        guard let p = PageProcessor.rotated(pages[i].page, by: degrees) else { return }
         pages[i].page = p
-        pages[i].thumb = Self.thumbnail(r)
+        pages[i].thumb = Self.thumbnail(p.image)
     }
 
     /// Drag-and-drop reorder: put `id` where `target` is.

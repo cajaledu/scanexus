@@ -29,7 +29,7 @@ public enum Tesseract {
         var env = ProcessInfo.processInfo.environment
         env["LC_ALL"] = "C"; env["OMP_THREAD_LIMIT"] = "2"
         p.environment = env
-        let out = Pipe(); p.standardOutput = out; p.standardError = Pipe()
+        let out = Pipe(); p.standardOutput = out; p.standardError = FileHandle.nullDevice
         do { try p.run() } catch { return nil }
         let data = out.fileHandleForReading.readDataToEndOfFile()
         p.waitUntilExit()

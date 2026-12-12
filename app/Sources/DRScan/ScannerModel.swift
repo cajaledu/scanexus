@@ -109,6 +109,7 @@ final class ScannerModel: ObservableObject {
         if !FileManager.default.fileExists(atPath: PresetStore.url.path) { PresetStore.save(loaded) }
         // Warm Vision up on the processing queue itself, so the first page never races the model load.
         if environment.warmsUpOCR { processQueue.async { PageProcessor.warmUp() } }
+        Self.removeTemporaryLeftovers()
         LocalExtensions.register(self)
         connect()
         if environment.browsesNetwork { refreshNetworkScanners() }
@@ -116,6 +117,16 @@ final class ScannerModel: ObservableObject {
 
     /// The USB scanner is open.
     var hasScanner: Bool { session != nil }
+
+    /// Pasted files and flatbed scans from earlier runs live in the temporary folder and can hold sensitive pages:
+    /// they are removed when the app starts (this run has not created any yet).
+    static func removeTemporaryLeftovers() {
+        let fm = FileManager.default, tmp = fm.temporaryDirectory
+        try? fm.removeItem(at: tmp.appendingPathComponent("FolioPaste", isDirectory: true))
+        for u in (try? fm.contentsOfDirectory(at: tmp, includingPropertiesForKeys: nil)) ?? [] where u.lastPathComponent.hasPrefix("folio-flatbed-") {
+            try? fm.removeItem(at: u)
+        }
+    }
 
     private func persistWorking() {
         let e = JSONEncoder()

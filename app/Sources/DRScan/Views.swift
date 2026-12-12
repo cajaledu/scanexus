@@ -44,7 +44,7 @@ struct DRScanApp: App {
                 Button("Import PDFs and Images…") {
                     let p = NSOpenPanel(); p.allowsMultipleSelection = true; p.allowedContentTypes = Importer.contentTypes
                     p.message = String(localized: "Choose PDFs or photos. Each PDF page and each image becomes a page, like a scan.")
-                    if p.runModal() == .OK { model.importImages(p.urls.sorted { $0.lastPathComponent < $1.lastPathComponent }) }
+                    if p.runModal() == .OK { model.importImages(p.urls.inFinderOrder()) }
                 }.keyboardShortcut("i")
                 Toggle("Detect Document Edges in Imported Photos", isOn: Binding(get: { model.importDetectEdges }, set: { model.importDetectEdges = $0 }))
                 Divider()
@@ -111,7 +111,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func application(_ application: NSApplication, open urls: [URL]) {
         NSApp.activate(ignoringOtherApps: true)
         NSApp.windows.first { $0.isVisible && $0.canBecomeMain }?.makeKeyAndOrderFront(nil)
-        OpenQueue.shared.open(urls.sorted { $0.lastPathComponent < $1.lastPathComponent })
+        OpenQueue.shared.open(urls.inFinderOrder())
     }
 }
 
@@ -173,7 +173,7 @@ struct ContentView: View {
                     group.leave()
                 }
             }
-            group.notify(queue: .main) { model.importImages(urls.sorted { $0.lastPathComponent < $1.lastPathComponent }) }
+            group.notify(queue: .main) { model.importImages(urls.inFinderOrder()) }
             return true
         }
         .overlay {
@@ -192,13 +192,13 @@ struct ContentView: View {
             if let dir = ProcessInfo.processInfo.environment["DRSCAN_REPLAY"],
                let files = try? FileManager.default.contentsOfDirectory(at: URL(fileURLWithPath: dir), includingPropertiesForKeys: nil) {
                 model.replay(files.filter { $0.lastPathComponent.hasPrefix("raw-") && $0.pathExtension == "png" }
-                    .sorted { $0.lastPathComponent < $1.lastPathComponent })
+                    .inFinderOrder())
             }
             // Developer test hook: DRSCAN_IMPORT=/path/to/folder imports its PNG/JPEG files at launch.
             if let dir = ProcessInfo.processInfo.environment["DRSCAN_IMPORT"],
                let files = try? FileManager.default.contentsOfDirectory(at: URL(fileURLWithPath: dir), includingPropertiesForKeys: nil) {
                 model.importImages(files.filter(Importer.canImport)
-                    .sorted { $0.lastPathComponent < $1.lastPathComponent })
+                    .inFinderOrder())
             }
         }
     }
@@ -524,5 +524,13 @@ struct UndoToast: View {
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
             .shadow(color: .black.opacity(0.15), radius: 8, y: 3)
         }
+    }
+}
+
+
+extension Sequence where Element == URL {
+    /// scan2.png before scan10.png, the order the Finder shows (a plain "<" puts scan10 first).
+    func inFinderOrder() -> [URL] {
+        sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
     }
 }

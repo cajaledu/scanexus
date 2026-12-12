@@ -28,3 +28,10 @@ final class LostWorkTests: ModelTestCase {
         XCTAssertFalse(model.anyProcessing, "no restored page may keep spinning")
     }
 }
+
+final class FinderOrderTests: XCTestCase {
+    func testScan2ComesBeforeScan10() {
+        let urls = ["scan10.png", "scan2.png", "scan1.png"].map { URL(fileURLWithPath: "/x/\($0)") }
+        XCTAssertEqual(urls.inFinderOrder().map(\.lastPathComponent), ["scan1.png", "scan2.png", "scan10.png"])
+    }
+}

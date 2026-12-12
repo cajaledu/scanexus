@@ -53,6 +53,7 @@ struct NameBuilderSheet: View {
                         TextField("custom", text: $customSeparator)
                             .frame(width: 70)
                             .onSubmit { model.output.naming.separator = customSeparator }
+                            .onChange(of: customSeparator) { _, v in if !v.isEmpty { model.output.naming.separator = v } }
                             .help("Type any separator and press Return")
                     }
                 }

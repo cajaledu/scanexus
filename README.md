@@ -31,7 +31,7 @@ The interface isn't tied to old hardware. It also works with network and flatbed
 - **Clean pages.** Crop and straighten (including small receipts fed crooked), turn pages upright, detect blank pages without dropping faint writing, clean the paper to white, recover faded text, and make searchable PDFs with Apple Vision OCR.
 - **Photo mode.** Auto-enhance, red-eye and noise reduction. Each photo is saved as its own JPEG or HEIC, with an optional "date taken" written to EXIF.
 - **Import.** Drop PDFs and images on the window to process them like scans.
-- **Accessible.** The whole interface zooms with ⌘+ / ⌘− / ⌘0. English and Spanish.
+- **Accessible.** The whole interface zooms with ⌘+ / ⌘− / ⌘0, and the page grid, the corner editor and the file-name blocks have VoiceOver names and actions. Not every control has been tried with VoiceOver yet; reports are welcome. English and Spanish.
 
 ## Scanners
 

@@ -427,7 +427,7 @@ struct SegmentChip: View {
         parts.map { part in
             if part.isToken, let token = NamingToken(rawValue: part.name) { return part.format.map { "\(token.title) (\($0))" } ?? token.title }
             return part.name
-        }.joined(separator: " ")
+        }.joined(separator: " ").split(separator: " ", omittingEmptySubsequences: true).joined(separator: " ")
     }
     struct Part { var name: String; var format: String?; var isToken: Bool }
     var parts: [Part] {

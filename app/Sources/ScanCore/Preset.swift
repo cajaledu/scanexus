@@ -114,8 +114,13 @@ public enum PresetStore {
         AppPaths.support.appendingPathComponent("presets.json")
     }
     public static func load() -> [Preset] {
-        guard let d = try? Data(contentsOf: url), let p = try? JSONDecoder().decode([Preset].self, from: d), !p.isEmpty
-        else { return Preset.starters }
+        guard let d = try? Data(contentsOf: url) else { return Preset.starters }
+        guard let p = try? JSONDecoder().decode([Preset].self, from: d), !p.isEmpty else {
+            // A damaged file is kept next to the new one (the factory presets are saved over it on the next change).
+            let stamp = Int(Date().timeIntervalSince1970)
+            try? d.write(to: url.deletingLastPathComponent().appendingPathComponent("presets.damaged-\(stamp).json"))
+            return Preset.starters
+        }
         return p
     }
     public static func save(_ presets: [Preset]) {

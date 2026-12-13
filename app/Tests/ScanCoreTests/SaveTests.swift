@@ -86,3 +86,15 @@ final class SaveTests: XCTestCase {
         XCTAssertFalse(old.appendToExistingPDF, "off by default for presets saved before the option existed")
     }
 }
+
+final class PresetStoreTests: XCTestCase {
+    func testADamagedPresetFileIsKeptBeforeTheFactoryPresetsReplaceIt() throws {
+        try FileManager.default.createDirectory(at: PresetStore.url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("{ not json".utf8).write(to: PresetStore.url)
+        XCTAssertEqual(PresetStore.load().count, Preset.starters.count)
+        let kept = try FileManager.default.contentsOfDirectory(atPath: PresetStore.url.deletingLastPathComponent().path)
+            .filter { $0.hasPrefix("presets.damaged-") }
+        XCTAssertFalse(kept.isEmpty, "the damaged file must be copied aside")
+        try? FileManager.default.removeItem(at: PresetStore.url)
+    }
+}

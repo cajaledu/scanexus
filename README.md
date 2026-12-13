@@ -54,7 +54,7 @@ The most useful contribution is a report from your scanner, whether it works or 
 "/Applications/Scanexus.app/Contents/MacOS/scanexus-cli" probe -o my-scanner.json
 ```
 
-`probe` is read-only. It records what the scanner says it can do and which driver options it exposes, never images or document text. Attach the file to a [scanner report](../../issues/new?template=scanner_report.yml). If you write code, adding a model profile or an adapter is explained in [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+`probe` is read-only. It records what the scanner says it can do and which driver options it exposes, never images or document text. Attach the file to a [scanner report](../../issues/new?template=scanner_report.yml). If you write code, adding a model profile (a compatibility record only: the app does not read profiles) or an adapter is explained in [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Install and build
 

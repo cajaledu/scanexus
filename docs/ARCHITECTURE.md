@@ -59,7 +59,7 @@ Today a profile is a compatibility record: it documents what was tested and by w
 ## Adding a SANE backend
 
 1. Add the backend to `BACKENDS=` and its object files to the `ar` line in `tools/build-sane.sh`, check each source file's licence header for the SANE linking exception, and update THIRD-PARTY-NOTICES.md.
-2. Add it to the embedded `dll.conf` (and its `.conf`) in `ScanCore/Sane.swift` and `app/Resources/sane.d/`.
+2. Add it to the embedded `dll.conf` (and its `.conf`) in `ScanCore/Sane.swift`, which writes the SANE configuration at run time.
 3. Add a model profile and test with `scanexus-cli probe --scan` and the app.
 4. If the backend needs a fix, put it in `third_party/sane-patches/` as a separate, explained patch, and offer it upstream to SANE.
 

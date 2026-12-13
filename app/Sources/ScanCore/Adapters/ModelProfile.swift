@@ -3,6 +3,9 @@ import Foundation
 /// A model profile: small, declarative facts about one scanner model that the adapter cannot read from the device
 /// (or reads wrongly). Profiles live in `profiles/<vendor>/<model>.json` at the repository root and are bundled
 /// into the app. Contributors add a profile after testing their scanner (see CONTRIBUTING.md).
+///
+/// Profiles are a compatibility record only (Carlos, 2026-12-13): the app does not read them to change its behaviour;
+/// only `scanexus-cli probe` and the tests do.
 public struct ModelProfile: Codable, Sendable, Equatable {
     public struct Match: Codable, Sendable, Equatable {
         /// USB "vvvv:pppp" ids (lowercase hex).

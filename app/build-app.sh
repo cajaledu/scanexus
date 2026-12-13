@@ -16,7 +16,6 @@ rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp .build/release/DRScan "$APP/Contents/MacOS/$APP_NAME"
 cp .build/release/drscan-cli "$APP/Contents/MacOS/$CLI_NAME"
 cp ../branding/Folio.icns "$APP/Contents/Resources/Folio.icns"
-cp -R Resources/sane.d "$APP/Contents/Resources/sane.d"
 # Model profiles (the template is for contributors, not the app).
 rsync -a --exclude _template ../profiles/ "$APP/Contents/Resources/profiles/"
 # Licences and notices travel with the app.

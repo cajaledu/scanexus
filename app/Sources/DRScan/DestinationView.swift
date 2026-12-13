@@ -51,6 +51,7 @@ struct DestinationSection: View {
                       systemImage: "exclamationmark.triangle.fill").scaledFont(.caption).foregroundStyle(.orange)
             }
             if editing { editor.transition(.opacity.combined(with: .move(edge: .top))) }
+            Color.clear.frame(height: 0).onChange(of: model.selectedPresetID) { _, _ in editing = false }   // a new preset has its own subfolder
         }
     }
 

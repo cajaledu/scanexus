@@ -23,13 +23,13 @@ Scanexus is **vibe coded**: most of the code was written with AI (Claude, by Ant
 ## 2. Add a model profile
 
 1. Copy `profiles/_template/vendor-model.json` to `profiles/<vendor>/<model>.json` (lowercase, hyphens).
-2. Fill in only what you observed with your own scanner. Use `"status": "tested"` only for features you actually tried.
+2. Fill in only what you observed with your own scanner. Today a profile is a compatibility record that `scanexus-cli probe` and the tests read; the app does not yet change its behaviour from it (see docs/ARCHITECTURE.md). Use `"status": "tested"` only for features you actually tried.
 3. Run `cd app && swift test` (the tests check every profile).
 4. Open a pull request with your probe report attached.
 
 ## 3. Code
 
-- Swift 6 toolchain, SwiftPM, macOS 27+ on Apple silicon. See [docs/BUILDING.md](docs/BUILDING.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+- Swift 6 toolchain (the package is built in Swift 5 language mode), SwiftPM, macOS 27+ on Apple silicon. See [docs/BUILDING.md](docs/BUILDING.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - Scanner I/O goes in an adapter that returns `ScanFrame`s; `PageProcessor` does the rest.
 - Tests must pass without hardware. Use `SimulatedScanner` for anything that would need a scanner.
 - Keep the UI accessible: use `scaledFont(…)` for text so the app zoom keeps working, and keep hit areas at least 28 pt.

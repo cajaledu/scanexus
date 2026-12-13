@@ -36,6 +36,13 @@ for bin in "$APP_NAME" "$CLI_NAME"; do
     install_name_tool -change "$lib" "@rpath/$name" "$APP/Contents/MacOS/$bin"
   done
 done
+# SwiftPM adds the Homebrew library folder as an rpath for development; the bundle carries its own copies, so drop it.
+for bin in "$APP_NAME" "$CLI_NAME"; do
+  install_name_tool -delete_rpath /opt/homebrew/lib "$APP/Contents/MacOS/$bin" 2>/dev/null || true
+done
+# Record the Homebrew versions of the two bundled libraries next to the SANE build record.
+{ echo; echo "bundled_libusb=$(brew list --versions libusb 2>/dev/null | tr '\n' ' ')"
+  echo "bundled_libjpeg_turbo=$(brew list --versions jpeg-turbo 2>/dev/null | tr '\n' ' ')"; } >> "$APP/Contents/Resources/Licenses/SANE-BUILD-INFO.txt" 2>/dev/null || true
 cat > "$APP/Contents/Info.plist" <<PL
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

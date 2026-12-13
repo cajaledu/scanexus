@@ -48,13 +48,13 @@ Today:
 - **ImageCaptureCore** (`NetworkScanner`): network and flatbed scanners that macOS supports (AirScan/eSCL, ICA drivers). It is driven by the flatbed path of the app and will move behind `ScannerAdapter` next.
 - **Simulator** (`SimulatedScanner`): replays frames from a folder or draws synthetic pages. `FOLIO_SIMULATOR=synthetic` or `FOLIO_SIMULATOR=/path`.
 
-The UI should read capabilities instead of checking model names. For example, show "Sides" only when `hasDuplex` is true.
+The intended design is that the UI reads capabilities instead of checking model names (for example, show "Sides" only when `hasDuplex` is true). **That is not done yet:** today the app reads no capabilities, so a new adapter or profile does not change what the interface offers; `scanexus-cli probe` is the only reader.
 
 ## Model profiles
 
 A profile (`profiles/<vendor>/<model>.json`) holds facts about one model that the driver can't report, or reports wrongly: how pages travel through the feeder, a corrected maximum length or resolution list, what was tested and by whom. The template is in `profiles/_template/`. Matching prefers a USB id, then the longest matching model name.
 
-Most new scanners need only a profile: if SANE or ImageCaptureCore already drives the scanner, a profile plus a scanner report is enough.
+Today a profile is a compatibility record: it documents what was tested and by whom, and the tests check that it is valid, but the app does not yet change its behaviour from a profile. A scanner that SANE or ImageCaptureCore already drives may work with no code change; the profile and the scanner report tell the next person what to expect.
 
 ## Adding a SANE backend
 

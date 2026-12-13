@@ -109,7 +109,7 @@ final class ScannerModel: ObservableObject {
         if !FileManager.default.fileExists(atPath: PresetStore.url.path) { PresetStore.save(loaded) }
         // Warm Vision up on the processing queue itself, so the first page never races the model load.
         if environment.warmsUpOCR { processQueue.async { PageProcessor.warmUp() } }
-        Self.removeTemporaryLeftovers()
+        if environment.browsesNetwork { Self.removeTemporaryLeftovers() }   // the real app only, not the tests
         LocalExtensions.register(self)
         connect()
         if environment.browsesNetwork { refreshNetworkScanners() }
